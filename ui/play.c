@@ -23,47 +23,18 @@
 #include "av.h"
 #include "bandcamp.h"
 
-/* PATH from EWeb's environment (the basepage's p_env), or 0 */
-static const char *env_path(void)
-{
-	const char *e;
-	long k = 0;
-	memcpy(&e, (const char *) _BasePage + 0x2C, sizeof e);
-	while (e != NULL && *e && k < 4096) {
-		long n = (long) strlen(e);
-		if (!strncmp(e, "PATH=", 5))
-			return e + 5;
-		e += n + 1;
-		k += n + 1;
-	}
-	return NULL;
-}
-
-/* EPLAY.PRG where the AES's shel_find would look (EPlay is a program
-   only, its EPLAY.INF beside it: no folder to read from an INF; the hub,
-   27 Nov 2026): EWeb's own folder, each folder of PATH, the boot drive's
-   root; 0 none */
+/* EPLAY.PRG where the AES looks for a program (shel_find: the current
+   folder, the program's, PATH, the boot drive's root; common's gem.c since
+   28 Nov 2026), else in EWeb's own folder; 0 none */
 static int eplay_path(char *out, int size)
 {
-	const char *p = env_path();
-	char dir[200];
-	path_join(out, size, opt.workdir, "eplay.prg");
-	if (pf_exists(out))
+	char f[128];
+	str_copy(f, "EPLAY.PRG", sizeof f);
+	if (shel_find(f) && pf_exists(f)) {
+		str_copy(out, f, size);
 		return 1;
-	while (p != NULL && *p) {
-		int k = (int) strcspn(p, ";,");
-		if (k > 0 && k < (int) sizeof dir) {
-			memcpy(dir, p, (size_t) k);
-			dir[k] = 0;
-			path_join(out, size, dir, "eplay.prg");
-			if (pf_exists(out))
-				return 1;
-		}
-		p += k;
-		if (*p)
-			p++;
 	}
-	snprintf(out, (size_t) size, "%c:\\eplay.prg", 'A' + boot_drive());
+	path_join(out, size, opt.workdir, "eplay.prg");
 	return pf_exists(out);
 }
 

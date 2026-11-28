@@ -369,8 +369,8 @@ hub stay complete, with the evidence.
 - **A Bandcamp album** (decided 27 Nov 2026: "Album to EPlay") is EWeb's own page: `src/browse/bandcamp.c`
   (`bc_page`, `bc_read` from the page's `data-tralbum`, `bc_html`, `bc_m3u`; the albums last shown kept for
   their Play), its Play `about:play?a=ID&from=N` to `ui/play.c` (`play_tracks`: `eweb.m3u` in EWeb's folder,
-  VA_START to "EPLAY   " or "EPLAYST ", else under MiNT or MagiC `EPLAY.PRG` started where shel_find
-  would look); not in the ST edition. After changing it: `make test` (`tests/browse/bctest.c`), `make
+  VA_START to "EPLAY   " or "EPLAYST ", else under MiNT or MagiC `EPLAY.PRG` started, found by common's
+  `shel_find`); not in the ST edition. After changing it: `make test` (`tests/browse/bctest.c`), `make
   sites` (bandcamp-album, bandcamp-artist).
 - **View > Desktop width** (decided 27 Nov 2026): the sites in `WIDE=` (`ui/wide.c`) laid out 1024 CSS
   pixels wide, the window scrolling sideways (`layout_w`, `win_fit_width` in `ui/win.c`, called as a page
