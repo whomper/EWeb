@@ -1465,9 +1465,11 @@ static void dl_idle(void)
 	gap_stage("download");
 	which = dlg_evnt(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER, 1, 1, 1, pf_idle_quick ? 0 : 5, msg, &ev);
 	gap_event(which & MU_KEYBD ? "key" : which & MU_BUTTON ? "click" : which & MU_MESAG ? "message" : "download");
-	if (dl_box_event(which, &ev) && !conn_stop) {
+	if (dl_box_event(which, &ev)) {
+		/* (said even when a stop was asked already: the rig's check,
+		   and a Stop pressed twice is still a Stop) */
+		log_event("download cancelled at %ld%s", br_saved, conn_stop ? " (stop asked already)" : "");
 		conn_stop = 1;
-		log_event("download cancelled at %ld", br_saved);
 	}
 	if ((which & MU_MESAG) && msg[0] == AP_TERM && !is_acc) {	/* (an accessory never ends: 2.2) */
 		conn_stop = 1;
