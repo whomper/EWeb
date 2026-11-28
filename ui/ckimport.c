@@ -57,6 +57,8 @@ void cookies_import(void)
 	spec.types = types;
 	spec.ntypes = 2;
 	ck_path[0] = 0;
+	if (!ck_dir[0])
+		str_copy(ck_dir, opt.workdir, sizeof ck_dir);	/* (the first time: EWeb's own folder, not whichever is current) */
 	filepick_system = opt.sysfsel;
 	if (filepick_run(&spec, ck_dir, ck_recent, take, NULL) <= 0 || !ck_path[0])
 		return;

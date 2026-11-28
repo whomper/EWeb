@@ -1333,7 +1333,7 @@ def browse():
             time.sleep(2)
             r.type("IMP*")			# (the mask: IMPORT.TXT alone)
             time.sleep(1)
-            r.key(DOWN)
+            r.key(A, (CTRL,))		# (its files: Down would take the first folder)
             r.key(RETURN)
             return ev, n0
         ev, n0 = import_file()
