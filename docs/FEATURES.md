@@ -89,6 +89,10 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
 - **Pages of EWeb's own for sites made by scripts**: a YouTube video, a
   Google Drive file or folder, and a Bandcamp album with its tracks, each
   played in EPlay with one click (Play, Play the album).
+- **Audio on any page to EPlay**: a page's MP3, WAV and AIFF (from its
+  schema.org album, og:audio, `<audio>` or links) named in a line at its
+  top with Play in EPlay, an album as a page of EWeb's own; Play in EPlay
+  in a link's menu.
 - **EWeb's own fonts** (`EWEB.FNT`): DejaVu Sans, Serif and Mono in four
   styles and twelve sizes, the same on every Atari, with or without GDOS:
   Latin (Vietnamese and Romanian too), Hebrew, Greek, Cyrillic and the

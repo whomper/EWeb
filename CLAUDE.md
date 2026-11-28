@@ -370,7 +370,12 @@ hub stay complete, with the evidence.
   (`bc_page`, `bc_read` from the page's `data-tralbum`, `bc_html`, `bc_m3u`; the albums last shown kept for
   their Play), its Play `about:play?a=ID&from=N` to `ui/play.c` (`play_tracks`: `eweb.m3u` in EWeb's folder,
   VA_START to "EPLAY   " or "EPLAYST ", else under MiNT or MagiC `EPLAY.PRG` started, found by common's
-  `shel_find`); not in the ST edition. After changing it: `make test` (`tests/browse/bctest.c`), `make
+  `shel_find`); not in the ST edition. **A page's audio** (1.30; the owner, 28 Nov 2026: "something that is
+  generic") is `au_find` there too (Bandcamp's, a schema.org MusicAlbum, MusicPlaylist or MusicRecording in the
+  JSON-LD, og:audio, `<audio>`/`<source>`, links to audio files; MP3, WAV, AIFF and .m3u taken, the others
+  counted; `au_maybe`'s memchr pass first, every page being looked at): an album the own page, else `au_bar`'s
+  line after `<body>` (the page's source kept as it came), and Play in EPlay in a link's context menu
+  (`au_playable`, `au_one`; ui/win.c). After changing it: `make test` (`tests/browse/bctest.c`), `make
   sites` (bandcamp-album, bandcamp-artist).
 - **View > Desktop width** (decided 27 Nov 2026): the sites in `WIDE=` (`ui/wide.c`) laid out 1024 CSS
   pixels wide, the window scrolling sideways (`layout_w`, `win_fit_width` in `ui/win.c`, called as a page

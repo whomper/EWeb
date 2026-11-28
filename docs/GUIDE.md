@@ -993,9 +993,16 @@ there at once; where the window was, when you quit:
   for EWeb. Play hands the tracks, from the one chosen on, to EPlay, which
   streams them as Bandcamp's own player does (128 kbit/s MP3). EPlay is to
   be running first on plain TOS; under MiNT or MagiC EWeb starts it when
-  it finds `EPLAY.PRG` (in EWeb's folder, a folder of `PATH` or the boot
-  drive's root). The list of tracks is `eweb.m3u` in EWeb's folder (not
-  in the ST edition)
+  the system finds `EPLAY.PRG` (where it looks for programs, or in EWeb's
+  folder). The list of tracks is `eweb.m3u` in EWeb's folder (not in the
+  ST edition)
+- **A page with audio on it** (a podcast's episodes, links to MP3 files, a
+  player): a line at its top says how many tracks EPlay can play, with
+  **Play in EPlay** for all of them from the first; a page that is an album
+  (named so in its own data) shows as a page of EWeb's own, as a Bandcamp
+  album does. A link to an MP3, WAV or AIFF file, or an .m3u playlist, has
+  **Play in EPlay** in its menu (the right button). Audio in other forms
+  (Ogg, FLAC, AAC and the like) isn't counted in (not in the ST edition)
 - **"EWeb's fonts are missing"**: put `EWEB.FNT` next to `EWEB.PRG`
 - **A secure site fails**: check that `TLS.OVL`, `CACERT.PEM` and
   `ROOTS.DAT` are next to `EWEB.PRG`, and the Atari's clock is right;
