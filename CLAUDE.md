@@ -427,8 +427,9 @@ hub stay complete, with the evidence.
   `EWEB.HYP`, `CACERT.PEM`, `ROOTS.DAT` and the icon (`icons/`: `make icons`, from the family's
   drawing `common/icons/EWEB.txt`), and `eweb-x.y-firebee.zip` with the same names, its `EWEB.PRG`,
   `EWEBJS.OVL`, `EWEBTW.OVL` and `TLS.OVL` the ColdFire builds (`EWEBFB.PRG`, `EWEBJSFB.OVL`, `EWEBTWFB.OVL`,
-  `TLSFB.OVL`), and beside them the Mac's `safari-cookies.html` (File > Import cookies...; the owner, 28 Nov 2026:
-  easy to find, the one file that isn't a zip, for the Mac; the README links to the latest release's). The measuring tools (`NSBENCH.TTP`, `PICBENCH.TTP`, `EWGET.TTP`) and their pages are made
+  `TLSFB.OVL`); no other file: one asset that isn't a zip turns off every EUpdate's unpacking (update.c's
+  `inst.unzip`), so the Mac's `safari-cookies.html` is linked from the README in the repository, not attached
+  (28 Nov 2026). The measuring tools (`NSBENCH.TTP`, `PICBENCH.TTP`, `EWGET.TTP`) and their pages are made
   by `make` for the tests and DESIGN.md's figures, not shipped (when the owner is to run one on his
   Atari, it goes in that release, and its notes say so). The zip's `firebee/` folder of them (1.0 to 1.5, for a FireBee tester) is
   gone: it confused testers (decided 12 Nov 2026). Their first log lines are still common's machine
