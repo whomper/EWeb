@@ -1235,6 +1235,36 @@ try:
             rc, out = run("-g", "127.0.0.1:1", "https://localhost:%d/page" % HTTPS)
             check("the gateway: not there", rc != 0 and "the Gateway (127.0.0.1)" in out, out)
             if ewrender:
+                # cookies through the Pi (Settings > Secure, not direct: EWeb
+                # keeps them and sends them, webgate passes them as they came):
+                # set and sent back, a Secure one only over https, a lasting
+                # one kept for the next run, a login's 303 its cookie on the GET
+                gjar = os.path.join(work, "gwcookies.txt")
+                slots.remove(gjar)
+
+                def gw(*args):
+                    p = subprocess.run([ewrender, "-f", font, "-W", g, "-d"] + list(args), cwd=work,
+                                       capture_output=True, text=True, timeout=120)
+                    out = p.stdout + p.stderr
+                    return p.returncode, re.findall(r'^\w+: \d+ "(.*)" ', out, re.M), out
+
+                gsite = "http://localhost:%d/site/cookie/" % HTTP
+                rc, t, out = gw("-k", gjar, "-N", gsite + "show", gsite + "set")
+                check("the gateway: cookies set, and sent back", rc == 0 and t[:1] == ["COOKIE|lasting=1; session=2"],
+                      out)
+                ssite = "https://localhost:%d/site/cookie/" % HTTPS
+                rc, t, out = gw("-N", ssite + "show", ssite + "set")
+                check("the gateway: a Secure cookie over https", rc == 0 and len(t) > 0
+                      and sorted(t[0][7:].split("; ")) == ["lasting=1", "sec=3", "session=2"], out)
+                rc, t, out = gw("-k", gjar, "-N", gsite + "show", "http://localhost:%d/site/" % HTTP)
+                check("the gateway: the lasting cookie kept for the next run", rc == 0 and t[:1] == ["COOKIE|lasting=1"],
+                      out)
+                slots.remove(gjar)
+                p = subprocess.run([ewrender, "-f", font, "-W", g, "-d", "-S", "go", gsite + "form.html"], cwd=work,
+                                   capture_output=True, text=True, timeout=120)
+                m = re.search(r'^sent: \d+ "(.*)" (\S+)$', p.stdout, re.M)
+                check("the gateway: a login's 303 sets a cookie, sent with the GET after it",
+                      p.returncode == 0 and m is not None and m.group(1) == "COOKIE|sid=xyz", p.stdout + p.stderr)
                 p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d", "https://localhost:%d/site/pics.html"
                                     % HTTPS], cwd=work, capture_output=True, text=True, timeout=120)
                 out = p.stdout + p.stderr
