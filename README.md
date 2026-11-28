@@ -42,6 +42,10 @@ folder of its own.
 A release is two zips: `eweb-x.y.zip`, these files, and `eweb-x.y-firebee.zip` for the FireBee
 (in testing), with the same names, its `EWEB.PRG`, `EWEBJS.OVL`, `EWEBTW.OVL` and `TLS.OVL` built for the ColdFire.
 
+**Your logins from a Mac:** download
+**[safari-cookies.html](../../releases/latest/download/safari-cookies.html)**, open it on the Mac, tick
+the sites and save `safari-cookies.txt`; then File > Import cookies... in EWeb.
+
 1. With STinG or MiNTnet running, double-click `EWEB.PRG` (`EWEB60.PRG` with a 68060, `EWEBST.PRG` on an ST;
    on a FireBee, `EWEB.PRG` from its own package).
 2. Type an address and press Return, or pick a site from the home page.

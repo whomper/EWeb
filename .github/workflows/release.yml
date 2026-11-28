@@ -1,7 +1,9 @@
 name: Release
 
 # Builds EWeb (make dist: what it needs, nothing else) and publishes it as a
-# GitHub Release: its two packages, eweb-x.y.zip and eweb-x.y-firebee.zip. Two ways to start it:
+# GitHub Release: its two packages, eweb-x.y.zip and eweb-x.y-firebee.zip, and the Mac's page for
+# File > Import cookies..., safari-cookies.html (the owner, 28 Nov 2026: easy to find, not hidden in
+# tools/; its one file beside the zips, for the Mac, not the Atari). Two ways to start it:
 # - Actions > Release > Run workflow, on main, with the notes: it tags
 #   main's commit vX.Y, from VERSION;
 # - push a tag vX.Y that matches VERSION: the tag's message
@@ -89,11 +91,13 @@ jobs:
             gh release create "$TAG" "$std" --target "$GITHUB_SHA" --title "${GITHUB_REPOSITORY#*/} $v" \
               --notes-file "$RUNNER_TEMP/notes.md"
           fi
+          # the Mac's page, as it is in the tag (README's link: the latest release's)
+          gh release upload "$TAG" tools/safari-cookies.html
           # the list as GitHub's API gives it, unsorted: an EUpdate up to 2.14
           # unpacks the zips in that order and the last one wins; GitHub lists
           # them by name (the guidelines' 7.4, AERA-Atari b539163), so the
           # standard package must come last, before the release is announced
-          order=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.assets[].name] | join(" ")')
+          order=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.assets[].name | select(endswith(".zip"))] | join(" ")')
           echo "assets: $order"
           want="eweb-$v.zip"
           [ -f "$fb" ] && want="eweb-$v-firebee.zip eweb-$v.zip"

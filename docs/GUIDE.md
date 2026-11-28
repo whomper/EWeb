@@ -247,7 +247,7 @@ A site you are logged in to on a Mac can have you logged in in EWeb too:
 its cookies come from Safari in a file, which EWeb reads.
 
 1. On the Mac, download the page
-   https://github.com/whomper/EWeb/raw/v1.29/tools/safari-cookies.html
+   https://github.com/whomper/EWeb/releases/latest/download/safari-cookies.html (beside the zips of every release)
    and open it in any browser there (Safari too). It says where Safari's
    cookie file is: Open Safari's cookie file..., ⇧⌘G, paste the path it
    shows, Return. Everything happens in the page: nothing is sent
