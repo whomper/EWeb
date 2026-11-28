@@ -280,6 +280,19 @@ static int write_png(const char *path, const canvas *c)
 }
 
 /* a picture's opacity in -d's list: nothing when it is opaque */
+/* a picture laid out before its size was known, and still without it: the
+   mark is the end's, not the relayouts' (one done after the picture came
+   clears DLF_NOSIZE, and when it is done is the clock's; yaary-16 once) */
+static int guessed(const dl_item *it)
+{
+	int32_t w = 0, h = 0;
+	if (!(it->flags & DLF_NOSIZE))
+		return 0;
+	if (it->img)
+		img_size(it->img, &w, &h);
+	return w <= 0 || h <= 0;
+}
+
 static const char *alpha_of(const dl_item *it)
 {
 	static char b[16];
@@ -1765,7 +1778,7 @@ int main(int argc, char **argv)
 				       grad_of(it->img), alpha_of(it));
 			else if (it->type == DL_IMAGE)
 				printf("image %d,%d %dx%d%s%s%s link %d \"%.*s\" %s%s\n", (int) it->x, (int) it->y,
-				       (int) it->w, (int) it->h, it->flags & DLF_NOSIZE ? " guessed" : "",
+				       (int) it->w, (int) it->h, guessed(it) ? " guessed" : "",
 				       it->flags & DLF_ALT ? " alt" : "", nohit, it->link, (int) it->len, it->text,
 				       img_url(it->img), alpha_of(it));
 			else if (it->type == DL_CTL) {
