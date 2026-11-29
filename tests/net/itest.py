@@ -88,6 +88,7 @@ def snapshots():
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     stop = []
     shots = []          # (width, view width, view height) of each picture asked for
+    asked = []          # the addresses the stand-in browser was asked to open
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     jpeg = opener.open("http://localhost:%d/site/photo.jpg" % HTTP).read()
 
@@ -108,6 +109,7 @@ def snapshots():
                     c.request("POST", "/shot?id=%s&w=1024" % w["id"], body=jpeg, headers={
                         "X-Live-Areas": json.dumps({"areas": [[100, 50, 200, 40]], "typing": True, "dpr": 1})})
                 elif "/site/cf/" in w["url"]:
+                    asked.append(w["url"])
                     # Cloudflare's check: passed, the page it goes on to;
                     # or one that wants a click
                     click = "/site/cf/click" in w["url"]
@@ -191,25 +193,32 @@ def snapshots():
                   and re.search(r"^picture http://webgate/live/shot\.jpg\S* pens from the Gateway at 792x1680 ", out, re.M)
                   is not None, out)
         if "X-Gateway-Check" in open(WEBGATE).read():
-            # Cloudflare's check through the Pi: the page through its
-            # browser, then the quick way with the clearance it kept; a
-            # check that wants a click, EWeb's own page with live view
+            # Cloudflare's check through the Pi (the owner, 29 Nov 2026):
+            # its browser only when asked (View > Through the Gateway's
+            # browser, ewrender -R); without, EWeb's own page naming the
+            # menu item, the browser asked nothing, the site's next page
+            # the site's again; with it, the page through the browser, and
+            # a check that wants a click EWeb's own page with live view
             cf = "http://localhost:%d/site/cf/" % HTTP
 
-            def through(url):
-                p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d", url], cwd=work,
+            def through(url, *more):
+                p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d"] + list(more) + [url], cwd=work,
                                    capture_output=True, text=True, timeout=120)
                 return p.returncode, p.stdout + p.stderr
             rc, out = through(cf)
-            check("the Pi's browser: Cloudflare's check passed there", rc == 0 and
-                  'title "Through the Pi:"' in out and "a snapshot from the Gateway's browser" in out, out)
+            check("the Pi's browser: not asked, the check is EWeb's page naming the menu item", rc == 0 and
+                  "before it lets one in (Cloudflare)" in out and "Through the Gateway's browser opens it" in out
+                  and "a snapshot from the Gateway's browser" not in out and not asked, out + " asked: %r" % asked)
             rc, out = through(cf + "next")
             seen = opener.open("http://localhost:%d/site/cf/seen" % HTTP).read().decode()
-            check("the Pi's browser: the site's next page there too, for the visit", rc == 0 and
-                  'title "Through the Pi: next"' in out and "/site/cf/next" not in seen.split(),
-                  out + "seen: " + seen)
-            rc, out = through(cf + "click")
-            check("the Pi's browser: a check that wants a click, live view offered", rc == 0 and
+            check("the Pi's browser: not asked, the site's next page from the site, no visit kept", rc == 0 and
+                  "/site/cf/next" in seen.split() and not asked, out + "seen: " + seen + " asked: %r" % asked)
+            rc, out = through(cf, "-R")
+            check("the Pi's browser: asked, Cloudflare's check passed there", rc == 0 and
+                  'title "Through the Pi:"' in out and "a snapshot from the Gateway's browser" in out
+                  and any("/site/cf/" in a for a in asked), out)
+            rc, out = through(cf + "click", "-R")
+            check("the Pi's browser: asked, a check that wants a click, live view offered", rc == 0 and
                   "before it lets one in (Cloudflare)" in out and
                   re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
     finally:
