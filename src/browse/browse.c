@@ -1077,10 +1077,13 @@ void br_live_url(const char *url, char *out, int size)
    check back every few minutes, for ever. Cloudflare says so in a
    cf-mitigated: challenge header; one that comes without it (through a
    proxy that drops it) by the check's options, _cf_chl_opt, on a 403 or a
-   503. On it EWeb shows a page of its own, which goes nowhere */
+   503; or, asked of the Gateway's browser, its X-Gateway-Check (a 504
+   with "failed": the browser didn't get through in time). On it EWeb
+   shows a page of its own, which goes nowhere */
 static int cf_wall(const FETCH *f)
 {
-	return f->challenge || ((f->status == 403 || f->status == 503) && has_text(f->data, f->len, "_cf_chl_opt"));
+	return f->challenge || f->check || ((f->status == 403 || f->status == 503) &&
+					    has_text(f->data, f->len, "_cf_chl_opt"));
 }
 
 #ifndef EW_ST	/* (the ST edition stays as 1.0 has it: bug fixes only) */
