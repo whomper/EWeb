@@ -12,6 +12,7 @@ says how they are.
   sudo ./aera-gateway install pdf                           EConvert's and EPDF's converter (pdfgate)
   sudo ./aera-gateway install translate                     translation for the apps (translategate)
   sudo ./aera-gateway install radio                         EPlay's web radio (radiogate)
+  sudo ./aera-gateway install update                        EUpdate's way to GitHub on an ST (updategate)
   sudo ./aera-gateway install dash                          the dashboard, http://GATEWAY:8888/ (dashgate)
   sudo ./aera-gateway install claude --network --atari ATARI_IP
                                                             ClaudeST's bridge (claude-st)
@@ -50,7 +51,7 @@ import sys
 import tempfile
 import time
 
-VERSION = "1.64"                         # AERA-Gateway's release: the Release workflow tags it vX.Y
+VERSION = "1.65"                         # AERA-Gateway's release: the Release workflow tags it vX.Y
 HERE = os.path.dirname(os.path.realpath(__file__))
 PROG = sys.argv[0] if sys.argv[0].endswith("aera-gateway") else "aera-gateway"   # as typed, for advice
 OPT = "/opt/aera-gateway"                   # the gateways' code on the Pi
@@ -58,7 +59,7 @@ UNITS = "/etc/systemd/system"
 OLD_BIN = "/usr/local/bin"                  # where the apps' own install.sh put them
 FILES = ("aeragate.py", "emailgate.py", "ecalgate.py", "eftpgate.py", "webgate.py", "pdfgate.py",
          "translategate.py", "translatelangs.py", "translateclient.py", "translate-phrases.tsv", "translate-languages.tsv",
-         "radiogate.py", "dashgate.py", "dashadmin.py")
+         "radiogate.py", "updategate.py", "dashgate.py", "dashadmin.py")
 EXT = "webgate-ext"                         # webgate's browser extension, a folder next to them
 HOME_NETS = ("192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8")
 
@@ -1482,6 +1483,56 @@ class Radio(Gateway):
             "Check it from any browser on your network: http://%s:%s/version" % (ip, ns.port)])
 
 
+class Update(Gateway):
+    """updategate: GitHub for EUpdate on an Atari without a Direct
+    connection (an ST), its HTTPS made here and only to GitHub's hosts
+    (EUpdate's gate/updategate.py, tools/sync-update.sh; decided 29 Nov 2026,
+    port 8680)"""
+    key, name, script = "update", "updategate", "updategate.py"
+    title = "GitHub for EUpdate on the Atari ST (releases and their files)"
+    removed = "updategate removed."
+
+    def options(self, ap):
+        super().options(ap)
+        ap.add_argument("--port", type=int, help="the port on the Gateway (8680 is the default)")
+        ap.add_argument("--host", action="append", help="also go to this host (a GitHub Enterprise server)")
+        ap.add_argument("--allow-local", action="store_true", default=None,
+                        help="a --host may be on the home network")
+        ap.add_argument("--no-allow-local", dest="allow_local", action="store_false")
+        ap.add_argument("-v", "--verbose", action="store_true", default=None, help="log every request")
+        ap.add_argument("--no-verbose", dest="verbose", action="store_false")
+
+    def apply(self, ns, o):
+        super().apply(ns, o)
+        for k in ("port", "host", "allow_local", "verbose"):
+            if getattr(o, k) is not None:
+                setattr(ns, k, getattr(o, k))
+
+    def args(self, ns):
+        out = ["--port", str(ns.port)] + super().args(ns)
+        for h in ns.host or []:
+            out += ["--host", h]
+        out += self.kept(ns, "cafile")
+        out += ["--allow-local"] if ns.allow_local else []
+        out += ["-v"] if ns.verbose else []
+        return out + ns.extra
+
+    def ports(self, ns):
+        return [str(ns.port)]
+
+    def describe(self, ns):
+        return "GitHub%s" % ("".join(", " + h for h in ns.host) if ns.host else "")
+
+    def tell(self, ns, ip):
+        return "\n".join([
+            "",
+            "updategate is running. In EUpdate on the Atari, Settings > Secure, through the Gateway:",
+            "   Address:     %s" % ip,
+            "   Port:        %s" % ns.port,
+            "",
+            "Check it from any browser on your network: http://%s:%s/" % (ip, ns.port)])
+
+
 class Dash(Gateway):
     """dashgate: the Gateway's dashboard, for a browser on the home network
     (decided 10 Nov 2026): what runs, the connections, the settings. The
@@ -1644,7 +1695,7 @@ class Dash(Gateway):
 
 
 DASH = Dash()
-GATEWAYS = [MAIL, Dav(), Ftp(), Web(), Pdf(), Translate(), Radio(), DASH]
+GATEWAYS = [MAIL, Dav(), Ftp(), Web(), Pdf(), Translate(), Radio(), Update(), DASH]
 
 
 def put_files(pi, src):
@@ -2039,7 +2090,8 @@ NAMES = {"email": "mail", "emailgate": "mail", "cal": "dav", "ecal": "dav", "eco
          "claudest": "claude", "claude-st": "claude", "eweb": "web", "webgate": "web",
          "epdf": "pdf", "econvert": "pdf", "pdfgate": "pdf",
          "translation": "translate", "translategate": "translate",
-         "eplay": "radio", "radiogate": "radio", "dashboard": "dash", "dashgate": "dash"}
+         "eplay": "radio", "radiogate": "radio", "eupdate": "update", "updategate": "update",
+         "dashboard": "dash", "dashgate": "dash"}
 
 
 def service(name):
