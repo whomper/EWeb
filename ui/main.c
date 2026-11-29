@@ -3867,8 +3867,15 @@ static int app_run(void)
 	gap_tag("start: settings");
 	settings_load();
 #ifndef EW_ST
-	if (!is_acc)
+	if (!is_acc) {
 		str_copy(opt.folder, opt.workdir, sizeof opt.folder);	/* FOLDER=, for the accessory (6.1) */
+	} else if (strcasecmp(opt.folder, opt.workdir) != 0) {
+		/* the accessory: a folder the user located (acc_locate, no
+		   FOLDER= or a folder gone) kept as FOLDER= at once, so it isn't
+		   asked again at the next boot (6.1, as ECal's locate_folder) */
+		str_copy(opt.folder, opt.workdir, sizeof opt.folder);
+		settings_save();
+	}
 #endif
 	gap_tag("start: screen");
 	if (!scr_init()) {

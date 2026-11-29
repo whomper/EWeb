@@ -23,6 +23,10 @@ xdotool on Hatari's window (Xvfb), EWeb's events read through NatFeats.
           page): passed over, the page shown, the window kept (2.2)
   nottram the stock Falcon (Falcon-4, no TT RAM): nothing taken at boot,
           the Desk entry's alert says it needs TT RAM
+  locate  EWEB.INF without FOLDER= (EWEB.PRG never run): the Desk entry
+          asks where EWeb's folder is, EWEB.FNT is picked in the file
+          selector, the home page shown, and FOLDER= kept in EWEB.INF at
+          once, so the next boot doesn't ask (the guidelines' 6.1)
 
     make && python3 tests/hatari/acc.py WORK [ttram] [nottram]
 """
@@ -41,7 +45,7 @@ import machines  # noqa: E402
 DISPLAY = ":97"
 CTRL, U, RETURN = 0x1D, 0x16, 0x1C
 work = os.path.abspath(sys.argv[1])
-groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram"]
+groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram", "locate"]
 failed = 0
 
 
@@ -161,7 +165,7 @@ class Run:
         self.m.stop()
 
 
-def hd_for(name):
+def hd_for(name, folder=True):
     hd = os.path.join(work, name, "hd")
     shutil.rmtree(os.path.dirname(hd), ignore_errors=True)
     os.makedirs(hd)
@@ -171,7 +175,7 @@ def hd_for(name):
     shutil.copy(os.path.join(ROOT, "tests", "bench", "sample.html"), os.path.join(hd, "sample.htm"))
     shutil.copy(os.path.join(ROOT, "tests", "layout", "text.html"), os.path.join(hd, "text.htm"))
     with open(os.path.join(hd, "eweb.inf"), "w", newline="") as f:
-        f.write("HOME=file:///C:/sample.htm\r\nNATFEATS=1\r\nFOLDER=C:\\\r\n")
+        f.write("HOME=file:///C:/sample.htm\r\nNATFEATS=1\r\n" + ("FOLDER=C:\\\r\n" if folder else ""))
     return hd
 
 
@@ -302,12 +306,41 @@ def nottram():
         r.end()
 
 
+def locate():
+    hd = hd_for("locate", folder=False)
+    r = Run("locate", "Falcon:256", hd)
+    desc = r.m.describe()
+    try:
+        boot = r.wait(r"accessory: heap", 240)
+        check(boot is not None, "%s: the accessory loaded without FOLDER=" % desc, str(boot))
+        time.sleep(20)
+        desk_entry(r)
+        time.sleep(3)
+        r.shot(1)		# its question, Locate... the default
+        r.key(RETURN)
+        time.sleep(4)
+        r.shot(2)		# the file selector in the boot drive's root
+        for c in (0x12, 0x11, 0x30, 0x34, 0x21, 0x31, 0x14):	# EWEB.FNT
+            r.key(c)
+        r.key(RETURN)
+        shown = r.wait(r"shown file:///C:/sample\.htm", 120)
+        r.shot(3)
+        check(shown is not None, "%s: EWEB.FNT located, the home page shown" % desc)
+        time.sleep(2)
+        with open(os.path.join(hd, "eweb.inf"), errors="replace") as f:
+            inf = f.read()
+        check(re.search(r"^FOLDER=C:\\?\r?$", inf, re.M) is not None,
+              "%s: the folder kept as FOLDER= in EWEB.INF at once" % desc, inf[-400:])
+    finally:
+        r.end()
+
+
 os.makedirs(work, exist_ok=True)
 xv = machines.xvfb(DISPLAY)
 try:
     for g in groups:
         {"ttram": ttram, "tt": lambda: ttram("TT:ttmed", "tt"), "vastart": vastart, "apterm": lambda: vastart(True),
-         "nottram": nottram}[g]()
+         "nottram": nottram, "locate": locate}[g]()
 finally:
     machines.xvfb_stop(xv)
 print("acc: all passed" if not failed else "acc: %d failed" % failed)
