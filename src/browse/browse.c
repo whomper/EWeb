@@ -1466,34 +1466,25 @@ static void yt_page(SBUF *s, const FETCH *f, const char *id)
 }
 #endif
 
+/* EWeb's page in place of the check (its words the owner's, 29 Nov 2026:
+   the Gateway's browser opens a page only when asked, View > Through the
+   Gateway's browser, never by itself; this page names it) */
 static void cf_page(SBUF *s, const char *url, int check)
 {
-	static const char what[] = "This site lets in only browsers that pass Cloudflare's check";
 	char host[128];
 	host_of(url, host, sizeof host);
 	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>");
-	sb_adds(s, what);
-	sb_adds(s, "</title>");
+	esc(s, host);
+	sb_adds(s, " checks for a browser before it lets one in (Cloudflare)</title>");
 	sb_adds(s, own_style);
 	sb_adds(s, "</head><body><h1>");
-	sb_adds(s, what);
-	sb_adds(s, "</h1><p class=addr>");
-	esc(s, url);
-	sb_adds(s, "</p><p>Cloudflare, the service in front of ");
 	esc(s, host);
-	sb_adds(s, ", asks each browser to pass a check first: a script written for today's big "
-		   "browsers, after which the site lets it in. EWeb runs a little JavaScript, and not "
-		   "that one, so the site would only send the check again and again.</p>");
-	if (strcmp(host, "web.archive.org") != 0) {
-		/* (the Wayback Machine's newest copy of the address, if any) */
-		sb_adds(s, "<p><a href=\"https://web.archive.org/web/");
-		esc(s, url);
-		sb_adds(s, "\">The Internet Archive's copy of this page</a>, if it has one, needs no check; "
-			   "it may be older.</p>");
-	}
+	sb_adds(s, " checks for a browser before it lets one in (Cloudflare)</h1><p class=addr>");
+	esc(s, url);
+	sb_adds(s, "</p>");
 	if (check) {
-		/* (webgate gave it to the Pi's browser, which didn't pass it:
-		   its screen, the address opened, to tick the box) */
+		/* (asked for through the Pi's browser, which didn't pass it: its
+		   screen, the address opened, to tick the box) */
 		char live[4200];
 		br_live_url(url, live, sizeof live);
 		sb_adds(s, check == 2 ? "<p>The Gateway's browser met the check too, and it wants a click: <a href=\"" :
@@ -1503,8 +1494,16 @@ static void cf_page(SBUF *s, const char *url, int check)
 					"again (^R).</p>" :
 			   "\">Live view</a> shows what it shows; then load this page again (^R).</p>");
 	} else if (http_gateway[0]) {
-		sb_adds(s, "<p class=small>The Gateway's browser may pass the check: View &gt; Through the "
-			   "Gateway's browser.</p>");
+		sb_adds(s, "<p>View &gt; Through the Gateway's browser opens it in the Gateway's browser.</p>");
+	} else {
+		sb_adds(s, "<p>EWeb can't pass that check. Through the Gateway, its browser can.</p>");
+	}
+	if (strcmp(host, "web.archive.org") != 0) {
+		/* (the Wayback Machine's newest copy of the address, if any) */
+		sb_adds(s, "<p class=small><a href=\"https://web.archive.org/web/");
+		esc(s, url);
+		sb_adds(s, "\">The Internet Archive's copy of this page</a>, if it has one, needs no check; "
+			   "it may be older.</p>");
 	}
 	sb_adds(s, "</body></html>");
 }

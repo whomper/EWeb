@@ -210,7 +210,7 @@ def snapshots():
                   out + "seen: " + seen)
             rc, out = through(cf + "click")
             check("the Pi's browser: a check that wants a click, live view offered", rc == 0 and
-                  "Cloudflare's check" in out and
+                  "before it lets one in (Cloudflare)" in out and
                   re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
     finally:
         stop.append(1)
@@ -598,11 +598,12 @@ try:
         # Cloudflare's check: EWeb's own page in its place, which neither
         # loads again nor runs the check's script, with the Internet
         # Archive's copy; a page that only mentions the check is shown
-        cf = 'title "This site lets in only browsers that pass Cloudflare\'s check"'
+        cf = ' checks for a browser before it lets one in (Cloudflare)"'
         arch = "link 1 https://web.archive.org/web/http://localhost:%d/site/cf/" % HTTP
         rc, out = browse(site + "cf/")
         check("the browser: Cloudflare's check, EWeb's own page", rc == 0 and cf in out and arch in out
-              and "refresh" not in out and "Just a moment" not in out, out)
+              and "refresh" not in out and "Just a moment" not in out
+              and '"EWeb can\'t pass that check. Through the Gateway, its browser can."' in out, out)
         p = subprocess.run([ewrender, "-f", font, "-J", "-d", site + "cf/"], cwd=work, capture_output=True,
                            text=True, timeout=120)
         rc, out = p.returncode, p.stdout + p.stderr

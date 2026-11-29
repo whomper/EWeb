@@ -975,14 +975,15 @@ there at once; where the window was, when you quit:
   searches for the same words with the search engine in Settings
   (DuckDuckGo Lite unless you chose another), which needs no JavaScript; words
   typed in the address go there too
-- **"This site lets in only browsers that pass Cloudflare's check"**:
+- **"... checks for a browser before it lets one in (Cloudflare)"**:
   the site has Cloudflare's check ("Just a moment...") in front of it, a
-  script for the big browsers that EWeb can't run. The page links to the
-  Internet Archive's copy of the page, if it has one. Through the Gateway
-  with its browser (AERA-Gateway with `--browser`), the Gateway passes
-  the check itself and EWeb shows the page; when the check wants a click,
-  the page's **Live view** link shows the Gateway's screen to tick it, and
-  then ^R loads the page
+  script for the big browsers that EWeb can't run. Through the Gateway,
+  **View > Through the Gateway's browser** opens it in the Gateway's
+  browser (AERA-Gateway with `--browser`), which passes the check; the
+  Gateway uses its browser only when you tick that. When the check wants
+  a click, the page's **Live view** link shows the Gateway's screen to
+  tick it, and then ^R loads the page. The page also links to the
+  Internet Archive's copy, if it has one
 - **A Google Drive file's link** shows a page of EWeb's own with the
   file's name and **Download**: Drive's own page is made by a script far
   too big for EWeb. A file shared with anyone downloads at once; a very

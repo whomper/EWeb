@@ -6188,11 +6188,14 @@ doesn't rely on tricking anything.
 
 **Built for Cloudflare's check (24 Oct 2026),** after the owner met it on Atari-Forum: EWeb knows the
 check (`cf-mitigated: challenge`, or its options on a 403 or 503) and shows its own page in its place,
-which goes nowhere and runs no script, with the Internet Archive's copy. Through the gateway with its
-browser, webgate (AERA-Gateway) opens such a page in the browser, whose extension waits through the
-check (its snapshot had been the check itself), and sends EWeb the page; the site's next pages go
-straight to the browser for the visit (25 minutes after the last), and nothing of the pass leaves the
-browser, so a picture the check refuses stays out. A check that wants a click comes back with
+which goes nowhere and runs no script, with the Internet Archive's copy. **Only when asked (the
+owner, 29 Nov 2026):** the gateway's browser opens a page only when the user has ticked View > Through
+the Gateway's browser (`X-Gateway-Snapshot: 1`), never by itself on meeting the check (1.30's webgate
+did, and kept the site there for the visit); EWeb's page names the menu item ("HOST checks for a
+browser before it lets one in (Cloudflare)", `cf_page`; on a direct connection "EWeb can't pass that
+check. Through the Gateway, its browser can."). Asked, webgate (AERA-Gateway) opens the page in the
+browser, whose extension waits through the check, and sends EWeb the page; nothing of the pass leaves
+the browser, so a picture the check refuses stays out. A check that wants a click comes back with
 `X-Gateway-Check: click`, and EWeb's page links to live view (`br_live_url`). `make itest` runs it
 with a stand-in for the browser when its webgate has it.
 
