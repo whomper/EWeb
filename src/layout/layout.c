@@ -7316,7 +7316,10 @@ static int32_t float_width(L *l, box *c, int32_t w, int fit)
 		if (wf < mn)
 			wf = mn;
 	}
-	return wf < 1 ? 1 : wf;
+	/* (an inline-block may be none wide, as measure has it: an empty one
+	   at 1 pushed the text beside it past its float's width, and phpBB's
+	   "Quick links" after its icon broke in two, atari-forum.com) */
+	return wf < (fit ? 0 : 1) ? (fit ? 0 : 1) : wf;
 }
 
 /* a float of the block being laid out (its content x..x+w), its top no
@@ -7393,6 +7396,7 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 	int32_t cbx = fixed ? 0 : l->cbx, cby = fixed ? 0 : l->cby, cbw = fixed ? l->p->width : l->cbw;
 	int32_t left, right, top, bottom, wf, mb, f = AUTO, ax, ay, hgt, lb = l->last_base;
 	int by_top;
+	int32_t ml0, mlr;	/* its margins: the left, and both (negative ones too) */
 	long k0 = l->p->nitems, b0 = nblocks(l), f0, f1, lk = l->last_k, c0 = l->p->nclips, y0 = l->nlay;
 	int s0 = l->p->nscr;
 	uint16_t ovf;
@@ -7420,6 +7424,8 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 	left = len(l, c->st, EP_LEFT, cbw);
 	right = len(l, c->st, EP_RIGHT, cbw);
 	top = len(l, c->st, EP_TOP, fixed ? (l->p->opt.height > 0 ? l->p->opt.height : AUTO) : l->cbh);
+	ml0 = c->anon ? 0 : len0(l, c->st, EP_MARGIN_LEFT, cbw);
+	mlr = c->anon ? 0 : ml0 + len0(l, c->st, EP_MARGIN_RIGHT, cbw);
 	if (len(l, c->st, EP_WIDTH, cbw) == AUTO && left != AUTO && right != AUTO) {
 		wf = cbw - left - right;	/* stretched between its sides */
 	} else {
@@ -7439,6 +7445,17 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 				l->minw = was;
 				wf = avail > mn ? avail : mn;
 			}
+			if (mlr < 0 && wf - mlr < 1) {
+				/* (a negative margin: its widest less than its margins,
+				   the longest word's at least) */
+				int was = l->minw;
+				int32_t mn;
+				l->minw = 1;
+				mn = measure(l, c);
+				l->minw = was;
+				if (wf < mn)
+					wf = mn;
+			}
 		}
 	}
 	{
@@ -7456,8 +7473,13 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 	}
 	if (wf > cbw)
 		wf = cbw;
-	if (wf < 1)
-		wf = 1;
+	/* (its border box a pixel at least: with a negative margin the margin
+	   box wf may be less, phpBB's dropdown menus' margin-right -500px with
+	   left -9px, 10.3.7's available width the margins' too. Floored at 1,
+	   the menu was 501 wide, or, left of the page, dropped as text for
+	   screen readers: atari-forum.com's Quick links opened nothing) */
+	if (wf < (mlr < 0 ? 1 + mlr : 1))
+		wf = mlr < 0 ? 1 + mlr : 1;
 	f0 = l->nlater;
 	ovf = l->ovf;
 	l->ovf = fixed ? 0 : l->cbovf;	/* within its containing block's clips, no others */
@@ -7506,7 +7528,7 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 		   left) */
 		int32_t cw = len(l, c->st, EP_WIDTH, cbw), chh = len(l, c->st, EP_HEIGHT, AUTO);
 		int hides = kw(c->st, EP_OVERFLOW_X) != KW_VISIBLE || kw(c->st, EP_OVERFLOW_Y) != KW_VISIBLE;
-		if ((hides && ((cw != AUTO && cw <= 2) || (chh != AUTO && chh <= 2))) || ax + wf <= 0 || ay < -1000) {
+		if ((hides && ((cw != AUTO && cw <= 2) || (chh != AUTO && chh <= 2))) || ax + ml0 + (wf - mlr) <= 0 || ay < -1000) {
 			l->nbots -= l->defer_n;	/* (its own entries: their items gone too) */
 			l->defer_n = 0;
 			l->p->nitems = k0;

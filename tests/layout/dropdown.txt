@@ -1,0 +1,34 @@
+page 608 x 116, background ffffff, 25 items, 7 links, title "dropdown menus, open"
+drawn: 0-0 24-24 1-1 14-15 2-13 16-23
+fill 6,6 596x21 #cadceb
+text 14,20 51x13 #0000ee cond10 link 1 "Quick links"
+fill 6,31 109x85 #ffffff
+clip x 7+107 y 32+83 in 0
+text 15,52 91x13 #0000ee cond10 link 2 "Unanswered topics"
+fill 11,36 99x25 #00000000 link 2
+text 15,77 61x13 #0000ee cond10 link 3 "Active topics"
+fill 11,61 99x25 #00000000 link 3
+text 15,102 33x13 #0000ee cond10 link 4 "Search"
+fill 11,86 99x25 #00000000 link 4
+fill 6,31 109x1 #b4bac0
+fill 6,115 109x1 #b4bac0
+fill 6,32 1x83 #b4bac0
+fill 114,32 1x83 #b4bac0
+text 74,20 18x13 #0000ee cond10 link 5 "FAQ"
+text 524,20 61x13 #0000ee cond10 link 6 "Notifications"
+fill 474,31 114x35 #ffffff
+clip x 475+112 y 32+33 in 0
+text 483,52 96x13 #0000ee cond10 link 7 "See all notifications"
+fill 479,36 104x25 #00000000 link 7
+fill 474,31 114x1 #b4bac0
+fill 474,65 114x1 #b4bac0
+fill 474,32 1x33 #b4bac0
+fill 587,32 1x33 #b4bac0
+text 6,47 87x13 #000000 cond10 link 0 "The forum's index."
+link 1 file://./tests/layout/dropdown.html#
+link 2 file://./tests/layout/unanswered
+link 3 file://./tests/layout/active
+link 4 file://./tests/layout/search
+link 5 file://./tests/layout/faq
+link 6 file://./tests/layout/dropdown.html#
+link 7 file://./tests/layout/all
