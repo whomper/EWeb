@@ -83,7 +83,7 @@ void acc_boot(short *work_out)
 	char v[200];
 	long tt, st, kb, pool, screen;
 	int leave = 50;
-	menu_register(ap_id, "  EWeb");
+	menu_register(ap_id, "  E-Web");	/* the family's Desk entry: E- and what it is (29 Nov 2026) */
 	acc_peek("NATFEATS=", v, sizeof v);
 	nf_on = atoi(v) != 0;	/* (the rigs': settings_load reads it again) */
 	if (acc_no_ttram()) {

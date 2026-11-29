@@ -3700,7 +3700,7 @@ const char cpu_cf_alert[] = "[3][EWEB.PRG is for the Falcon|and the TT. On the F
 #endif
 /* EWEB.ACC on the wrong machine: its Desk entry, and these when it is
    opened (common's cpucheck.c; the guidelines' 2.2: nothing said at boot) */
-const char cpu_acc_name[] = "  EWeb";
+const char cpu_acc_name[] = "  E-Web";
 const char cpu_acc_alert[] = "[3][EWEB.ACC needs a Falcon or|a TT with TT RAM.|Remove EWEB.ACC|from the boot drive.][ OK ]";
 const char cpu_cf_acc_alert[] = "[3][EWEB.ACC is for the Falcon|and the TT. On the FireBee,|EWeb is a program: remove|EWEB.ACC from the boot drive.][ OK ]";
 #endif

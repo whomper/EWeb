@@ -82,7 +82,7 @@ in EHypView, ST-Guide or HypView.
 On a Falcon or a TT with TT RAM, EWeb can also be a desk accessory:
 copy `EWEB.ACC` to the root of the boot drive and start EWEB.PRG once,
 so that `EWEB.INF` there names EWeb's folder (`FOLDER=`). From then on
-EWeb is in the Desk menu of every program: a link opened in EMail shows
+EWeb is in the Desk menu of every program, as E-Web: a link opened in EMail shows
 in EWeb's window while EMail stays where it was. Closing the window
 (^U) leaves the accessory in memory for the next time.
 
