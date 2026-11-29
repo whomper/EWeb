@@ -368,7 +368,7 @@ hub stay complete, with the evidence.
   meant for speed.
 - **A Bandcamp album** (decided 27 Nov 2026: "Album to EPlay") is EWeb's own page: `src/browse/bandcamp.c`
   (`bc_page`, `bc_read` from the page's `data-tralbum`, `bc_html`, `bc_m3u`; the albums last shown kept for
-  their Play), its Play `about:play?a=ID&from=N` to `ui/play.c` (`play_tracks`: `eweb.m3u` in EWeb's folder,
+  their Play), its Play `about:play?a=ID&from=N` to `ui/play.c` (the family's web-audio playlist, `bc_m3u`: `#EXTIMG:` the cover, `#EXTINF:` seconds and Artist - Title, the address; decided 29 Nov 2026, EPlay 1.64) (`play_tracks`: `eweb.m3u` in EWeb's folder,
   VA_START to "EPLAY   " or "EPLAYST ", else under MiNT or MagiC `EPLAY.PRG` started, found by common's
   `shel_find`); not in the ST edition. **A page's audio** (1.30; the owner, 28 Nov 2026: "something that is
   generic") is `au_find` there too (Bandcamp's, a schema.org MusicAlbum, MusicPlaylist or MusicRecording in the

@@ -260,6 +260,11 @@ int bc_m3u(const bc_album *a, int from, SBUF *out)
 	for (i = from < 0 ? 0 : from; i < a->n; i++) {
 		if (!a->t[i].url[0])
 			continue;	/* (not streamed: a track to buy only) */
+		if (!strncmp(a->cover, "http://", 7) || !strncmp(a->cover, "https://", 8)) {
+			sb_adds(out, "#EXTIMG:");	/* (the album's cover, for the entry after it) */
+			sb_adds(out, a->cover);
+			sb_adds(out, "\r\n");
+		}
 		{
 			char n2[40];
 			snprintf(n2, sizeof n2, "#EXTINF:%ld,", a->t[i].seconds > 0 ? a->t[i].seconds : -1L);
@@ -494,6 +499,13 @@ static void au_ld(bc_album *a, const URL *base, const char *p, const char *e)
 			json_str(v, a->title, sizeof a->title);
 		if ((v = ld_key(p, e, "byArtist")) != NULL && (v = ld_key(v, e, "name")) != NULL && *v == '"' && !a->artist[0])
 			json_str(v, a->artist, sizeof a->artist);
+		if ((v = ld_key(p, e, "image")) != NULL && *v == '"' && !a->cover[0]) {
+			/* (its cover, an address of its own: a relative one joined) */
+			char im[512];
+			json_str(v, im, sizeof im);
+			if (!au_join(base, im, strlen(im), a->cover, sizeof a->cover))
+				a->cover[0] = 0;
+		}
 	}
 	/* each recording: its name, its duration, its audio's address */
 	for (v = p; (v = ld_key(v, e, "@type")) != NULL; v++) {

@@ -22,6 +22,8 @@ typedef struct {
 	int album;		/* an album (Bandcamp's, a page's MusicAlbum or MusicPlaylist): EWeb's
 				   own page for it; else the page's audio, a line at its top */
 	int others;		/* the page's audio in forms EPlay doesn't play (left out) */
+	char cover[512];	/* its picture's address (http or https: Bandcamp's og:image, a JSON-LD
+				   album's image, else the page's og:image), "": none; #EXTIMG */
 	int n;
 	bc_track t[BC_TRACKS];
 } bc_album;
@@ -34,8 +36,10 @@ int bc_page(const char *url);
 bc_album *bc_read(const char *url, const char *data, long len);
 /* the album kept with this id; NULL: gone (loaded again) */
 const bc_album *bc_find(int id);
-/* the album's tracks from from on, as an .M3U ("#EXTINF:SECONDS,ARTIST -
-   TITLE", then the address); how many */
+/* the album's tracks from from on, as an .M3U, the family's web-audio
+   playlist (decided 29 Nov 2026, EPlay 1.64 reads it): for each track
+   "#EXTIMG:COVER" where there is one, "#EXTINF:SECONDS,ARTIST - TITLE"
+   (-1 for a length not said), then the address; how many */
 int bc_m3u(const bc_album *a, int from, SBUF *out);
 /* EWeb's own page for the album: cover the picture's address (og:image,
    NULL none), style the own pages' <style> */

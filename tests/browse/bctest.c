@@ -54,6 +54,21 @@ int main(void)
 	check(m.s != NULL && !strcmp(m.s, "#EXTM3U\r\n#EXTINF:3600,Some & One - third\r\nhttps://t4.example/stream/3\r\n"),
 	      "the .M3U's lines");
 	sb_free(&m);
+	/* the family's web-audio playlist (29 Nov 2026, EPlay 1.64): the
+	   album's cover as #EXTIMG before each entry */
+	snprintf(a->cover, sizeof a->cover, "https://f4.example/img/a1_10.jpg");
+	sb_init(&m);
+	check(bc_m3u(a, 1, &m) == 1 && m.s != NULL &&
+	      !strcmp(m.s, "#EXTM3U\r\n#EXTIMG:https://f4.example/img/a1_10.jpg\r\n"
+			   "#EXTINF:3600,Some & One - third\r\nhttps://t4.example/stream/3\r\n"),
+	      "the .M3U with its cover (#EXTIMG)");
+	sb_free(&m);
+	snprintf(a->cover, sizeof a->cover, "data:image/png;base64,AAAA");
+	sb_init(&m);
+	check(bc_m3u(a, 1, &m) == 1 && m.s != NULL && strstr(m.s, "#EXTIMG") == NULL,
+	      "a cover that isn't http or https left out");
+	sb_free(&m);
+	a->cover[0] = 0;
 	check(a->album, "Bandcamp's is an album: EWeb's own page");
 
 	/* a page's audio (1.30): JSON-LD's MusicAlbum, its recordings' names,
@@ -61,6 +76,7 @@ int main(void)
 	{
 		static const char ld[] = "<html><head><script type=\"application/ld+json\">"
 			"{\"@context\": \"https://schema.org\", \"@type\": \"MusicAlbum\", \"name\": \"Night Lines\","
+			" \"image\": \"/covers/night.jpg\","
 			" \"byArtist\": {\"@type\": \"MusicGroup\", \"name\": \"A Band\"},"
 			" \"track\": [{\"@type\": \"MusicRecording\", \"name\": \"One\", \"duration\": \"PT3M20S\","
 			" \"audio\": {\"@type\": \"AudioObject\", \"contentUrl\": \"/audio/one.mp3\"}},"
@@ -73,6 +89,17 @@ int main(void)
 		check(b != NULL && b->n == 1 && !strcmp(b->t[0].url, "https://music.example/audio/one.mp3") &&
 		      !strcmp(b->t[0].title, "One") && b->t[0].seconds == 200, "JSON-LD: its MP3, joined, named, 3:20");
 		check(b != NULL && b->others == 1, "JSON-LD: the Ogg counted, not taken");
+		check(b != NULL && !strcmp(b->cover, "https://music.example/covers/night.jpg"),
+		      "JSON-LD: the album's image, joined, its cover");
+		if (b != NULL) {
+			SBUF l;
+			sb_init(&l);
+			check(bc_m3u(b, 0, &l) == 1 && l.s != NULL &&
+			      !strcmp(l.s, "#EXTM3U\r\n#EXTIMG:https://music.example/covers/night.jpg\r\n"
+					   "#EXTINF:200,A Band - One\r\nhttps://music.example/audio/one.mp3\r\n"),
+			      "JSON-LD: the .M3U, its cover, the title and length");
+			sb_free(&l);
+		}
 	}
 	/* og:audio, <audio> and its <source>, links to audio files, each
 	   address once; not an album: a line at the page's top */

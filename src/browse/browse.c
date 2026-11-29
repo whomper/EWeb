@@ -4392,6 +4392,15 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		if (!google && !drive && f->status == 200 && f->data != NULL && !as_source &&
 		    (bca = au_find(f->url, f->data, f->len)) != NULL && bca->album)
 			drive = 4;
+		if (bca != NULL && !bca->cover[0]) {
+			/* its cover for EPlay's list (#EXTIMG): the page's og:image,
+			   Bandcamp's album's too (EPlay's decision of 29 Nov 2026) */
+			char cover[1024];
+			og_meta(f, "image", cover, sizeof cover);
+			if ((!strncmp(cover, "http://", 7) || !strncmp(cover, "https://", 8)) &&
+			    strlen(cover) < sizeof bca->cover)
+				str_copy(bca->cover, cover, sizeof bca->cover);
+		}
 		/* a Drive folder, a Dropbox or an iCloud Drive link: EWeb's
 		   shared-files page */
 		if (!google && !drive &&
