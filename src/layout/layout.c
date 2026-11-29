@@ -7304,6 +7304,7 @@ static int32_t row_layout(L *l, box *b, int32_t x, int32_t y, int32_t w, int32_t
    browsers' sheets but not EWeb's, would push the page wider) */
 static int32_t float_width(L *l, box *c, int32_t w, int fit)
 {
+	CODE_PAD((uintptr_t) c == 1, CP_LAYOUT_FLOAT_WIDTH);
 	int32_t wf = cell_pref(l, c, w), mn;
 	if (wf > w && (fit || c->anon || EC_K(c->st, EP_WIDTH) == EK_KW))
 		wf = w;
@@ -7400,6 +7401,7 @@ static void place_abs(L *l, box *c, int32_t sx, int32_t sy)
 	long k0 = l->p->nitems, b0 = nblocks(l), f0, f1, lk = l->last_k, c0 = l->p->nclips, y0 = l->nlay;
 	int s0 = l->p->nscr;
 	uint16_t ovf;
+	CODE_PAD((uintptr_t) c == 1, CP_LAYOUT_PLACE_ABS);
 	if ((fixed ? 0 : l->cbmov) < l->mov) {
 		/* in a box laid out at (0, 0) to be moved, its containing block
 		   outside it: placed once that box has moved (place_later) */
