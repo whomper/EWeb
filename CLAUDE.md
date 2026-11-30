@@ -62,9 +62,14 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      MiNTnet) when network code, the gateway service or `TLS.OVL` changes; ST:med, ST:low, STE and
      ST-1 when drawing on a 68000, memory or the start changes; Falcon:65536, TT:ttlow and TT with
      NVDI when drawing, colours or the palette change; the 68060 and ext2 when 68030-specific code,
-     the overlays, file names or file access change. Where in doubt, the row runs. This repo's own
-     checks (`make sites`, `itest`, `fuzz`, `hatarigui` and the others this file names) stay as they are;
-  3. the paired speed run against the last release (A B B A, the minimum of each), at the shipped
+     the overlays, file names or file access change. Where in doubt, the row runs; a sync of `common/`
+     alone triggers no row beyond the six. How deep each runs (decided 30 Nov 2026: TEST-MATRIX's
+     "How deep each rig runs"): one boot per rig per configuration, a second only to confirm a
+     failure; the long checks (`make sites`, `make fuzz`, a whole-corpus or long network run) once,
+     and only when their code changed; nothing run again for a commit of docs or rigs alone. This
+     repo's own checks (`make itest`, `hatarigui` and the others this file names) stay as they are;
+  3. the paired speed run against the last release (one interleaved pair per row, more only for a row
+     the first flags: TEST-MATRIX, 30 Nov 2026), at the shipped
      layout (`build/prof`, common's `profpad.py`), on the reference configuration (Falcon-4:256, TOS 4.04, NVDI), `Falcon-4:16` and
      `ST:mono`: no row slower beyond a tick; fix it first, and only the owner accepts one;
   4. the candidate commit and the results sent to the hub, whose family check (the real programs
