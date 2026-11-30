@@ -336,7 +336,7 @@ PAD_DATA_dialogs := 256
 PAD_BSS_dialogs := 254
 PAD_av := 30
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
-PAD_charset := 138
+PAD_charset := 128
 PAD_RO_av := 256
 PAD_DATA_av := 256
 PAD_BSS_av := 256
@@ -405,6 +405,10 @@ PAD_DATA_offdraw := 256
 PAD_BSS_offdraw := 4
 PAD_click := 256
 PAD_progbar := 160
+PAD_field := 156
+PAD_RO_field := 0
+PAD_DATA_field := 0
+PAD_BSS_field := 0
 PAD_RO_progbar := 0
 PAD_DATA_progbar := 0
 PAD_BSS_progbar := 0
@@ -484,7 +488,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset,\
+		libc3 aboutbox alert dialog offdraw click progbar field settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -947,8 +951,9 @@ GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad
               build/tos/gem/common/offdraw.o,build/tos/gem/common/offdraw.o build/tos/rt/pad_offdraw.o,$(subst \
               build/tos/gem/common/click.o,build/tos/gem/common/click.o build/tos/rt/pad_click.o,$(subst \
               build/tos/gem/common/progbar.o,build/tos/gem/common/progbar.o build/tos/rt/pad_progbar.o,$(subst \
+              build/tos/gem/common/field.o,build/tos/gem/common/field.o build/tos/rt/pad_field.o,$(subst \
               build/tos/gem/common/gem.o,build/tos/gem/common/gem.o build/tos/rt/pad_gem.o,$(subst \
-              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ))))))))))))))))
+              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ)))))))))))))))))
 GEM_RT_PAD = $(subst build/tos/rt/nf.o,build/tos/rt/nf.o build/tos/rt/pad_nf.o,$(subst \
              build/tos/rt/libc.o,build/tos/rt/libc.o build/tos/rt/pad_libc.o build/tos/rt/pad_libc2.o build/tos/rt/pad_libc3.o build/tos/rt/pad_libc4.o,$(subst \
              build/tos/rt/tos.o,build/tos/rt/tos.o build/tos/rt/pad_tos.o,$(GEM_RT))))
