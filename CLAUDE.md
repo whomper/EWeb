@@ -51,11 +51,19 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   speed is lost; guidelines 1.2, AERA-Atari's standards/TEST-MATRIX.md gate table). Every code
   candidate, in this order:
   1. this repo's checks pass;
-  2. the rigs this file asks for pass on every row of the gate table EWeb runs on, on the reference TOS
-     images and NVDI (EmuTOS is no evidence for a release): the reference configuration (Falcon-4:256, TOS 4.04, NVDI), Falcon-4:16 without
-     NVDI, Falcon true colour, TT, MiNT+XaAES (plain, ct60, ext2), a 68060, the FireBee stand-in, ST
-     mono and colour (and ST-1), STE, each network path (Direct, the Gateway, MiNTnet), and one boot
-     with NatFeats off; each row named in the report with `describe()`, and why for a row not run;
+  2. the rigs this file asks for pass on the gate's core six (decided 30 Nov 2026: AERA-Atari's
+     standards/TEST-MATRIX.md, "The regression gate's six"), on the reference TOS images and NVDI
+     (EmuTOS is no evidence for a release), each named in the report with `describe()`: the reference
+     configuration (Falcon-4:256, TOS 4.04, NVDI), Falcon-4:16 without NVDI, ST:mono with TOS 1.04
+     (`EWEBST.PRG`), TT:ttmed, MiNT + XaAES (common's `tests/xaaes --machine tt`), and the accessory's
+     first and second boot (`tests/hatari/acc.py`), one boot with NatFeats off folded into one of them.
+     The other rows run when the change touches what they test, the report naming the trigger: the
+     FireBee stand-in when the ColdFire build changes; the network paths (Direct, the Gateway,
+     MiNTnet) when network code, the gateway service or `TLS.OVL` changes; ST:med, ST:low, STE and
+     ST-1 when drawing on a 68000, memory or the start changes; Falcon:65536, TT:ttlow and TT with
+     NVDI when drawing, colours or the palette change; the 68060 and ext2 when 68030-specific code,
+     the overlays, file names or file access change. Where in doubt, the row runs. This repo's own
+     checks (`make sites`, `itest`, `fuzz`, `hatarigui` and the others this file names) stay as they are;
   3. the paired speed run against the last release (A B B A, the minimum of each), at the shipped
      layout (`build/prof`, common's `profpad.py`), on the reference configuration (Falcon-4:256, TOS 4.04, NVDI), `Falcon-4:16` and
      `ST:mono`: no row slower beyond a tick; fix it first, and only the owner accepts one;
