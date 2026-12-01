@@ -689,8 +689,24 @@ void quit_bar(int permille)
 
 void quit_box_close(void)
 {
+#ifndef EW_ST
+	/* the accessory: the box was opened over EWeb's window, which has
+	   gone since, so the screen it kept from under it is that window's;
+	   put back, it is a white box on whatever is there now (the TT
+	   desktop's open window). The area drawn again by its owners, as a
+	   program's end has the whole screen (the busy bee's report, 1 Dec
+	   2026) */
+	extern short _is_acc;
+	short x = 0, y = 0, w = 0, h = 0;
+	if (q_open && _is_acc)
+		dlg_area(&x, &y, &w, &h);
+#endif
 	if (q_open)
 		dlg_close();
+#ifndef EW_ST
+	if (w > 0 && h > 0)
+		form_dial(FMD_FINISH, x - 16, y - 16, w + 32, h + 32);	/* (its frame, 3D edge and shadow too) */
+#endif
 	q_open = 0;
 }
 
