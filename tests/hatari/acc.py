@@ -185,6 +185,17 @@ DESK = (20, 8)
 ENTRY = (60, 19 + 16 * 2 + 8)
 
 
+PLAIN = (400, 300)	# a plain part of the desktop, nothing under the mouse there
+
+
+def cursor(png):
+    """the mouse's pixels round PLAIN in a screenshot (the AES draws it into
+    the screen, so it is in the picture)"""
+    from PIL import Image
+    x, y = PLAIN
+    return list(Image.open(png).convert("RGB").crop((x - 8, y - 8, x + 24, y + 24)).getdata())
+
+
 def desk_entry(r):
     r.mouse.click(*DESK)
     time.sleep(0.8)
@@ -199,7 +210,9 @@ def ttram(spec="Falcon:256", name="ttram"):
         boot = r.wait(r"accessory: heap", 240)
         check(boot is not None and " in TT RAM" in boot, "%s: the accessory's heap from TT RAM at boot" % desc, str(boot))
         time.sleep(20)		# the desktop up
-        r.shot(1)
+        r.mouse.move(*PLAIN)
+        time.sleep(1)
+        arrow = cursor(r.shot(1))	# (the desktop's arrow, to hold the shape after to)
         check(r.wait(r"(shown|ready)", 1) is None, "%s: no window at boot (a quiet start)" % desc)
         desk_entry(r)
         shown = r.wait(r"shown file:///C:/sample\.htm", 120)
@@ -207,8 +220,13 @@ def ttram(spec="Falcon:256", name="ttram"):
         check(shown is not None, "%s: the Desk entry opens EWeb's window, the home page shown" % desc)
         r.key(U, (CTRL,))
         closed = r.wait(r"accessory closed", 60)
-        r.shot(3)
+        time.sleep(2)
+        r.mouse.move(*PLAIN)
+        time.sleep(1)
+        after = cursor(r.shot(3))
         check(closed is not None, "%s: ^U closes the window, the accessory stays" % desc)
+        check(after == arrow, "%s: the arrow back after the window closed, not the busy bee (screens %s-01, -03)"
+              % (desc, name))
         desk_entry(r)
         again = r.wait(r"shown file:///C:/sample\.htm", 120)
         check(again is not None, "%s: the Desk entry opens it again" % desc)

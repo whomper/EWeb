@@ -4399,6 +4399,10 @@ acc_closed_now:
 		user_quit = 0;
 		log_event("accessory closed");
 		conn_log_flush();
+		/* the arrow back: the quit's steps ran under the busy bee, and
+		   no program's end puts it back for an accessory (the owner, 1 Dec
+		   2026: the bee stayed after the window closed) */
+		graf_mouse(ARROW, 0);
 		acc_wait(first, sizeof first);
 		scr_init();
 		bar_pens();
