@@ -1050,6 +1050,14 @@ static void settings_merge(void)
 {
 	EWOPT mine = opt, was = opt_kept;
 	unsigned i;
+	short other;
+	/* EWEB.PRG with no EWEB.ACC beside it is the file's only writer: no
+	   read before its write (6.5's budget). The accessory, from the boot,
+	   holds the AES's first id of the name, so appl_find gives the
+	   program its id and not the program's own */
+	other = appl_find("EWEB    ");
+	if (!is_acc && (other < 0 || other == ap_id))
+		return;
 	settings_reload();
 	for (i = 0; i < sizeof opt_fields / sizeof opt_fields[0]; i++) {
 		const char *m = (const char *) &mine + opt_fields[i].at;
