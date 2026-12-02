@@ -7,11 +7,13 @@
  * first one's offset (0: none) and a byte for each next one: the step
  * to it, 1 for 254 further without a fixup, 0 at the end. Each fixup
  * adds where the image landed to the long at that offset. What follows
- * the fixups' end (EWEBJS.OVL's imports) goes to ovl_load_tail's tail.
+ * the fixups' end (an overlay's imports: ovl_imports) goes to
+ * ovl_load_tail's tail.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include "plat.h"
 #include "ovl.h"
 
@@ -120,10 +122,16 @@ long ovl_need(const char *path)
 }
 
 /* the one loader: into the block given (mem, size), else into one from
-   malloc; align: that block 256 + 4 bytes longer, the image at its first
-   256-byte boundary after a long that holds what malloc gave (ovl_free) */
+   malloc. align 1: that block 256 + 8 bytes longer, the image at its first
+   256-byte boundary after two longs, what gave the block (OVL_MALLOC) and
+   the block (ovl_free). align 2 (ovl_load_tail_pf): the block from
+   pf_ovl_alloc when the program has it and it answers, its image after
+   the same two longs (OVL_PF), else from malloc so (OVL_MALLOC) */
+#define OVL_MALLOC 0x4D414C43UL		/* "MALC" */
+#define OVL_PF     0x50464F56UL		/* "PFOV" */
 static void *load(const char *path, void *mem, long size, long *taken, char *err, int errlen, OVL_TAIL tail, void *ud,
 		  int *later, int align);
+static long tail_size;		/* the text and data of the overlay whose tail is being read (ovl_imports' bound) */
 
 void *ovl_load(const char *path, long *taken, char *err, int errlen)
 {
@@ -137,8 +145,19 @@ void *ovl_load_aligned(const char *path, long *taken, char *err, int errlen)
 
 void ovl_free(void *image)
 {
-	if (image)
-		free(((void **)image)[-1]);
+	void **at = image;
+
+	if (!image)
+		return;
+	if ((unsigned long)at[-2] == OVL_PF && pf_ovl_free)
+		pf_ovl_free(at[-1]);
+	else
+		free(at[-1]);
+}
+
+void *ovl_load_tail_pf(const char *path, long *taken, char *err, int errlen, OVL_TAIL tail, void *ud, int *later)
+{
+	return load(path, 0, 0, taken, err, errlen, tail, ud, later, 2);
 }
 
 void *ovl_load_tail(const char *path, long *taken, char *err, int errlen, OVL_TAIL tail, void *ud, int *later)
@@ -170,9 +189,23 @@ static void *load(const char *path, void *mem, long size, long *taken, char *err
 	}
 	if (!header(h, &tsize, &dsize, &bsize, &ssize))
 		goto bad;
-	if (align) {
-		if ((raw = malloc(tsize + dsize + bsize + 256 + sizeof(void *))) != 0) {
-			m = (unsigned char *)(((unsigned long)raw + sizeof(void *) + 255) & ~255UL);
+	if (align == 2) {
+		unsigned long by = OVL_PF;
+
+		raw = pf_ovl_alloc ? pf_ovl_alloc(tsize + dsize + bsize + 2 * sizeof(void *)) : 0;
+		if (!raw) {
+			by = OVL_MALLOC;
+			raw = malloc(tsize + dsize + bsize + 2 * sizeof(void *));
+		}
+		if (raw) {
+			m = raw + 2 * sizeof(void *);
+			((void **)m)[-2] = (void *)by;
+			((void **)m)[-1] = raw;
+		}
+	} else if (align) {
+		if ((raw = malloc(tsize + dsize + bsize + 256 + 2 * sizeof(void *))) != 0) {
+			m = (unsigned char *)(((unsigned long)raw + 2 * sizeof(void *) + 255) & ~255UL);
+			((void **)m)[-2] = (void *)OVL_MALLOC;
 			((void **)m)[-1] = raw;
 		}
 	} else
@@ -199,6 +232,7 @@ static void *load(const char *path, void *mem, long size, long *taken, char *err
 			goto bad;
 	}
 	if (tail) {
+		tail_size = tsize + dsize;
 		/* what came after the table in its last piece, then the rest */
 		if (n > f.used && !tail(ud, m, fx + f.used, n - f.used))
 			goto bad;
@@ -217,7 +251,7 @@ static void *load(const char *path, void *mem, long size, long *taken, char *err
 bad:
 	pf_close(h);
 	if (align)
-		free(raw);
+		ovl_free(m);
 	else if (!mem)
 		free(m);
 	snprintf(err, errlen, "%s is damaged: copy it again from the release", name);
@@ -305,3 +339,72 @@ void ovl_flush(void)
 {
 }
 #endif
+
+/* ------------------------------------------------------------ imports */
+
+void ovl_imports_start(OVL_IMPORTS *im, const char *tag, const void *const *list, unsigned long n, unsigned long crc)
+{
+	memset(im, 0, sizeof *im);
+	im->tag = be32((const unsigned char *)tag);
+	im->list = list;
+	im->n = n;
+	im->crc = crc;
+	im->result = OVL_IMP_DAMAGED;	/* (till the part has been read whole) */
+}
+
+/* the long at base + at, big-endian as the 68000 holds it, plus v */
+static void add32(unsigned char *q, unsigned long v)
+{
+	unsigned long x = (be32(q) + v) & 0xFFFFFFFFUL;
+
+	q[0] = (unsigned char)(x >> 24);
+	q[1] = (unsigned char)(x >> 16);
+	q[2] = (unsigned char)(x >> 8);
+	q[3] = (unsigned char)x;
+}
+
+int ovl_imports(void *ud, unsigned char *base, const unsigned char *p, long n)
+{
+	OVL_IMPORTS *im = ud;
+
+	if (n == 0) {
+		/* the file's end: the head read, every place done whole */
+		if (im->result == OVL_IMP_OTHER || !im->started || im->got != 4 || im->done != im->count)
+			return 0;
+		im->result = OVL_IMP_OK;
+		return 1;
+	}
+	for (; n > 0; n--) {
+		im->part[im->got++] = *p++;
+		if (im->got < 12)
+			continue;
+		if (!im->started) {
+			/* the head: the tag, the CRC, how many places */
+			if (be32(im->part) != im->tag || be32(im->part + 4) != im->crc) {
+				im->result = OVL_IMP_OTHER;
+				return 0;
+			}
+			im->count = be32(im->part + 8);
+			if (im->count > 0x100000UL)
+				return 0;
+			im->started = 1;
+			im->got = 4;	/* (a place's 8 bytes gathered in part[4..11]) */
+			continue;
+		}
+		if (im->got == 12) {
+			unsigned long at = be32(im->part + 4), to;
+			unsigned idx = (unsigned)im->part[8] << 8 | im->part[9], kind = (unsigned)im->part[10] << 8 | im->part[11];
+
+			im->got = 4;
+			if (im->done >= im->count || (at & 1) || at + 4 > (unsigned long)tail_size || idx >= im->n || kind > 1)
+				return 0;
+			to = (unsigned long)(uintptr_t)im->list[idx];
+			/* a distance: the linker put the place's own offset in it
+			   (S + A - P with S 0, P the offset), so the program's
+			   address less where the image landed */
+			add32(base + at, kind ? to - (unsigned long)(uintptr_t)base : to);
+			im->done++;
+		}
+	}
+	return 1;
+}
