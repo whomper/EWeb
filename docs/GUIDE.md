@@ -795,9 +795,14 @@ browser:
 
 - **Through the Gateway's browser:** each page is opened by the browser on
   the Gateway, its scripts run there, and EWeb shows the page as it then
-  stands: a snapshot. Links and forms work as on any page; the status bar
-  says "a snapshot from the Gateway's browser". Turn it off for pages that
-  don't need it: they come quicker straight from their servers.
+  stands: a snapshot. Links and forms work as on any page: a form you fill
+  in (a login, a search) is sent by the Gateway's browser itself, from the
+  site's page, and EWeb's cookies for the site go with each page. The
+  status bar says "a snapshot from the Gateway's browser". A login made
+  through it stays in the Gateway's browser on the Raspberry Pi until you
+  sign out of the site or the Gateway's browser profile is cleared. Turn
+  it off for pages that don't need it: they come quicker straight from
+  their servers.
 - **Live view:** the Gateway's browser's screen as a picture, with the page
   shown in EWeb opened there. The Gateway lays the page out as wide as EWeb's
   window, and the picture is three of its screens tall: scroll through it
@@ -980,11 +985,10 @@ there at once; where the window was, when you quit:
   and Safari, after a check EWeb can't pass. Through the Gateway, tick
   **View > Through the Gateway's browser**: the browser on your Raspberry
   Pi (AERA-Gateway with `--browser`) then opens the site's pages for
-  EWeb, and a form you fill in there (a login) is sent by it too, once
-  your Gateway has that. When the check wants a click, the page's
+  EWeb, and a form you fill in there (a login) is sent by it too. When the check wants a click, the page's
   **Live view** link shows the Pi's browser's screen to tick it, then ^R
   loads the page. "Cloudflare stopped a form EWeb sent" means your
-  Gateway sends forms the plain way still: log in through **View > Live
+  Gateway is older and sends forms the plain way: update it, or log in through **View > Live
   view**, on the Pi's browser's own screen. The page also links to the
   Internet Archive's copy, if it has one
 - **A Google Drive file's link** shows a page of EWeb's own with the

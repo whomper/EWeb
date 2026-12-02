@@ -116,6 +116,11 @@ def snapshots():
                     # or one that wants a click
                     click = "/site/cf/click" in w["url"]
                     title = "Just a moment..." if click else "Through the Pi: " + w["url"].rsplit("/", 1)[-1]
+                    if w.get("form") is not None:
+                        # (a form sent by the browser from its page: the
+                        # page after it, its fields named in the title)
+                        title = "Through the Pi: sent " + "&".join("%s=%s" % (f["name"], f["value"])
+                                                                   for f in w["form"])
                     # (the forum's login form, sent from EWeb's copy of it)
                     form = ("<form method=post action=/site/cf/login><input name=user value=erez>"
                             "<input type=submit name=go value=Go></form>" if w["url"].endswith("/form") else "")
@@ -224,13 +229,15 @@ def snapshots():
                   and any("/site/cf/" in a for a in asked), out)
             # (the owner, 2 Dec 2026: a login sent from a page opened
             # through it was stopped, and the page said to tick what was
-            # ticked): it says to log in in live view (until forms go
-            # through the Pi's browser)
+            # ticked): the form is sent by the Pi's browser, from its page,
+            # with its fields; EWeb shows the page after it
+            del jobs[:]
             rc, out = through(cf + "form", "-R", "-S", "go")
-            check("the Pi's browser: asked, a form stopped, log in in live view", rc == 0 and
-                  " is protected by Cloudflare" in out and '"Cloudflare stopped a form EWeb sent.' in out
-                  and "Tick View" not in out and
-                  re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
+            fj = [j for j in jobs if j.get("form") is not None]
+            check("the Pi's browser: asked, a form sent by it from its page, the page after it shown", rc == 0 and
+                  'title "Through the Pi: sent user=erez&go=Go"' in out and len(fj) == 1 and
+                  fj[0]["url"].endswith("/site/cf/login") and fj[0].get("from", "").endswith("/site/cf/form") and
+                  "stopped a form" not in out, "%r\n%s" % (fj, out))
             # EWeb's cookies handed to the Gateway's browser (the owner,
             # 2 Dec 2026: his imported AtariAge login): the site's own login
             # with the page's job, Cloudflare's pass never, another site's
