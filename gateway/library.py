@@ -21,6 +21,7 @@ STOR, DELE and RNFR). Standard Python 3 only; aerapdf, pdftext and pdfedit
 built from pdf/ (EPDF's sources).
 """
 
+import binascii
 import hashlib
 import json
 import os
@@ -454,28 +455,51 @@ class Library:
             except OSError:
                 pass
 
-    def make_variant(self, d, opts, progress, seconds=600):
+    def make_variant(self, d, opts, progress, seconds=600, password=None):
         """the variant of d for opts: its file, made if it isn't in the
         cache. progress(done, total) at most every half second, and a call
-        at least every 30 seconds (the 112 lines)"""
+        at least every 30 seconds (the 112 lines). With password (a
+        bytearray, for a protected master: decided 1 Dec 2026), aerapdf
+        has it through a pipe, and the variant, which has no password, is
+        made for this one RETR and not kept in the cache: (file, True)
+        then, else (file, False)"""
         real = os.path.join(self.root, d["path"].lstrip("/"))
         if d["kind"] == "optimised" or d["plain"]:
-            return real                 # (its own master: sent as it is)
+            return real, False          # (its own master: sent as it is)
         out = self.variant_path(d, opts)
         if os.path.exists(out):
             os.utime(out)               # (used: the last the cache removes)
-            return out
+            return out, False
+        once = password is not None
+        if once:
+            out = os.path.join(os.path.dirname(out), "once-" + secrets.token_hex(8) + ".pdf")
         got, why = self.flags("&".join("%s=%s" % kv for kv in sorted(opts.items())))
         if got is None:
             raise LibError(501, "the variant: %s" % why)
         args = got[0]                   # (pdfgate's flags: (aerapdf's flags, the name))
         tmp = out + ".part-" + secrets.token_hex(4)
-        cmd = [self.tools.aerapdf, "--progress", "--fonts", self.tools.fonts] + args + [real, tmp]
+        cmd = [self.tools.aerapdf, "--progress", "--fonts", self.tools.fonts] + args
+        fds = ()
+        if once:
+            fds = os.pipe()
+            cmd += ["--password-fd", str(fds[0])]
+        cmd += [real, tmp]
         try:
             p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.PIPE)
+                                 stderr=subprocess.PIPE, pass_fds=fds[:1])
         except OSError:
+            for fd in fds:
+                os.close(fd)
             raise LibError(451, "no aerapdf on the Gateway")
+        if fds:
+            # (as pdfgate: the password, the pipe closed, the bytes wiped)
+            os.close(fds[0])
+            try:
+                os.write(fds[1], password)
+            except OSError:
+                pass
+            os.close(fds[1])
+            wipe(password)
         if self.limits:
             try:
                 self.limits(p.pid)
@@ -519,10 +543,20 @@ class Library:
                 os.remove(tmp)
             except OSError:
                 pass
+            if p.returncode == 5:
+                raise LibError(450, "the PDF needs a password")
             raise LibError(451, "aerapdf: %s" % (said[:200] or "it stopped"))
         os.replace(tmp, out)
+        if once:
+            return out, True
         self.trim_cache(keep=out)
-        return out
+        return out, False
+
+
+def wipe(secret):
+    """a bytearray's bytes overwritten with zeros (a password once used)"""
+    if isinstance(secret, bytearray):
+        secret[:] = bytes(len(secret))
 
 
 class LibraryBackend:
@@ -596,7 +630,8 @@ class LibraryCommands:
     def lib_setup(self, lib):
         self.lib = lib
         self.variant = {}               # the session's variant: {} is "original", the masters
-        self.prepared = {}              # vpath -> (id, version, file) made for this variant
+        self.prepared = {}              # vpath -> (id, version, file, once) made for this variant
+        self.password = None            # SITE VARIANT password=: for the next PREPARE alone
         self.order = ("name", False)    # SITE SORT: the field, descending
         self.base = None                # SITE BASE: None, "ANY" or a version (0: new)
         self.edit_token = None
@@ -604,6 +639,20 @@ class LibraryCommands:
     def lib_cleanup(self):
         if getattr(self, "edit_token", None):
             self.lib_drop_edit(self.edit_token)
+        self.lib_unprepare()
+        wipe(getattr(self, "password", None))
+        self.password = None
+
+    def lib_unprepare(self, vp=None):
+        """forget what was prepared (vp's alone, or all), removing a variant
+        made for one RETR (a protected master's, never kept)"""
+        for k in ([vp] if vp is not None else list(getattr(self, "prepared", {}))):
+            p = self.prepared.pop(k, None)
+            if p and p[3]:
+                try:
+                    os.remove(p[2])
+                except OSError:
+                    pass
 
     def lib_drop_edit(self, token):
         base = os.path.join(self.lib.root, AERA, "edit")
@@ -746,15 +795,29 @@ class LibraryCommands:
 
     def site_VARIANT(self, arg):
         if arg.strip().upper() == "RESET":
-            self.variant, self.prepared = {}, {}
+            self.variant = {}
+            wipe(self.password)
+            self.password = None
+            self.lib_unprepare()
             self.reply(200, "variant original")
             return
         for part in arg.strip().split("&"):
             k, eq, v = part.partition("=")
+            if eq and k == "password":
+                # a protected master's password (decided 1 Dec 2026): Base64
+                # in lines of their own, the variant's last, pieces of 480
+                # at most joined (EFTP's review); held apart from the
+                # variant's options, for the next PREPARE alone; never
+                # logged or echoed (eftpgate logs the command word only)
+                if self.password is None:
+                    self.password = bytearray()
+                self.password += v.strip().encode("ascii", "replace")
+                del v
+                continue
             if not eq or k not in VARIANT_OPTIONS:
                 raise LibError(501, "no option %s" % k[:20])
             self.variant[k] = self.variant.get(k, "") + v       # (a value that runs on: its parts joined)
-        self.prepared = {}
+        self.lib_unprepare()
         self.reply(200, "variant set")
 
     def site_SEARCH(self, arg):
@@ -773,6 +836,20 @@ class LibraryCommands:
         self.reply(226, "found %d" % total)
 
     def site_PREPARE(self, arg):
+        b64, self.password = self.password, None            # (this PREPARE's alone)
+        password = None
+        try:
+            if b64 is not None:
+                try:
+                    password = bytearray(binascii.a2b_base64(bytes(b64)))
+                except binascii.Error:
+                    raise LibError(501, "the password isn't Base64") from None
+            self.lib_prepare(arg, password)
+        finally:
+            wipe(b64)
+            wipe(password)
+
+    def lib_prepare(self, arg, password):
         vp = self.path(arg)
         self.back.check(vp)
         d = self.lib.doc(vp)
@@ -781,8 +858,9 @@ class LibraryCommands:
             d = self.lib.doc(vp)
         if d is None:
             raise LibError(550, "no such document")
+        self.lib_unprepare(vp)
         if not self.variant:
-            self.prepared[vp] = (d["id"], d["version"], self.lib.real(vp))
+            self.prepared[vp] = (d["id"], d["version"], self.lib.real(vp), False)
             self.reply(200, "ready %d %d %d" % (d["id"], d["version"], d["size"]))
             return
         if not d["pages"] and not d["plain"]:
@@ -792,8 +870,8 @@ class LibraryCommands:
         def progress(done, total):
             self.reply(112, "work %d of %d" % (done, total) if done is not None else "work")
         t0 = time.monotonic()
-        f = self.lib.make_variant(d, self.variant, progress)
-        self.prepared[vp] = (d["id"], d["version"], f)
+        f, once = self.lib.make_variant(d, self.variant, progress, password=password)
+        self.prepared[vp] = (d["id"], d["version"], f, once)
         self.note("prepared a document in %.0f s" % (time.monotonic() - t0))
         self.reply(200, "ready %d %d %d" % (d["id"], d["version"], os.path.getsize(f)))
 
@@ -828,6 +906,8 @@ class LibraryCommands:
                 ok = False
             finally:
                 c.close()
+        if self.variant and self.prepared.get(vp, (0, 0, "", False))[3]:
+            self.lib_unprepare(vp)      # (a protected master's variant: sent once, not kept)
         self.reply(226 if ok else 426, "sent" if ok else "the transfer stopped")
 
     # ---- storing

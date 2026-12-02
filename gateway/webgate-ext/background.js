@@ -26,7 +26,7 @@ async function hand(url, cookies) {
         continue;
       await chrome.cookies.set({url: url, name: c.name, value: c.value, path: "/",
                                 secure: url.startsWith("https:")});
-      handed.push({url: url, name: c.name});
+      handed.push({url: url, name: c.name, value: c.value});
       handedAt = Date.now();
     } catch (e) {}
   }
@@ -35,8 +35,60 @@ async function hand(url, cookies) {
 async function unhand() {
   const done = handed;
   handed = [];
-  for (const h of done)
-    await chrome.cookies.remove({url: h.url, name: h.name}).catch(() => {});
+  for (const h of done) {
+    try {
+      // one the site has set again since (a login made by a form) is the site's: kept
+      const now = await chrome.cookies.get({url: h.url, name: h.name});
+      if (now && now.value === h.value)
+        await chrome.cookies.remove({url: h.url, name: h.name});
+    } catch (e) {}
+  }
+}
+
+// the tab's page loaded (or 30 s gone by)
+function loaded(id) {
+  return new Promise(ok => {
+    const done = () => { chrome.tabs.onUpdated.removeListener(on); clearTimeout(t); ok(); };
+    const on = (tid, change) => { if (tid === id && change.status === "complete") done(); };
+    const t = setTimeout(done, 30000);
+    chrome.tabs.onUpdated.addListener(on);
+  });
+}
+
+// a form through the browser (2 Dec 2026): sent from the page it is on,
+// as a form of that page would send it, so that the site's own checks
+// (Origin, its token among the fields) see its page; the page after it
+// is the snapshot. The page it is on sends no snapshot of its own
+async function submit(tab, w) {
+  if (!tab)
+    tab = await chrome.tabs.create({url: "about:blank"});
+  if ((tab.url || "").split("#")[0] !== w.from.split("#")[0]) {
+    const done = loaded(tab.id);
+    await chrome.tabs.update(tab.id, {url: w.from});
+    await done;
+  }
+  const [r] = await chrome.scripting.executeScript({
+    target: {tabId: tab.id},
+    func: (action, fields) => {
+      const f = document.createElement("form");
+      f.method = "post";
+      f.action = action;
+      f.enctype = "application/x-www-form-urlencoded";
+      f.style.display = "none";
+      for (const [n, v] of fields) {
+        const i = document.createElement("input");
+        i.type = "hidden";
+        i.name = n;
+        i.value = v;
+        f.appendChild(i);
+      }
+      (document.body || document.documentElement).appendChild(f);
+      HTMLFormElement.prototype.submit.call(f);
+    },
+    args: [w.url, w.form.map(c => [c.name, c.value])],
+  });
+  w.before = r && r.documentId;     // the form's page: its own snapshot isn't the answer
+  w.sent = true;
 }
 
 // the browser's view sized to w x h for live view: the window made a
@@ -110,7 +162,10 @@ async function next() {
           // EWeb's cookies for this address (webgate leaves Cloudflare's
           // out), for the page's host, before it opens
           await hand(w.url, w.cookies);
-          if (tab)
+          if (w.form) {
+            w.sent = false;
+            await submit(tab, w).catch(() => {});
+          } else if (tab)
             await chrome.tabs.update(tab.id, {url: w.url});
           else
             await chrome.tabs.create({url: w.url});
@@ -167,6 +222,9 @@ chrome.tabs.onUpdated.addListener((id, change) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
+  // a form's answer is the page after it, not the page it was sent from
+  if (wanted && wanted.form && (!wanted.sent || sender.documentId === wanted.before))
+    return;
   if (msg.snapshot && wanted) {
     const id = wanted.id;
     wanted = null;
