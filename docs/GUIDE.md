@@ -975,15 +975,17 @@ there at once; where the window was, when you quit:
   searches for the same words with the search engine in Settings
   (DuckDuckGo Lite unless you chose another), which needs no JavaScript; words
   typed in the address go there too
-- **"... checks for a browser before it lets one in (Cloudflare)"**, or
-  **(Imperva)** (as immobilienscout24.de's "Ich bin kein Roboter"):
-  the site has Cloudflare's or Imperva's check in front of it, a
-  script for the big browsers that EWeb can't run. Through the Gateway,
-  **View > Through the Gateway's browser** opens it in the Gateway's
-  browser (AERA-Gateway with `--browser`), which passes the check; the
-  Gateway uses its browser only when you tick that. When the check wants
-  a click, the page's **Live view** link shows the Gateway's screen to
-  tick it, and then ^R loads the page. The page also links to the
+- **"... is protected by Cloudflare"** (or **by Imperva**, as
+  immobilienscout24.de): the site lets in only big browsers such as Chrome
+  and Safari, after a check EWeb can't pass. Through the Gateway, tick
+  **View > Through the Gateway's browser**: the browser on your Raspberry
+  Pi (AERA-Gateway with `--browser`) then opens the site's pages for
+  EWeb, and a form you fill in there (a login) is sent by it too, once
+  your Gateway has that. When the check wants a click, the page's
+  **Live view** link shows the Pi's browser's screen to tick it, then ^R
+  loads the page. "Cloudflare stopped a form EWeb sent" means your
+  Gateway sends forms the plain way still: log in through **View > Live
+  view**, on the Pi's browser's own screen. The page also links to the
   Internet Archive's copy, if it has one
 - **A Google Drive file's link** shows a page of EWeb's own with the
   file's name and **Download**: Drive's own page is made by a script far

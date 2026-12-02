@@ -1063,6 +1063,9 @@ def _post(self):
     body = self.rfile.read(n) if n else b""
     if self.path == "/site/echo":
         self.send(200, echo_page("POST", self.headers.get("Content-Type", ""), body))
+    elif self.path.startswith("/site/cf/"):
+        # (a form sent to a site behind Cloudflare: stopped as its pages are)
+        self.send(403, CF_CHECK, extra=[("cf-mitigated", "challenge"), ("Cache-Control", "no-store")])
     elif self.path == "/site/cookie/login":
         self.send(303, b"", extra=[("Location", "/site/cookie/show"),
                                    ("Set-Cookie", "sid=xyz; Path=/; HttpOnly; SameSite=Lax")])

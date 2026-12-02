@@ -114,9 +114,12 @@ def snapshots():
                     # or one that wants a click
                     click = "/site/cf/click" in w["url"]
                     title = "Just a moment..." if click else "Through the Pi: " + w["url"].rsplit("/", 1)[-1]
+                    # (the forum's login form, sent from EWeb's copy of it)
+                    form = ("<form method=post action=/site/cf/login><input name=user value=erez>"
+                            "<input type=submit name=go value=Go></form>" if w["url"].endswith("/form") else "")
                     c.request("POST", "/snapshot?id=" + w["id"], body=json.dumps(
                         {"url": w["url"], "title": title, "challenge": click,
-                         "html": "<!DOCTYPE html><title>%s</title><p>the forum" % title}).encode())
+                         "html": "<!DOCTYPE html><title>%s</title><p>the forum%s" % (title, form)}).encode())
                 else:
                     url = w["url"] or "https://localhost:%d/site/now.html" % HTTPS
                     page = ("<!DOCTYPE html><html><head><base href='%s'><title>Made by script</title></head>"
@@ -207,7 +210,7 @@ def snapshots():
                 return p.returncode, p.stdout + p.stderr
             rc, out = through(cf)
             check("the Pi's browser: not asked, the check is EWeb's page naming the menu item", rc == 0 and
-                  "before it lets one in (Cloudflare)" in out and "Through the Gateway's browser opens it" in out
+                  " is protected by Cloudflare" in out and "Tick View" in out
                   and "a snapshot from the Gateway's browser" not in out and not asked, out + " asked: %r" % asked)
             rc, out = through(cf + "next")
             seen = opener.open("http://localhost:%d/site/cf/seen" % HTTP).read().decode()
@@ -217,9 +220,18 @@ def snapshots():
             check("the Pi's browser: asked, Cloudflare's check passed there", rc == 0 and
                   'title "Through the Pi:"' in out and "a snapshot from the Gateway's browser" in out
                   and any("/site/cf/" in a for a in asked), out)
+            # (the owner, 2 Dec 2026: a login sent from a page opened
+            # through it was stopped, and the page said to tick what was
+            # ticked): it says to log in in live view (until forms go
+            # through the Pi's browser)
+            rc, out = through(cf + "form", "-R", "-S", "go")
+            check("the Pi's browser: asked, a form stopped, log in in live view", rc == 0 and
+                  " is protected by Cloudflare" in out and '"Cloudflare stopped a form EWeb sent.' in out
+                  and "Tick View" not in out and
+                  re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
             rc, out = through(cf + "click", "-R")
             check("the Pi's browser: asked, a check that wants a click, live view offered", rc == 0 and
-                  "before it lets one in (Cloudflare)" in out and
+                   " is protected by Cloudflare" in out and
                   re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
     finally:
         stop.append(1)
@@ -607,12 +619,12 @@ try:
         # Cloudflare's check: EWeb's own page in its place, which neither
         # loads again nor runs the check's script, with the Internet
         # Archive's copy; a page that only mentions the check is shown
-        cf = ' checks for a browser before it lets one in (Cloudflare)"'
+        cf = ' is protected by Cloudflare"'
         arch = "link 1 https://web.archive.org/web/http://localhost:%d/site/cf/" % HTTP
         rc, out = browse(site + "cf/")
         check("the browser: Cloudflare's check, EWeb's own page", rc == 0 and cf in out and arch in out
               and "refresh" not in out and "Just a moment" not in out
-              and '"EWeb can\'t pass that check. Through the Gateway, its browser can."' in out, out)
+              and '"Cloudflare lets in only big browsers such as Chrome and' in out, out)
         p = subprocess.run([ewrender, "-f", font, "-J", "-d", site + "cf/"], cwd=work, capture_output=True,
                            text=True, timeout=120)
         rc, out = p.returncode, p.stdout + p.stderr
@@ -620,7 +632,7 @@ try:
         rc, out = browse(site + "cf/plain")
         check("the browser: Cloudflare's check without its header", rc == 0 and cf in out, out)
         # Imperva's check (the owner, 2 Dec 2026): EWeb's own page naming it
-        im = ' checks for a browser before it lets one in (Imperva)"'
+        im = ' is protected by Imperva"'
         rc, out = browse(site + "imperva/")
         check("the browser: Imperva's check (a site's own page for it), EWeb's own page", rc == 0 and im in out
               and "Roboter" not in out, out)

@@ -1484,21 +1484,23 @@ static void yt_page(SBUF *s, const FETCH *f, const char *id)
 /* EWeb's page in place of the check (its words the owner's, 29 Nov 2026:
    the Gateway's browser opens a page only when asked, View > Through the
    Gateway's browser, never by itself; this page names it) */
-static void cf_page(SBUF *s, const char *url, int check, const char *who)
+static void cf_page(SBUF *s, const char *url, int check, const char *who, int ticked, int form)
 {
+	/* its words the owner's (2 Dec 2026: "say what to do and why"; the
+	   ones of 29 Nov only repeated the menu item's name) */
 	char host[128];
 	host_of(url, host, sizeof host);
 	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>");
 	esc(s, host);
-	sb_adds(s, " checks for a browser before it lets one in (");
+	sb_adds(s, " is protected by ");
 	sb_adds(s, who);
-	sb_adds(s, ")</title>");
+	sb_adds(s, "</title>");
 	sb_adds(s, own_style);
 	sb_adds(s, "</head><body><h1>");
 	esc(s, host);
-	sb_adds(s, " checks for a browser before it lets one in (");
+	sb_adds(s, " is protected by ");
 	sb_adds(s, who);
-	sb_adds(s, ")</h1><p class=addr>");
+	sb_adds(s, "</h1><p class=addr>");
 	esc(s, url);
 	sb_adds(s, "</p>");
 	if (check) {
@@ -1512,10 +1514,26 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who)
 		sb_adds(s, check == 2 ? "\">Live view</a> shows the Gateway's screen to tick it; then load this page "
 					"again (^R).</p>" :
 			   "\">Live view</a> shows what it shows; then load this page again (^R).</p>");
+	} else if (http_gateway[0] && ticked && form) {
+		/* (a form sent while the Pi's browser opens the pages: until
+		   forms go through it, sent the plain way and stopped) */
+		char live[4200];
+		br_live_url(url, live, sizeof live);
+		sb_adds(s, "<p>");
+		sb_adds(s, who);
+		sb_adds(s, " stopped a form EWeb sent. Log in through <a href=\"");
+		esc(s, live);
+		sb_adds(s, "\">View &gt; Live view</a>, on the Pi's browser's own screen.</p>");
 	} else if (http_gateway[0]) {
-		sb_adds(s, "<p>View &gt; Through the Gateway's browser opens it in the Gateway's browser.</p>");
+		sb_adds(s, "<p>");
+		sb_adds(s, who);
+		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Tick View &gt; Through the "
+			   "Gateway's browser: the browser on your Raspberry Pi then opens this site's pages for EWeb.</p>");
 	} else {
-		sb_adds(s, "<p>EWeb can't pass that check. Through the Gateway, its browser can.</p>");
+		sb_adds(s, "<p>");
+		sb_adds(s, who);
+		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Through the Gateway (Settings "
+			   "&gt; Secure), the browser on your Raspberry Pi can open this site's pages for EWeb.</p>");
 	}
 	if (strcmp(host, "web.archive.org") != 0) {
 		/* (the Wayback Machine's newest copy of the address, if any) */
@@ -1886,8 +1904,13 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 			strcat(key, fetch_variant);
 		}
 		/* a page through the Pi's browser: a snapshot of it as it is now,
-		   never kept (webgate says no-store), so not looked for either */
-		int snap = b->snapshot && accept == NULL && post == NULL && http_gateway[0];
+		   never kept (webgate says no-store), so not looked for either; a
+		   form typed in it (URL-encoded) sent by the Pi's browser too (the
+		   owner, 2 Dec 2026: his AtariAge login, stopped by Cloudflare
+		   when sent the plain way; a webgate before it sends it the plain
+		   way still) */
+		int snap = b->snapshot && accept == NULL && http_gateway[0] &&
+			   (post == NULL || !strncmp(post->ctype, "application/x-www-form-urlencoded", 33));
 		int in_dc = post == NULL && !snap && !whole && dc_get(key, &got);
 		if (in_dc && !record_ok && img_is_record(got.data, got.len)) {
 			free(got.data);	/* a picture's record, not its file: fetched */
@@ -4455,7 +4478,8 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 				drive_page(&src, f->url, did, dname);
 #endif
 			else
-				cf_page(&src, f->url, f->check, cf_wall(f) ? "Cloudflare" : "Imperva");
+				cf_page(&src, f->url, f->check, cf_wall(f) ? "Cloudflare" : "Imperva", b->snapshot,
+					post != NULL);
 			f->refresh[0] = 0;
 			r = build(b, src.s, src.len, "utf-8", f->url, 0, &d, &p);
 		} else {
