@@ -34,3 +34,4 @@ icloud-file      https://www.icloud.com/iclouddrive/084x1Kofe7Bm8XzVewiTpHLsQ   
 yt-sample        https://www.youtube.com/watch?v=AERAsample1   # EWeb's own page for a YouTube video: a sample page made for the test, no real video (25 Nov 2026)
 bandcamp-album   https://erezyaary.bandcamp.com/album/darklight   # EWeb's own page for a Bandcamp album: its tracks, each with Play for EPlay (27 Nov 2026)
 bandcamp-artist  https://erezyaary.bandcamp.com/   # Bandcamp's own layout: wide floats and flex items not shrunk to the window, the player's triangle (27 Nov 2026)
+themarker        https://www.themarker.com/   # a picture laid out 7719 x 5937 decoded again for ever (fixed); pictures wider than their columns over the text, the header empty (2 Dec 2026)

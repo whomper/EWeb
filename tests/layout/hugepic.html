@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 AERA | Erez Yaary -->
+<!-- A picture laid out wider than 4096 pixels (its width attribute; on
+     themarker.com its CSS, 7719 x 5937): too big to make, it is refused
+     once and kept as tried. Before (2 Dec 2026) the refusal wasn't kept,
+     and the picture was decoded again at every step, for ever: the page
+     never finished. -->
+<html><head><meta charset="utf-8"><title>a picture too big to make</title></head><body>
+<p>Before it.</p>
+<img src="img/two.png" width="6000" height="3000" alt="huge">
+<p>After it.</p>
+</body></html>

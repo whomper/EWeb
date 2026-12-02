@@ -1,0 +1,5 @@
+page 608 x 2498, background ffffff, 3 items, 0 links, title "a picture too big to make"
+wider: to 4805 (the window scrolls sideways)
+text 6,32 54x17 #000000 cond13 link 0 "Before it."
+image 6,48 4799x2399 link 0 "huge" file://./tests/layout/img/two.png
+text 6,2476 45x17 #000000 cond13 link 0 "After it."

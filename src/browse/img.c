@@ -706,13 +706,24 @@ int img_decode(ew_img *im, int32_t w, int32_t h)
 	long max;
 	if (v != NULL)
 		return v->pic != NULL;
-	if (im->state != IMG_HERE || w <= 0 || h <= 0 || w > 4096 || h > 4096)
+	if (im->state != IMG_HERE || w <= 0 || h <= 0)
 		return 0;
 	v = calloc(1, sizeof *v);
 	if (v == NULL)
 		return 0;
 	v->w = w;
 	v->h = h;
+	if (w > 4096 || h > 4096) {
+		/* too big to make: kept as tried, so it isn't asked for again
+		   (themarker.com, 2 Dec 2026: a picture laid out 7719 x 5937
+		   was refused here and decoded again at every step, for ever) */
+		im->why = PIC_TOO_BIG;
+		v->used = im->used = ++tick;
+		v->next = im->vars;
+		im->vars = v;
+		img_used += var_bytes(v);
+		return 0;
+	}
 	im->cached = 0;
 	if (im->kind == IMG_PENS) {
 		if (!pens_var(im, v)) {
