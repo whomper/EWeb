@@ -9,6 +9,35 @@
 
 const WEBGATE = "http://127.0.0.1:8281";
 let wanted = null;          // {id, url} being opened
+let handed = [];            // EWeb's cookies set for the page being opened: {url, name}
+let handedAt = 0;
+
+// EWeb's cookies are its logins: set for the page's own host, as session
+// cookies (never written to the profile's disk), and taken out again once
+// the snapshot is sent (2 Dec 2026). A cookie the browser already has by
+// that name for this address is left out: the browser's stays as it is,
+// so nothing in the profile is ever replaced, even if the browser is
+// stopped in the middle of a page
+async function hand(url, cookies) {
+  await unhand();
+  for (const c of cookies || []) {
+    try {
+      if (await chrome.cookies.get({url: url, name: c.name}))
+        continue;
+      await chrome.cookies.set({url: url, name: c.name, value: c.value, path: "/",
+                                secure: url.startsWith("https:")});
+      handed.push({url: url, name: c.name});
+      handedAt = Date.now();
+    } catch (e) {}
+  }
+}
+
+async function unhand() {
+  const done = handed;
+  handed = [];
+  for (const h of done)
+    await chrome.cookies.remove({url: h.url, name: h.name}).catch(() => {});
+}
 
 // the browser's view sized to w x h for live view: the window made a
 // normal one at the screen's top left, as big as that view and Chromium's
@@ -78,6 +107,9 @@ async function next() {
             await chrome.tabs.sendMessage(tab.id, {snapshot_now: true}).catch(() => {});
         } else {
           wanted = w;
+          // EWeb's cookies for this address (webgate leaves Cloudflare's
+          // out), for the page's host, before it opens
+          await hand(w.url, w.cookies);
           if (tab)
             await chrome.tabs.update(tab.id, {url: w.url});
           else
@@ -138,11 +170,12 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg.snapshot && wanted) {
     const id = wanted.id;
     wanted = null;
-    fetch(WEBGATE + "/snapshot?id=" + encodeURIComponent(id), {
+    // EWeb's cookies out of the browser before the page goes back
+    unhand().finally(() => fetch(WEBGATE + "/snapshot?id=" + encodeURIComponent(id), {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({url: msg.url, title: msg.title, html: msg.html, challenge: !!msg.challenge}),
-    }).catch(() => {});
+    }).catch(() => {}));
   }
 });
 
@@ -154,6 +187,10 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 // starts it again within a minute, and this script with it.
 setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
 chrome.alarms.create("wake", {periodInMinutes: 1});
-chrome.alarms.onAlarm.addListener(() => {});
+chrome.alarms.onAlarm.addListener(() => {
+  // a page that never sent its snapshot (webgate waits 60 s at most)
+  if (handed.length && (!wanted || Date.now() - handedAt > 120000))
+    unhand();
+});
 
 guard().then(next, next);

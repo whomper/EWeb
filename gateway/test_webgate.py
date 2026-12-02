@@ -1309,6 +1309,30 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(r.getheader("X-Gateway-Snapshot-URL"), "https://example.com/app#after")
         self.assertIn("made by script \u05e9", gzip.decompress(data).decode("utf-8"))
 
+    def test_ewebs_cookies_go_to_the_browser(self):
+        """a snapshot request's cookies go to the browser with its address,
+        Cloudflare's own left out (decided 2 Dec 2026)"""
+        seen = []
+        t = threading.Thread(target=lambda: seen.append(self.extension()))
+        t.start()
+        r, _ = self.ask("https://example.com/forum", {
+            "X-Gateway-Snapshot": "1",
+            "Cookie": "member=7; cf_clearance=abc; pass=x=y; __cf_bm=1; __cflb=2; cf_chl_rc_m=3; ;bare"})
+        t.join()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(seen[0]["cookies"], [{"name": "member", "value": "7"},
+                                              {"name": "pass", "value": "x=y"}])
+
+    def test_no_cookie_no_cookies(self):
+        seen = []
+        t = threading.Thread(target=lambda: seen.append(self.extension()))
+        t.start()
+        r, _ = self.ask("https://example.com/plain", {"X-Gateway-Snapshot": "1",
+                                                       "Cookie": "cf_clearance=abc"})
+        t.join()
+        self.assertEqual(r.status, 200)
+        self.assertNotIn("cookies", seen[0])
+
     def test_browser_too_slow(self):
         t = threading.Thread(target=lambda: self.extension(answer=False))
         t.start()
