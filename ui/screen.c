@@ -1206,9 +1206,14 @@ int scr_store(short w, short n)
 			npieces = k + 1;
 		}
 		if (npieces < want) {
+			short st_n = 0, j;
+			for (j = 0; j < npieces; j++)
+				st_n += piece_st[j];
+			log_event("kept page: no room for %ld KB, ST RAM free %ld KB (%d of %d pieces: %d from the heap, "
+				  "%d from ST RAM, its largest then %ld KB)", size >> 10, free_st >> 10, npieces, want,
+				  npieces - st_n, st_n, (long) Mxalloc(-1, 0) >> 10);
 			store_free();
 			heap_trim();	/* (any block it grew by given back) */
-			log_event("kept page: no room for %ld KB, ST RAM free %ld KB", size >> 10, free_st >> 10);
 			return 0;
 		}
 	}
