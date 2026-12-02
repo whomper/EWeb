@@ -575,15 +575,23 @@ int win_progress_shown(void)
 int win_menu_button;
 void (*win_menu_hook)(short x, short y);
 
-/* the accessory's menu button: a frame and the Atari font's three bars */
+/* the accessory's menu button: the Atari font's three bars in a frame
+   about them, in the middle of the button's place, as small as the
+   pictures beside it (the owner, 2 Dec 2026); a click anywhere in the
+   place opens the menu */
 static void draw_menu_button(void)
 {
-	GRECT r = cur->r_menu;
+	GRECT r = cur->r_menu, b;
 	if (r.w <= 0)
 		return;
-	fill(&r, 0);
-	frame(&r, 1);
-	text_at(r.x + (r.w - gl_wchar) / 2, r.y + (r.h - gl_hchar) / 2, "\xF0", 1, 1, TX_LTR | TX_WHITE);
+	fill(&r, paper());
+	b.w = gl_wchar + 8;
+	b.h = gl_hchar + 4;
+	b.x = r.x + (r.w - b.w) / 2;
+	b.y = r.y + (r.h - b.h) / 2;
+	fill(&b, 0);
+	frame(&b, 1);
+	text_at(b.x + 4, b.y + 2, "\xF0", 1, 1, TX_LTR | TX_WHITE);
 }
 #endif
 
