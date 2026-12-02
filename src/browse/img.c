@@ -39,6 +39,7 @@
 
 #include "dcache.h"
 #include "img.h"
+#include "codepad.h"
 #include "util.h"
 
 typedef struct var var;
@@ -702,6 +703,7 @@ static int pens_var(ew_img *im, var *v)
 
 int img_decode(ew_img *im, int32_t w, int32_t h)
 {
+	CODE_PAD((uintptr_t) im == 1, CP_IMG_IMG_DECODE);
 	var *v = find(im, w, h);
 	long max;
 	if (v != NULL)

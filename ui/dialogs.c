@@ -689,6 +689,7 @@ void quit_bar(int permille)
 
 void quit_box_close(void)
 {
+	CODE_PAD(q_at == -12345, CP_DIALOGS_QUIT_BOX_CLOSE);
 #ifndef EW_ST
 	/* the accessory: the box was opened over EWeb's window, which has
 	   gone since, so the screen it kept from under it is that window's;
