@@ -862,10 +862,11 @@ build/t060/ewebjs.elf: build/t060/js/js_ovl_head.o $(t060_JS) build/t060/rt/ll64
 		-Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments -Wl,--unresolved-symbols=ignore-all \
 		-o $@ $(filter %.o,$^) -lgcc
 # (both overlays with one list of what they take from EWEB.PRG)
-binary/EWEBJS.OVL binary/EWEBJS60.OVL $(GEN)/js_imports.c &: build/tos/ewebjs.elf build/t060/ewebjs.elf tools/mkovl.py \
+binary/EWEBJS.OVL binary/EWEBJS60.OVL $(GEN)/js_imports.c &: build/tos/ewebjs.elf build/t060/ewebjs.elf common/tools/mkovl.py \
 		common/tools/elf2tos.py
 	@mkdir -p binary $(GEN)
-	python3 tools/mkovl.py build/tos/ewebjs.elf binary/EWEBJS.OVL build/t060/ewebjs.elf binary/EWEBJS60.OVL \
+	python3 common/tools/mkovl.py --tag EWJI --list js_imports --program EWEB.PRG \
+		build/tos/ewebjs.elf binary/EWEBJS.OVL build/t060/ewebjs.elf binary/EWEBJS60.OVL \
 		$(GEN)/js_imports.c
 build/tos/js/js_imports.o: $(GEN)/js_imports.c
 	$(M68KCC) $(TOS_CFLAGS) -fno-builtin -c $< -o $@
@@ -891,9 +892,10 @@ build/tos/ewebtw.elf: build/tos/tw/tw_ovl_head.o build/tos/tw/tw.o atari/ovl.ld
 	$(M68KCC) -m68020-60 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,atari/ovl.ld -Wl,-e,tw_ovl_head \
 		-Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments -Wl,--unresolved-symbols=ignore-all \
 		-o $@ $(filter %.o,$^) -lgcc
-binary/EWEBTW.OVL $(GEN)/tw_imports.c &: build/tos/ewebtw.elf tools/mkovl.py common/tools/elf2tos.py
+binary/EWEBTW.OVL $(GEN)/tw_imports.c &: build/tos/ewebtw.elf common/tools/mkovl.py common/tools/elf2tos.py
 	@mkdir -p binary $(GEN)
-	python3 tools/mkovl.py --tw build/tos/ewebtw.elf binary/EWEBTW.OVL $(GEN)/tw_imports.c
+	python3 common/tools/mkovl.py --tag EWTI --list tw_imports --program EWEB.PRG \
+		build/tos/ewebtw.elf binary/EWEBTW.OVL $(GEN)/tw_imports.c
 build/tos/tw/tw_imports.o: $(GEN)/tw_imports.c
 	@mkdir -p $(@D)
 	$(M68KCC) $(TOS_CFLAGS) -fno-builtin -c $< -o $@

@@ -44,7 +44,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   forward: a new release with the next number, before any other work; never a rollback (decided 7 Nov 2026).
 - **Fewer releases, each carrying more** (decided 26 Nov 2026; guidelines 1.2): no release for every single
   fix or feature. Changes gather on `main` and go out together when a body of work is complete, as one
-  candidate through the gate and the hub's family check. Only a data-loss, security or crash fault goes
+  candidate through the gate and the AERA Orchestrator's family check. Only a data-loss, security or crash fault goes
   out on its own at once, with only that fix.
 - **Releases go out without asking the owner** (his decision, 23 Oct 2026; guidelines 1.2), through the
   regression gate (decided 17 Nov 2026: EWeb has users, so every configuration is tested and no
@@ -72,10 +72,10 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      the first flags: TEST-MATRIX, 30 Nov 2026), at the shipped
      layout (`build/prof`, common's `profpad.py`), on the reference configuration (Falcon-4:256, TOS 4.04, NVDI), `Falcon-4:16` and
      `ST:mono`: no row slower beyond a tick; fix it first, and only the owner accepts one;
-  4. the candidate commit and the results sent to the hub, whose family check (the real programs
+  4. the candidate commit and the results sent to the AERA Orchestrator, whose family check (the real programs
      together) answers go or the faults it found;
   5. only then the release. Then give the owner the link in one line, with anything he has to do, and
-     send the hub the link.
+     send the AERA Orchestrator the link.
 
   A fault a user reports becomes a case in the rigs, in the release that fixes it (as
   `tests/aranym/mintnet.py` for 1.20's).
@@ -87,7 +87,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   - phases: work stays inside the phase he approved; at its end, one phase report (what it set out
     to do, what was done with the release links, what is left, the next phase as a proposal), and
     the next phase starts when he says so;
-  - priorities and conflicts between programs or sessions (through the hub, with its options and
+  - priorities and conflicts between programs or sessions (through the AERA Orchestrator, with its options and
     recommendation);
   - packages on the Pi and ports.
 
@@ -96,7 +96,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 - **No app tests itself with another AERA program or accessory** (decided 8 Nov 2026; the guidelines'
   1.2): its tests and rigs run it alone, with nothing else of the family loaded beside it, started by
   it or fetched for it. Shared code taken as source (`common/`, `gateway/`) is the app's own. The
-  hub's family checks run the programs together.
+  AERA Orchestrator's family checks run the programs together.
 - **Every new source file starts with the SPDX line and copyright** (see any `.c` file); a generator
   writes them into the files it makes.
 - **The name** reads "AERA | Erez Yaary" wherever it is given: copyright lines
@@ -116,10 +116,10 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 
 ## Talking with the owner
 
-His rule for the whole family (from the hub, 18 Oct 2026): no progress or in-between messages; write
+His rule for the whole family (from the AERA Orchestrator, "the hub" until 1 Dec 2026; 18 Oct 2026): no progress or in-between messages; write
 to him only when he has to decide something, with a short context and the decision. Analysis and
 findings: the information, your assessment, and what he should do, nothing more. Messages to the
-hub stay complete, with the evidence.
+AERA Orchestrator stay complete, with the evidence.
 
 ## EWeb
 
@@ -225,7 +225,7 @@ hub stay complete, with the evidence.
   after changing where EWeb finds its own files (`work_dir`, common's `app_dir`),
   `tests/hatari/appdir.py` (EWeb started by another program: common's test launcher, as a
   program that opens a link starts it). EWeb's tests run EWeb alone, with no other AERA program or
-  accessory loaded, started or fetched (decided 8 Nov 2026, the guidelines' 1.2): the hub's family
+  accessory loaded, started or fetched (decided 8 Nov 2026, the guidelines' 1.2): the AERA Orchestrator's family
   checks run them together.
   **Screens deeper than the Falcon's** (a card's 15, 24 or 32 bits under NVDI or fVDI; DESIGN.md):
   the page drawn in 5-6-5 and each row widened to the screen's form (`ui/tcpix.c`, `make` in
@@ -420,7 +420,7 @@ hub stay complete, with the evidence.
   there; an initialised `char` array on the stack gets `__attribute__((aligned(4)))` or a `strcpy`). It ran on a 1 MB ST up
   to 0.27; the owner dropped that target on 23 Oct 2026 (DESIGN.md, Decisions): its floor is the 4 MB
   1040 ST, on its own (decided 4 Nov 2026: the family's accessories are no longer run beside a
-  program on a 4 MB machine; the hub's `acc_all.py` runs on `Falcon` only). `EW_ST`
+  program on a 4 MB machine; the AERA Orchestrator's `acc_all.py` runs on `Falcon` only). `EW_ST`
   keeps the arenas' pieces small, and a page that doesn't fit gives back the kept pages and the
   fonts and is tried once more. `make hatarigui`'s `st` group runs it on the 1040 ST (TOS 1.04) and
   through the gateway, and starts `EWEB.PRG` there to see common's `cpucheck.c` (`EWEB.PRG`'s
@@ -474,14 +474,14 @@ hub stay complete, with the evidence.
   `--js-socket`, and without). On the Atari QuickJS and `third_party/libm` (musl's maths) are built with
   `-m68881` and run only with an FPU (the `_FPU` cookie); with `js.c` they are `EWEBJS.OVL`, a file
   of their own that `EWEB.PRG` loads when a site's scripts first run (`atari/js_ovl.c`, made by
-  `atari/ovl.ld` and `tools/mkovl.py`; DESIGN.md, One EWEB.PRG for every Falcon), so `EWEB.PRG`
+  `atari/ovl.ld` and common's `tools/mkovl.py` with `ovl_load_tail` and `ovl_imports`, the family's since 1 Dec 2026; DESIGN.md, One EWEB.PRG for every Falcon), so `EWEB.PRG`
   has no FPU instruction at all (`m68k-linux-gnu-objdump -d`); the ST edition has `js_none.c`. After changing them: `make test`
   (`tests/js/run.py`, ewrender `-J`, `-K ID` clicks, `-T MS` timers, `-u ID=TEXT` typed with its key events,
   `-K hover:ID`, `dbl:ID`, `down:ID`, `up:ID`, `drag:ID:DX,DY` (or `drag:ID:@TO`, an HTML drag when ID is `draggable`) the mouse, `tap:ID` a click as the hover), `make itest`
   (`/site/script.html`), `make hatarigui` (its `scripts` group, the Falcon with its 68882, with and without `EWEBJS.OVL`).
   `EWEB.PRG` runs on the stock 4 MB Falcon (decided 23 Oct 2026): `make hatarigui`'s `falcon4` group.
   On a 68060 EWeb loads `EWEBJS60.OVL` (the overlay as `-m68060` code, `build/t060/`; one
-  `js_imports` for both, `tools/mkovl.py`), `EWEBJS.OVL` where it isn't there; the scripts' heap
+  `js_imports` for both, common's `tools/mkovl.py`), `EWEBJS.OVL` where it isn't there; the scripts' heap
   is `js_max_memory` (`mem_limits`). The 68060 has its own program, `EWEB60.PRG` (`make
   binary/EWEB60.PRG`: `tools/mkfirebee.py --68060`, `EWEB.PRG`'s objects as `-m68060` code with
   `ll64.c`; it stops on any 64-bit `mulu.l`/`divu.l`), so that `EWEB.PRG` stays the stock
@@ -500,7 +500,7 @@ hub stay complete, with the evidence.
   are made by `src/browse/tw.c` from the page's classes, on Tailwind 3's data in `src/css/tw.txt`
   (`tools/mktw.py`; DESIGN.md, Tailwind's utilities made by EWeb). On the Atari they are `EWEBTW.OVL`,
   a file of their own loaded the first time a page needs them (decided 27 Nov 2026: `atari/tw_ovl.c`,
-  `atari/tw_ovl.h`, `tools/mkovl.py --tw`; 68020 to 68060 code for `EWEB.PRG` and `EWEB60.PRG`,
+  `atari/tw_ovl.h`, common's `tools/mkovl.py --tag EWTI --list tw_imports`; 68020 to 68060 code for `EWEB.PRG` and `EWEB60.PRG`,
   `EWEBTWFB.OVL` the FireBee's; none in the ST edition). After changing them: `make test`
   (`twtest`, `tests/layout/tailwind.html`), `make sites` (atariuptodate) and `tests/hatari/twovl.py`;
   after taking Tailwind's data again, `tools/mktw.py --cases` too.

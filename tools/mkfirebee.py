@@ -18,7 +18,7 @@ and each cross-compiler command is run again for the ColdFire:
 - the scripts' overlay, EWEBJS.OVL, is made for the ColdFire as well
   (EWEBJSFB.OVL beside OUT.PRG: QuickJS and musl's maths in the FPU's
   doubles, -mcpu=5475 in -m68881's place), from its own rules in the same
-  output, with tools/mkovl.py, and EWEBFB.PRG's js_imports from it;
+  output, with common's tools/mkovl.py, and EWEBFB.PRG's js_imports from it;
 - -lgcc becomes common's atari/ll64.c (64-bit multiply and divide in C),
   and EWeb's atari/cfmath.c (64-bit integers to and from doubles, for
   the overlay).
@@ -206,7 +206,8 @@ def main():
     run(" ".join(shlex.quote(w) for w in words))
     ovl = os.path.join(os.path.dirname(target) or ".", "EWEBJSFB.OVL")
     os.makedirs("build/cf/gen", exist_ok=True)
-    run(" ".join(["python3", "tools/mkovl.py", "build/cf/ewebjs.elf", shlex.quote(ovl), "build/cf/gen/js_imports.c"]))
+    run(" ".join(["python3", "common/tools/mkovl.py", "--tag", "EWJI", "--list", "js_imports", "--program", "EWEB.PRG",
+                  "build/cf/ewebjs.elf", shlex.quote(ovl), "build/cf/gen/js_imports.c"]))
     src = imports[imports.index("-c") + 1]
     words = cpu([w if w != src else "build/cf/gen/js_imports.c" for w in imports])
     run(" ".join(shlex.quote(w) for w in words))
@@ -214,7 +215,8 @@ def main():
     words = cpu([w for w in tw_link if w != "-lgcc"]) + ["build/cf/rt/ll64.o"]
     run(" ".join(shlex.quote(w) for w in words))
     twovl = os.path.join(os.path.dirname(target) or ".", "EWEBTWFB.OVL")
-    run(" ".join(["python3", "tools/mkovl.py", "--tw", "build/cf/ewebtw.elf", shlex.quote(twovl),
+    run(" ".join(["python3", "common/tools/mkovl.py", "--tag", "EWTI", "--list", "tw_imports", "--program", "EWEB.PRG",
+                  "build/cf/ewebtw.elf", shlex.quote(twovl),
                   "build/cf/gen/tw_imports.c"]))
     src = tw_imports[tw_imports.index("-c") + 1]
     words = cpu([w if w != src else "build/cf/gen/tw_imports.c" for w in tw_imports])

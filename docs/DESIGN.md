@@ -18,10 +18,10 @@ it, and how EWeb gets past CAPTCHAs.
 | Speed | **Better than every other Atari browser, and the fastest code** (19 Oct 2026) | EWeb has to outdo the other Atari browsers (below) on what it shows and on how fast it shows it, and each part's code has to be the fastest that can be written for the machine. A part is measured in 68030 instructions on the page set and on the emulated Falcon, and timed on your DFB1; where something faster can be written, it is. NetSurf's code stays only where nothing faster beats it. |
 | DSP and 68030 | **The DSP for any work it does faster; code tuned for the 68030** (19 Oct 2026) | Beyond the TLS handshake's sums, the DSP takes whatever it does faster than the 68030 (decoding pictures, for one). EWeb's code is tuned for the 68030 (its 32-bit multiply and divide, longs at any address, its caches). So the releases are two: `EWEB.PRG`, 68030 code, and an ST edition, `EWEBST.PRG`, 68000 code (the plan, below). |
 | 256 colours | **EWeb's own palette, with a setting** (23 Oct 2026) | TOS's 256 colours have no pale tints, so pastel backgrounds, translucent colours and pictures come out grey or coarse. EWeb sets a palette of its own while it runs in 256 colours, and gives TOS's back when it quits, with a setting to keep TOS's (EWeb's own 256 colours, below). |
-| ST memory | **1 MB is no longer a target** (23 Oct 2026) | EWeb's ST edition only (the family's rule for the others stays) no longer has to fit a 1 MB ST (the hub's rule of 20 Oct 2026, kept up to 0.27). Its buffers are the Falcon's again and its rigs dropped the 1 MB machine (The ST edition, below); it is tested on the 1040 ST with 4 MB, with the family's accessories loaded too, and no 2 MB machine is added for now. |
-| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the colour rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Pi (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the hub's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
+| ST memory | **1 MB is no longer a target** (23 Oct 2026) | EWeb's ST edition only (the family's rule for the others stays) no longer has to fit a 1 MB ST (the AERA Orchestrator's rule of 20 Oct 2026, kept up to 0.27). Its buffers are the Falcon's again and its rigs dropped the 1 MB machine (The ST edition, below); it is tested on the 1040 ST with 4 MB, with the family's accessories loaded too, and no 2 MB machine is added for now. |
+| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the colour rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Pi (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
 | File names | **Lowercase** (2 Nov 2026; the guidelines' 6.6) | On MiNT's ext2 `EWEB.INF` and `eweb.inf` are two files, and a tester's programs missed their own. Every file EWeb opens or makes by a name of its own is lowercase (`eweb.inf`, `eweb.log`, `eweb.key`, `cookies.txt`, `history.txt`, `bookmark.htm`, `cache\` with `ewebnn.pak`, `ewebnn.lst` and `eweb.idx`, `eweb.fnt`, `ewebjs.ovl`, `tls.ovl`, `cacert.pem`, `roots.dat`, `seed.dat`, `sigs.dat`, `eweb.hyp`, common's `crash.log`), and so is every file of a release and its zip, `eweb-x.y.zip` (`make dist`), and the file selector's mask (`*.htm`, which a case-sensitive drive needs to show `bookmark.htm` and saved pages); a fresh start, so nothing looks for an earlier install's capital names (an ext2 user deletes the old folder and installs anew). Names shown to the user (`EWEB.INF` in texts and the help), AES names, and the names of pages saved or downloaded stay as they are. The measuring tools (`EWGET.TTP` and the others), not shipped, keep theirs. |
-| Saving on plain TOS | **The family's save dialog again** (decided 27 Nov 2026) | 1.27 saved through the AES's file selector on plain TOS (decided 26 Nov 2026), as the family's dialogs were taken to leave a press held after them. 1.27 with no family dialog at all showed the same held press after the download's box (2 runs of 6; the hub's bisection, 27 Nov 2026), so it is the box's own, and SYSFSEL= alone chooses again. |
+| Saving on plain TOS | **The family's save dialog again** (decided 27 Nov 2026) | 1.27 saved through the AES's file selector on plain TOS (decided 26 Nov 2026), as the family's dialogs were taken to leave a press held after them. 1.27 with no family dialog at all showed the same held press after the download's box (2 runs of 6; the AERA Orchestrator's bisection, 27 Nov 2026), so it is the box's own, and SYSFSEL= alone chooses again. |
 | Cookies from a Mac | **File > Import cookies..., after EWEB.ACC's release** (decided 27 Nov 2026); **the Mac's page linked from the README** (28 Nov 2026: in the repository, not a release's file: any asset that isn't a zip turns off EUpdate's unpacking) | A login made in Safari carried to EWeb: `tools/safari-cookies.html`, a page opened in a browser on the Mac (no Terminal, the owner's choice; nothing leaves the page, no value shown), lists Safari's sites with search, sorting, Select all and Unselect, and saves the ticked ones' cookies to `safari-cookies.txt` in Netscape's form (`tools/safari-cookies.py` does the same in the Terminal for the sites named); EWeb reads it in 32 KB pieces (an export of every site was 860 KB), puts each cookie through the store as its site's own Set-Cookie (the limits, Secure from https only), and offers to delete the file, which holds logins in clear text (Delete the default). The log has the count only. |
 | The search engine | **DuckDuckGo Lite** (decided 27 Nov 2026) | Words typed in the address, the home page's search box and Google's note go to `https://lite.duckduckgo.com/lite/?q=%s` (`SEARCH=`), not FrogFind; an EWEB.INF that has FrogFind's address, the old default, gets the new one. The ST edition keeps FrogFind (frozen, and it has no TLS of its own). |
 | Bandcamp | **Album to EPlay** (decided 27 Nov 2026) | Bandcamp's album and track pages are made by scripts far bigger than EWeb runs, and drawn by hand they come out with boxes out of place. EWeb shows a page of its own from the page's own data (`data-tralbum`: the cover, the title, the artist, each track's name, length and 128 kbit/s MP3), with Play for each track and for the album; Play writes the tracks from that one on as `eweb.m3u` and hands it to EPlay (VA_START to a running EPlay; under MiNT or MagiC EPlay started with it; on plain TOS an alert asks to start EPlay first, since a program started there would take EWeb's place). EWeb plays no sound itself: EPlay is the family's player. The layout faults the artist's page showed (floats and column flex items wider than the window, the player's triangle drawn as a box, a cell's min-width in pixels, a link placed absolutely after a line) are fixed in the layout. |
@@ -31,16 +31,16 @@ it, and how EWeb gets past CAPTCHAs.
 | A wide layout | **View > Desktop width, after EWEB.ACC's release** (decided 27 Nov 2026) | A site that gives a narrow window another layout (AtariAge's forums under about 980 pixels: one column, the menu folded, "Start new topic" across the page, no view buttons or sign-in buttons at the top) shows it in EWeb's 608 pixels, as Chrome does at that width. A tick remembered for each site lays the page out 1024 pixels wide, the site's wide layout, the page scrolling sideways and the text its size. |
 | An accessory | **EWEB.ACC, after 1.27** (decided 26 Nov 2026: "I want Eweb as an accessory") | So that a link in EMail opens in EWeb without EMail closing under plain TOS. The same file as `EWEB.PRG` (the guidelines' 2.1), for Falcons and TTs with TT RAM only (decided 27 Nov 2026; not the stock 4 MB Falcon, not the ST edition: measured on TOS 4.04 with NVDI, an accessory of EWeb's size and flags loads into TT RAM and takes no ST RAM, but on a 4 MB Falcon it takes 1.5 MB of ST RAM at boot, leaving 1.1 MB for its pages and the program in front together; without TT RAM it takes nothing and says on AC_OPEN that it needs TT RAM and to be removed from the boot drive), under the guidelines' section 2: the menus in the toolbar's menu, its memory taken from TT RAM at boot (`acc_heap`), no file open across an event call, at most 50 ms between event calls (the parser, the CSS engine and the layout already poll), a TLS key exchange only when asked. The next body of work after 1.27. This ends "a program only". |
 | User experience | **The first measure of quality** (4 Nov 2026) | What the user feels comes before everything else, scrolling first: as smooth and as fast as each machine allows. Each change is measured by what is seen (the screen whole after a line, a page, a held key, a drag), not only by how soon EWeb answers. |
-| ST edition | **Frozen after 1.0** (4 Nov 2026); **its speed worked on again** (13 Nov 2026), **then stopped** (13 Nov 2026) | `EWEBST.PRG` stays in every release as 1.0 has it, with bug fixes only: no new features. On 13 Nov 2026 it was made faster ("reasonable for people to use instead of the other options out there": The ST edition's speed, released in 1.7); later that day you stopped the performance work ("stop with the performance improvements", through the hub): a speed change now ships only if no row is slower beyond one tick (the guidelines' Speed). Its rigs (`make hatarigui`'s `st` group, the 1040 ST with the family's accessories, the 68000 checks) run for a release, not for each change; the family's rules for the ST are taken as an app in maintenance takes them, with its next release if one comes. The Falcon edition was never held back by it (the ST edition is a build of its own, without TLS, scripts, the DSP or WebP); what this frees is the time each round gave the ST. |
+| ST edition | **Frozen after 1.0** (4 Nov 2026); **its speed worked on again** (13 Nov 2026), **then stopped** (13 Nov 2026) | `EWEBST.PRG` stays in every release as 1.0 has it, with bug fixes only: no new features. On 13 Nov 2026 it was made faster ("reasonable for people to use instead of the other options out there": The ST edition's speed, released in 1.7); later that day you stopped the performance work ("stop with the performance improvements", through the AERA Orchestrator): a speed change now ships only if no row is slower beyond one tick (the guidelines' Speed). Its rigs (`make hatarigui`'s `st` group, the 1040 ST with the family's accessories, the 68000 checks) run for a release, not for each change; the family's rules for the ST are taken as an app in maintenance takes them, with its next release if one comes. The Falcon edition was never held back by it (the ST edition is a build of its own, without TLS, scripts, the DSP or WebP); what this frees is the time each round gave the ST. |
 | A long draw | **Whole on the Falcon and TT, as 0.69; in pieces on the ST** (the owner, 4 and 7 Nov 2026) | On 7 Nov 2026, after a day's work to make pieces as fast as whole (full-height runs, bands ending between lines, pieces one after another while no key waits: none closed the gap; per piece the screen taken, the mouse hidden and the window's rectangles walked again, about 10 ms of a stock Falcon's), then decided for the ST alone. The 8 MHz ST draws a long page in pieces (its window answered after 0.76 s on the news page, against 3.3 s whole; the page done 12 to 17 % later); `EWEB.PRG` draws whole (`win_whole_only`: 0 in the ST edition). Before that: | Performance never goes backwards (decided 7 Nov 2026: only ever better). The family's rule of 4 Nov (a draw over 300 ms in pieces of at most 100 ms, keys answered between) made EWeb's pages finish later than 0.69's whole draw: on the stock Falcon (Falcon-4:16) 5 to 14 % (home 610 ms against 569, news 1090 against 954), on an 8 MHz ST in 300 ms pieces (the owner's choice for the ST) 9 to 18 %, in 100 ms ones 58 to 105 %. So EWeb draws whole, and the drawing is made faster until a page in pieces finishes no later than 0.69's whole; then the pieces are switched on (`win_whole_only` in `ui/win.c`). The pieces' code stays, measured by the speed build's `DRAWPIECES=1` (`tests/hatari/speed.py --pieces`; `AESWHOLE`, the time to the finished picture): whole or pieces told before the draw by the dearest rows lately, an ST's pieces up to 300 ms in bands of 32 rows. |
 | A window a page's script opens | **From a click or a key of the user's** (decided 7 Nov 2026) | As browsers: `window.open` opens a window while the user's click or key is handled; at other times (as the page loads, from a timer) it is null, as a blocker of pop-ups answers. What the script writes into the `about:blank` it opened is that window's page, with its opener's site. (webdriveruniversity.com's AI Playground, New Tab; DESIGN.md, The AI Playground in use.) |
 | The mouse over a page | **Its scripts hear it; a click is the hover** (decided 8 Nov 2026: of hover as on a PC, a click as the hover, or none) | A page's scripts are told of the mouse as browsers tell them (mouseover, mouseout, mouseenter, mouseleave as it goes from element to element; mousedown, mouseup, click, dblclick; a drag whose press a script takes: mousemove with the button held), which costs nothing on a page that doesn't listen. What a page's CSS shows with the mouse over an element (`.menu:hover .submenu`, a hover menu) a click on that element shows, until the next click elsewhere, as on a phone: a page is laid out again only for a click that opens or closes such a thing, never as the mouse moves (on the stock Falcon a layout is 0.1 to 0.5 s on a small page, seconds on a big one). A :hover that only colours the element under the mouse is left out. (webdriveruniversity.com's Actions and Scrolling; DESIGN.md, The mouse.) |
 | Colours in 16 and 256 colours | **Solid steps, the page's own colours, softer mixing, the Gateway's palette** (decided 8 Nov 2026, from his photos of yaary.music in 256 colours) | A CSS gradient is painted in solid steps, each the screen's nearest colour, not as a 4 x 4 mix of pens (its dots, and the text on them dotted); a gradient that is partly transparent is mixed with what is under it. In 256 colours some of EWeb's own palette entries go to the page's own colours (its buttons, cards, gradients), the pictures using the rest. **A picture's pixels near a page colour take it** (decided 16 Nov 2026, from pouet.net, whose background tile of nearly the page's blue came as a cloud of dots over the page's solid blue): within 8 of it in each part (12 for a 2 x 2 block's mean where only the picture's pens are kept: the disk cache's, the Pi's), in a copy of its pens made for the page in front (`img_page_colours`, `var_snap` in `src/browse/img.c`; its own pens unchanged, the disk cache keeps those); photos keep their dither but where they come that near. Its cost with 1.19's layout fixes, against 1.18 (paired, the minimum of each), accepted by the owner for 1.19 (17 Nov 2026, "Release now"): pages whole 6 ms later, the news page on `Falcon-4:16` 814 -> 820 ms, the home page and the sample page under NVDI at 256 colours 644 -> 650 and 559 -> 565. Pictures' error diffusion is softer (less grain, a little flatter), everywhere, Direct too. Through the Gateway, a page's 239 colours are chosen from all its pictures (lazy ones too: EWeb names them all to webgate at once) and its CSS before the first picture is sent, a second or two later than now; Direct keeps the fixed colours (it can't know the pictures in advance). |
 | TT-RAM | **All of it but a share left for other programs, a setting** (4 Nov 2026; Phase 2) | The program and its memory are already in TT-RAM without EWeb's code knowing (common's heap asks for TT-RAM first). Its fixed ceilings go (pages kept for Back and Forward a quarter of the free TT-RAM up to 24 MB, pictures an eighth up to 16 MB, eight windows): EWeb keeps pages and pictures until the free TT-RAM comes down to the share left for others, then lets the oldest go, and gives memory back when something needs it. The share is a setting, a percentage of the TT-RAM, 50 by default (Settings > General; `TTLEAVE=` in `eweb.inf`). A machine without TT-RAM (the stock Falcon, the ST) is as before. |
-| A 4 MB Falcon with NVDI | **Its memory diet** (4 Nov 2026; Phase 2; done 11 Nov 2026, A big page on a 4 MB Falcon under NVDI, below) | A stock 4 MB Falcon with NVDI left EWeb about 1.2 MB for a page (the heap stays near 880 KB, 318 KB of ST RAM free: the hub's rig), and the news test page needed about 1.5 MB at its peak (parsed 450 KB, styled 832 KB: its computed styles 192 KB, the sheet's rules 114 KB; laid out 1.17 MB, the layout's boxes 112 KB more while it works), so it said it hadn't the memory there (0.66 to 1.2). Without NVDI it fitted. Since 11 Nov 2026 the gui rig's 130 KB page shows there at the first try, 405 KB of the heap free after it: the stack taken from GEMDOS (96 KB on such a machine), the CSS engine's buffers taken while used, the text shared with the document, smaller boxes, the source given back. |
+| A 4 MB Falcon with NVDI | **Its memory diet** (4 Nov 2026; Phase 2; done 11 Nov 2026, A big page on a 4 MB Falcon under NVDI, below) | A stock 4 MB Falcon with NVDI left EWeb about 1.2 MB for a page (the heap stays near 880 KB, 318 KB of ST RAM free: the AERA Orchestrator's rig), and the news test page needed about 1.5 MB at its peak (parsed 450 KB, styled 832 KB: its computed styles 192 KB, the sheet's rules 114 KB; laid out 1.17 MB, the layout's boxes 112 KB more while it works), so it said it hadn't the memory there (0.66 to 1.2). Without NVDI it fitted. Since 11 Nov 2026 the gui rig's 130 KB page shows there at the first try, 405 KB of the heap free after it: the stack taken from GEMDOS (96 KB on such a machine), the CSS engine's buffers taken while used, the text shared with the document, smaller boxes, the source given back. |
 | Downloads | **A download box** (decided 9 Nov 2026: the file's name, the option to cancel, progress by its size) | Every file saved as it comes is in a dialog of its own (`dl_box` in `ui/dialogs.c`, a window under MiNT and MagiC, 3.5): its name, the family's progress bar by its Content-Length (none for a chunked answer: the KB alone), the KB so far and of how many, and Cancel (Esc, Undo, its closer). A file a link opens (EWeb shows it neither as a page nor as a picture, or its server says attachment) is no longer gathered in memory first: the page's fetch stops at its headers and `br_save_url` asks for it again into the file chosen (`browser.stream_files`, `BR_SAVE`), so it can be bigger than the memory, at the cost of a second request (a second handshake on a secure site). A form's answer to save (POST) and a picture EWeb can't decode stay as before (in memory, then saved). For a file opened, where it goes is asked and the box opened before that second request, so the box shows through its connection and handshake, and Esc or Cancel there leaves no file and no connection open. A press on the box off Cancel waits for its release (or the AES keeps the button held); Cancel is taken when let go over it (5.8). The ST edition is as 1.0 has it. Tests: `make itest` (`ewrender -stream`); `make hatarigui` (browse: Cancel on `/trickle` with its size, Esc on `/chunked`, Esc in the second secure handshake with every connection closed, a link clicked after each, `/site/small.zip` with its size); under FreeMiNT + XaAES `tests/hatari/xaaes_dl.sh` with `build/dltest/EWEB.PRG` (`-DEW_TEST_DL`, the box fed with no network: FAKESTNG doesn't reach Hatari's serial line under FreeMiNT), moved by its title bar, its closer and Esc as Cancel. |
 | What follows 1.3 | **The scripts note and inline SVG, then the FireBee edition and full 32-bit drawing; the ST's slower rows on Sunday** (decided 11 Nov 2026) | After 1.3 (the 4 MB + NVDI memory diet): first the two items left from after 1.0, "this page needs its scripts" on the info line with one click to run them, and inline SVG coloured by the page's CSS classes with `width="100%"` sized to its box; then the focus is the FireBee edition (below) and full 32-bit drawing on every high-performance machine (Screens deeper than the Falcon's: a CT60, a SuperVidel, ARAnyM, not the FireBee alone); then the TT-RAM share setting and the TLS handshake. `EWEBST.PRG` under NVDI on the ST was slower than 1.2 in three of the speed rig's rows (3 pages up 1,510 to 1,755 ms, the home page finished 1,679 to 1,770, Settings closed 95 to 120), all within their times: logged, not holding 1.3 back, and looked at again on Sunday 15 Nov 2026. |
-| A FireBee edition | **After the family's UI rework and alignment, for EWeb and EPDF** (decided 9 Nov 2026, through the hub; AERA-Atari's standards/PARKED.md) | A question to the owner: can EWeb be built for the FireBee (ColdFire V4e)? It could be a third edition: the cross-compiler builds for it (`-mcpu=5475`) and QEMU's `cfv4e` could run its tests and counts; it would need C or ColdFire versions of common's assembly (`crt0.S`, `crash.S`, `inflate_fast.S`, `mont030.S`, `sting.S`, `nf.S`), no DSP (the ST edition's paths), scripts built for the ColdFire's FPU (doubles only, not the 68882's), a check of its screen modes, and a tester with a FireBee (Hatari has no ColdFire). Several days. The owner: decide after 1.0. A FireBee owner offered (9 Nov 2026) to test EWeb and the family's other programs built for the ColdFire and report back: most of the family runs on the FireBee as it is (in its 68000 emulation; EFTP "works really well"), and a ColdFire build would be faster and run natively under FireTOS. The hub plans common/'s part with EWeb when the time comes (ColdFire versions of its assembly, TLS without the DSP); EWeb's own open point is `EWEBJS.OVL` on the ColdFire's doubles-only FPU. It may not delay the UI work or 1.0. **Decided 10 Nov 2026 (the owner, through the hub; AERA-Atari 6891fc2, PARKED.md, a written exception to guideline 7.4):** the FireBee build ships in the same release as the others, a third file (ColdFire, `-mcpu=5475`; its name EWeb's to choose) beside `EWEB.PRG` and `EWEBST.PRG`; the release workflow builds all three and the zip carries them; each About box says which build it is; a build started on the wrong machine refuses with an alert, so the ColdFire build's first instructions must be ones a 68030 runs too (common's `cpucheck.c`, EWeb first, as it builds that layer); one Makefile target set: `make dist` makes all three, and with no ColdFire compiler still the other two. Starts after 1.0 and the family's UI rework. The FireBee's systems (firebee.org, through the hub; AERA-Atari 3a822e8): FireTOS (TOS 4.04 for the ColdFire, with a STinG-compatible network and cf68klib, which emulates the 68k instructions the ColdFire lacks: `EWEB.PRG` runs there today, slowly), FireTOS with FreeMiNT, and EmuTOS for the ColdFire (no cf68klib: only a ColdFire build runs there). So the third file is tested under all three, and has no 68k-only instruction anywhere, common's assembly included. **Numbers to beat** (the hub, 10 Nov 2026): 1.0's zip carries `firebee/` (`NSBENCH.TTP` on the news page with EWeb's CSS, `EWGET.TTP` fetching https://www.example.com/ twice, `README.TXT`) for the FireBee tester to run under FireTOS's cf68klib; each tool's log starts with the machine block (common's `atari/machine.c` and `guard.S` since 1.3; interrupts off while the guard holds the vectors since 1.2, after a FireBee tester's hang) (the cookies, TOS's version and date, MiNT, the CACR), each read guarded so a refusal says "no answer". |
+| A FireBee edition | **After the family's UI rework and alignment, for EWeb and EPDF** (decided 9 Nov 2026, through the AERA Orchestrator; AERA-Atari's standards/PARKED.md) | A question to the owner: can EWeb be built for the FireBee (ColdFire V4e)? It could be a third edition: the cross-compiler builds for it (`-mcpu=5475`) and QEMU's `cfv4e` could run its tests and counts; it would need C or ColdFire versions of common's assembly (`crt0.S`, `crash.S`, `inflate_fast.S`, `mont030.S`, `sting.S`, `nf.S`), no DSP (the ST edition's paths), scripts built for the ColdFire's FPU (doubles only, not the 68882's), a check of its screen modes, and a tester with a FireBee (Hatari has no ColdFire). Several days. The owner: decide after 1.0. A FireBee owner offered (9 Nov 2026) to test EWeb and the family's other programs built for the ColdFire and report back: most of the family runs on the FireBee as it is (in its 68000 emulation; EFTP "works really well"), and a ColdFire build would be faster and run natively under FireTOS. The AERA Orchestrator plans common/'s part with EWeb when the time comes (ColdFire versions of its assembly, TLS without the DSP); EWeb's own open point is `EWEBJS.OVL` on the ColdFire's doubles-only FPU. It may not delay the UI work or 1.0. **Decided 10 Nov 2026 (the owner, through the AERA Orchestrator; AERA-Atari 6891fc2, PARKED.md, a written exception to guideline 7.4):** the FireBee build ships in the same release as the others, a third file (ColdFire, `-mcpu=5475`; its name EWeb's to choose) beside `EWEB.PRG` and `EWEBST.PRG`; the release workflow builds all three and the zip carries them; each About box says which build it is; a build started on the wrong machine refuses with an alert, so the ColdFire build's first instructions must be ones a 68030 runs too (common's `cpucheck.c`, EWeb first, as it builds that layer); one Makefile target set: `make dist` makes all three, and with no ColdFire compiler still the other two. Starts after 1.0 and the family's UI rework. The FireBee's systems (firebee.org, through the AERA Orchestrator; AERA-Atari 3a822e8): FireTOS (TOS 4.04 for the ColdFire, with a STinG-compatible network and cf68klib, which emulates the 68k instructions the ColdFire lacks: `EWEB.PRG` runs there today, slowly), FireTOS with FreeMiNT, and EmuTOS for the ColdFire (no cf68klib: only a ColdFire build runs there). So the third file is tested under all three, and has no 68k-only instruction anywhere, common's assembly included. **Numbers to beat** (the AERA Orchestrator, 10 Nov 2026): 1.0's zip carries `firebee/` (`NSBENCH.TTP` on the news page with EWeb's CSS, `EWGET.TTP` fetching https://www.example.com/ twice, `README.TXT`) for the FireBee tester to run under FireTOS's cf68klib; each tool's log starts with the machine block (common's `atari/machine.c` and `guard.S` since 1.3; interrupts off while the guard holds the vectors since 1.2, after a FireBee tester's hang) (the cookies, TOS's version and date, MiNT, the CACR), each read guarded so a refusal says "no answer". |
 | The Gateway's name | **Gateway** (decided 7 Nov 2026; the guidelines' 7.3) | The user sees "Gateway", never "Pi" or "Pi gateway": the status line, Settings > Secure, View > Through the Gateway's browser, the alerts, EWeb's own pages, the help guide and the README. "Raspberry Pi" stays where the hardware is meant (setting it up). The INF keys (`GATE=`, `GATEPORT=`) and the code's names stay; this document keeps the old words where it records what was done then. |
 | Work handed to the Gateway | **Three phases on the status line** (decided 7 Nov 2026; the guidelines' 7.3) | While a page comes through the Gateway the status line says "Sending to the Gateway...", "The Gateway is loading the page..." and "Receiving from the Gateway... N KB" (the proposed words), then what EWeb said before. `http.c` calls common's `conn_phase` (send, wait, receive with the answer's length, done) for every request to the Gateway; `ui/main.c` shows them for the page itself only (not its stylesheets or pictures, whose own progress the status line has), a phase drawn when it changed and the last draw was 100 ms ago or more. EWGET prints them (`Gateway: send N, wait, receive N, done`) and `make itest` checks their order. |
 | Sans-serif text | **DejaVu Sans Condensed where a page asks for Arial's kind** (decided 13 Nov 2026: C), **with a setting to turn it off** (decided 16 Nov 2026: some testers don't like it) | Arial's widths, so that pages made for Arial lay out as made; DejaVu Sans for the faces as wide as it and for EWeb's own pages. `EWEB.FNT` 3.6 MB (was 2.7). Settings > General > Narrow letters for pages made for Arial (`NARROW=`, on by default; `EWEB.PRG` only, the ST edition being frozen): off, those pages are in DejaVu Sans (`LAYOUT_OPT.wide_sans`; a page kept for Back is laid out again when the setting differs). Its cost on `Falcon-4:16` against 1.17 (paired, the minimum of each), accepted by the owner for 1.18 (16 Nov 2026, "Release now"): Settings opened 160 -> 170 ms and closed 45 -> 55 (the dialog two rows taller), the home page shown 465 -> 475 and the pictures' page 395 -> 405 (the same work, drawn as before: where the code now lies); the ST edition is 1.17's program. Fonts, below. |
@@ -676,7 +676,7 @@ look at.
 **Crashes after EWGET ends** (18 Oct 2026): with ECal, EContact and EHypView loaded, the machine hung
 after EWGET's last key, with 2 or 3 bombs or none, though not every time; and one run's connection
 log had 450 bytes of binary where five lines should be. The accessories install no vectors and can't
-run while EWGET does (the hub read their code). The disk is an SD card on SCSI with HDDRIVER 13.2:
+run while EWGET does (the AERA Orchestrator read their code). The disk is an SD card on SCSI with HDDRIVER 13.2:
 DMA, which reaches ST-RAM only, while EWGET and its buffers are in TT-RAM. HDDRIVER is meant to
 handle that, but a sector moved to or from the wrong memory would explain both the junk and a
 corrupted ST-RAM (where TOS, the desktop and the accessories live). So from 0.10 EWGET moves every
@@ -725,7 +725,7 @@ Settings'); BSS after `conn.o` (no change). The stock Falcon's arrow held up rea
 in one session and 1020 in another, the same for 1.12: it varies between sessions, so pairs are
 compared within one.
 
-The timed build sits where the shipped one does (17 Nov 2026, the hub, from EPlay 1.45). The speed
+The timed build sits where the shipped one does (17 Nov 2026, the AERA Orchestrator, from EPlay 1.45). The speed
 rig times `build/prof` (common's `gem.c` and `ui/main.c` with `AES_PROFILE`), and until 1.19 that
 build was not laid out like `EWEB.PRG`:
 - its two objects are bigger;
@@ -1257,7 +1257,7 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   1.8 MB PNG with transparency as 30 KB (measured with webgate's `make_picture`). Without Pillow
   on the Pi, pictures pass as they came. The site itself can do more: its pictures have no
   `srcset`, which WordPress makes for its uploads, and EWeb would take the smallest sharp one.
-- **Pens from the Pi, measured** (21 Oct 2026, for the hub: could the Pi decode in the Atari's
+- **Pens from the Pi, measured** (21 Oct 2026, for the AERA Orchestrator: could the Pi decode in the Atari's
   place?). Four pictures (the photo, a banner, a palette PNG, a test card) at the page's width,
   each as webgate sends it now (a: the Atari decodes and dithers it) and as the screen's pens made
   on the Pi (b: a byte a pixel, deflated; c: packed at the screen's depth, deflated; d: packed, not
@@ -1707,7 +1707,7 @@ multiplies, common's 32-bit routines, shift and subtract), matched against nativ
 million random pairs; they belong in common next to its 32-bit ones. TOS 1.x has no `Mxalloc`: the
 memory is sized from `Malloc(-1)` there.
 
-**`EWEB.PRG` started on an ST says so** (the hub, 27 Oct 2026): its `main()` is common's
+**`EWEB.PRG` started on an ST says so** (the AERA Orchestrator, 27 Oct 2026): its `main()` is common's
 `cpucheck.c`, built alone as 68000 code, which reads `_CPU` and below a 68030 shows "EWEB.PRG needs
 a Falcon or a TT. On an ST or STE, run EWEBST.PRG, the ST edition." and goes back to the desktop;
 else it calls `app_main` (`ui/main.c`). Before, the 68030 code died at `appl_init` with an illegal
@@ -1716,14 +1716,14 @@ the 1040 ST, sees the alert and presses Return.
 
 **`EWEB.PRG` started on a FireBee says so** (15 Nov 2026; the decision of 10 Nov that a build
 started on the wrong machine refuses with an alert): FireTOS says `_CPU` 60, so `cpucheck.c` let
-it through, and on the hub's FireBee stand-in (common's `machines.py`: a 68060 Falcon with
+it through, and on the AERA Orchestrator's FireBee stand-in (common's `machines.py`: a 68060 Falcon with
 FireTOS's cookies) the 68030's code stopped at its first 64-bit `mulu.l` (exception 61, in
 `read_pens`). Common's `cpucheck.c` now shows a program's `cpu_cf_alert` where the jar has `_CF_`:
 `ui/main.c` gives "EWEB.PRG is for the Falcon and the TT. On the FireBee, run EWEBFB.PRG." and
 `EWEB60.PRG` its own. `make hatarigui`'s `firebee` group starts both on `FireBee:16`, sees the
 alert and presses Return.
 
-**It ran on a 1 MB ST up to 0.27** (the hub's rule for ST editions, 20 Oct 2026; no longer a target
+**It ran on a 1 MB ST up to 0.27** (the AERA Orchestrator's rule for ST editions, 20 Oct 2026; no longer a target
 since 23 Oct 2026, Decisions). TOS 1.04 there leaves a
 program 940,906 bytes (919 KB, measured with a probe in Hatari); the first build needed 1015 KB to
 load (590 KB of code, 23 KB of data, 401 KB of BSS). Now 655 KB (384 KB of code, 23 of data, 249 of
@@ -1951,7 +1951,7 @@ On the Atari Tailwind's part is `EWEBTW.OVL`, a file of its own beside `EWEB.PRG
 in the program it took 41 KB of 1.27's growth's place in a stock 4 MB Falcon's ST RAM, and with 41 KB
 less free under NVDI in 256 colours EWeb kept one page fewer, so Back, the About box and Settings
 closed and a page scrolled were 10 to 25 ms slower than 1.26 (the paired speed run; without the
-Tailwind code they were 1.26's). The overlay is made as `EWEBJS.OVL` is (`tools/mkovl.py --tw`,
+Tailwind code they were 1.26's). The overlay is made as `EWEBJS.OVL` is (common's `tools/mkovl.py --tag EWTI --list tw_imports`,
 `atari/tw_ovl.c`'s loader): 68020 to 68060 code, so one file serves `EWEB.PRG` and `EWEB60.PRG`,
 each with its own `tw_imports`; the FireBee's `EWEBTWFB.OVL` (`tools/mkfirebee.py`) is `ewebtw.ovl` in its
 zip. It is loaded the first time a page whose head loads Tailwind is shown (0.6 s on a stock
@@ -3130,7 +3130,7 @@ program as his DFB1's. What it took:
   or an `on...` attribute: `doc_has_scripts`) is opened on a site whose scripts are on, and only with
   an FPU (a stock Falcon never loads it), into the heap (TT RAM first), and kept for the rest of the
   run; the log says where it went, for a crash in it. It is linked at 0 with what it takes from `EWEB.PRG` left undefined
-  (`atari/ovl.ld`); `tools/mkovl.py` makes it a TOS program's image (TOS's 14,196 fixups) with an
+  (`atari/ovl.ld`); common's `tools/mkovl.py` (EWeb's until 1 Dec 2026) makes it a TOS program's image (TOS's 14,196 fixups) with an
   imports' part: the 851 places that call or read one of the 58 things it takes from `EWEB.PRG`
   (`malloc`, the document's calls, `ec_stack_floor`), each filled in when it is loaded from
   `js_imports[]` (`build/gen/js_imports.c`, from the same tool), and its text starts with the 13
@@ -3208,7 +3208,7 @@ colours now end with the fourteen of the bar's blues the cube lacks (`src/gfx/pa
 colours and gain those blues, the greys and the toolbar's icons stay as they were.
 
 **Given back while another program's window is on top (24 Nov 2026; the guidelines' 5.2).** The
-owner's choice of three (the hub's options): EWeb gives the pens it set back to the colours they
+owner's choice of three (the AERA Orchestrator's options): EWeb gives the pens it set back to the colours they
 had while another program's window is on top, and sets its own again when one of EWeb's windows
 is (`scr_top` in `ui/screen.c`). The main loop looks at the top window after each message, click or
 mouse event, and twice a second while EWeb's colours are on (`LEND_POLL`: an accessory's window
@@ -4493,7 +4493,7 @@ The second round (the next release):
 - **Pop-ups** are `popup_m` (D15): the labels are their words, the box adds the margin and the
   tick (the form lists, View > Encoding, the page's, a link's and the address's menus).
 
-Next: what waits for the hub's shared code or a decision: tooltips (D18, `tooltip.c` is in
+Next: what waits for the AERA Orchestrator's shared code or a decision: tooltips (D18, `tooltip.c` is in
 common), Insert opening the context menu (D17), an alert's padding (C19).
 
 ## Scripts kept compiled (26 Oct 2026)
@@ -4628,7 +4628,7 @@ machine, and its 1.3 s file read and 0.45 s of styling between turns; a picture 
 stretch (a 96 x 96 PNG takes 365 ms to decode and 360 to dither on the stock Falcon, the home
 page's globe among them, decoded at each start as `data:` pictures aren't kept); a letter typed
 on the ST (85 ms) and Settings opened (430). The start size (1.84 MB with the BSS and the stack)
-is the plan in the hub's message of 26 Oct: TLS into the family's `TLS.OVL`, WebP and SVG into an
+is the plan in the AERA Orchestrator's message of 26 Oct: TLS into the family's `TLS.OVL`, WebP and SVG into an
 overlay of their own, the stack and the bigger static tables taken when needed.
 
 **The start size, step 1: TLS in `TLS.OVL` (26 Oct 2026).** `EWEB.PRG` no longer carries
@@ -4706,7 +4706,7 @@ ST, at a page shown, a page scrolled, the start.
   document's finishing asks every 32 elements (0.79 s of the ST); the layout every 64 words too;
   a picture's pens are made in the pictures' step, with turns (they were made as the window drew:
   0.2 to 0.27 s); and a progressive JPEG's scans (1.2 s, `jpeg_read_coefficients`) through
-  libjpeg's progress hook (AERA-Atari's `pic.c`, sent to the hub).
+  libjpeg's progress hook (AERA-Atari's `pic.c`, sent to the AERA Orchestrator).
 - **Work at every turn.** `br_pictures_pending` walked every item of the page at each turn of the
   main loop (25 ms on the news page): the page's picture items are found once a layout
   (`pics_of`). The sliders are set only when they change (each set draws one again). A letter
@@ -4838,7 +4838,7 @@ found with the rig's parts (`AESPART`, taken down to 5 ms while looking) and giv
 - **Pictures**: a picture's pens are dithered on the DSP with a turn every 4 rows and after its
   program is loaded (a 192 by 128 photo was 0.2 s in one), and the DSP's first check, whose 68030
   half looks every pen up for the first time (95 ms), takes turns but can't be stopped
-  (AERA-Atari's `pic.c`, sent to the hub); a JPEG decoded on the DSP takes a turn once its program
+  (AERA-Atari's `pic.c`, sent to the AERA Orchestrator); a JPEG decoded on the DSP takes a turn once its program
   is loaded. A picture being decoded or dithered isn't dithered again as the window is drawn in a
   turn (`dithering` in `img.c`).
 - **Settings**: `rsrc_obfix_all` fixes the dialog's objects in one call (`d_end`).
@@ -4877,7 +4877,7 @@ rule of UAX #9, and each of its words was a display item of its own.
 - **A table of advances** (`noff` in `src/gfx/font.c`, 3.9 KB, not in the heap; each entry found the
   first time a page asks for its character, `near_place`: made whole at the start, in one pass over
   the codes, it was 26 K instructions of the 68030 but 45 ms of the 8 MHz ST's start, 1735 to 1800
-  ms in 0.58, the hub's speed rig; now 1725): where the advance of U+0080 to U+07FF (Latin-1 and
+  ms in 0.58, the AERA Orchestrator's speed rig; now 1725): where the advance of U+0080 to U+07FF (Latin-1 and
   Latin, Greek, Cyrillic, Hebrew) and U+2000 to U+206F (the typographic quotes, dashes and spaces)
   is in a face, as `aoff` is for ASCII; `font_width` reads two bytes of UTF-8 straight through it,
   and `font_advance` too. A character of another block (Greek's, Cyrillic's) still goes through
@@ -4913,7 +4913,7 @@ every page draws as before, pixel for pixel (210 pictures of the test pages, the
 the page set, in true colour and 16 colours), but for a tab in `pre` (below). What a Hebrew page's layout still costs over an
 English one is mostly its mixed lines (numbers and Latin) through UAX #9 in full.
 
-**Common's fast paths in EWeb's own drawing (1 Nov 2026; the guidelines' Speed, the hub's audit).**
+**Common's fast paths in EWeb's own drawing (1 Nov 2026; the guidelines' Speed, the AERA Orchestrator's audit).**
 What EWeb draws on the screen itself, outside the page (which is drawn in memory), now uses
 common's quicker ways where TOS allows them, and the VDI where it doesn't (NVDI, a GDOS font,
 another screen):
@@ -4963,7 +4963,7 @@ link is white on black, GEM's selected look (its red is black there, as the link
 4.04, EmuTOS and the ST's TOS 1.04 (mono) and checks the screen's pixels before the release.
 
 **The kept page's memory on a 4 MB Falcon, and two hooks only the speed build had (5 Nov
-2026).** The hub's checks of 0.70 on `Falcon-4:16` found its loads slower under NVDI and, here,
+2026).** The AERA Orchestrator's checks of 0.70 on `Falcon-4:16` found its loads slower under NVDI and, here,
 a line and a page scrolled slower with each change made after it (55-60 and 90-95 ms, 0.70's
 35-40 and 50), whatever the change: the band sums in one pass, the key events, the window above
 drawn ahead from its foot. The cause was none of them. A build's heap after the news page
@@ -5004,7 +5004,7 @@ it off.
 **Code aligned to the 68030's cache (6 Nov 2026).** The info line's badge added 140 to 296
 bytes to `ui/` and moved every function after it; nothing of it runs while the keyboard is off,
 yet on `Falcon-4:16` the news page took 990 ms in place of 945 (its style stage 3510 to 3620 ms)
-and four pages down after 10 s at the top 560 in place of 470, the same in the hub's runs and in
+and four pages down after 10 s at the top 560 in place of 470, the same in the AERA Orchestrator's runs and in
 ours, twice: the loops of the CSS engine and the layout had crossed the 68030's 16-byte cache
 lines differently (the common sync alone, the same code at the same places, was 935 and 470).
 So the 68030 build gives each function of `TOS_CFLAGS`'s code (the page's: CSS, document,
@@ -5228,7 +5228,7 @@ large as all before it (common's `libc.c`), so that peak took a 64 MB block and 
   scripts don't run, their frames and previews; not html5lib's trees, which keep it). `drawbench
   -m` on cnn.com: the heap after the parse 20.5 to 10.7 MB (6.1 MB of it the file itself), peak
   26.7 to 17.0 MB; `tests/layout/longtext.html` has a 4.5 KB word made of 3,000 pieces.
-- **The heap gives memory back** (AERA-Atari's `libc.c`, through the hub): it doubles up to 8 MB,
+- **The heap gives memory back** (AERA-Atari's `libc.c`, through the AERA Orchestrator): it doubles up to 8 MB,
   then takes 8 MB at a time, and `heap_trim` gives TOS each block that is all free again (not the
   first); `EWEB.PRG` calls it once a page and its pictures are in (`trimmed` in the rigs' log).
   cnn.com through a webgate on the emulated 128 MB Falcon, with this round's document and CSS
@@ -5440,10 +5440,10 @@ others'). `make hatarigui`'s `falcon` group checks the log's `memory:` line on t
 
 ## A page's source (21 Nov 2026)
 
-A tester missed it (through the hub, 21 Nov 2026), and the owner chose as proposed: **View > Page
+A tester missed it (through the AERA Orchestrator, 21 Nov 2026), and the owner chose as proposed: **View > Page
 source**, no new key; the source as it came (`br.src`, the bytes the server sent, before scripts)
 written to `cache\source.htm` and handed to the desktop with AV_STARTPROG (common's
-`av_startprog`, the hub's 7158a13), which opens it in the editor it names; where there is no AV
+`av_startprog`, the AERA Orchestrator's 7158a13), which opens it in the editor it names; where there is no AV
 server, or its VA_PROGSTART says no, the file is renamed `source.txt` and shown in a window of
 EWeb's own (`to_window`: a `.txt` is text, Find works). A desktop that gives the `.htm` back to
 EWeb itself (EWeb its program for HTML) gets the text window too (`source_ours`). One file,
@@ -5460,7 +5460,7 @@ once, at the address `view-source:URL`; `load_post` loads such an address again 
 Forward: the cache's of any age; Reload: anew) as the text of URL's answer (`as_source`), and
 leaves it out of the history list. Only when the window's page has changed while the desktop
 answered does the file come into it. The file is written only where a desktop answers (common's
-`av_has_server`, the hub's 727146e, which sends it nothing): on TOS's own desktop nothing goes
+`av_has_server`, the AERA Orchestrator's 727146e, which sends it nothing): on TOS's own desktop nothing goes
 to the SD card. `make hatarigui`'s browse group: the window
 `view-source:`, `window 2 of`, no "Reading the file" or "Opening", one page built, read in
 windows-1255, and Reload shows it again.
@@ -5476,7 +5476,7 @@ page and a note asking a FireBee owner to measure `EWEB.PRG` under FireTOS's 68k
 dropped from 1.6: it confused testers, and `EWEBFB.PRG` is the FireBee's now (decided 12 Nov 2026).
 
 - **common's part** (drafted by EWeb's session on AERA-Atari's `hub/firebee`, ten commits, synced
-  here before the hub merged it: ec0cf9ee): each of common's assembly files has a ColdFire path
+  here before the AERA Orchestrator merged it: ec0cf9ee): each of common's assembly files has a ColdFire path
   under `#ifdef __mcoldfire__` (crt0, sting, nf, inflate_fast, mont030, the crash catcher,
   tlsovl's mont31_030), as do gem.c, ovl.c (the caches pushed with `cpushl`), text.c and libc.c;
   `ll64.c` gives the 64-bit arithmetic the cross compiler's libgcc (68020 code) would;
@@ -5593,7 +5593,7 @@ the fast machines without a FireBee too (a CT60, ARAnyM), not for the FireBee al
 
 ## A big page on a 4 MB Falcon under NVDI (11 Nov 2026)
 
-The hub's run of the 1.3 candidate with the reference NVDI on the stock Falcon (`Falcon-4:16`) found the gui
+The AERA Orchestrator's run of the 1.3 candidate with the reference NVDI on the stock Falcon (`Falcon-4:16`) found the gui
 rig's big page (`big_page()`, 130 KB, 2,403 elements, 300 links) said "EWeb can't show this page", as
 1.2 did: EWEB.PRG started with 798 KB free there (1.2: 802 KB, common's new code 4 KB), and the
 page needed about 1.5 MB at its peak. Where the peak went (`drawbench -m` on the 68030 with an
@@ -5632,11 +5632,11 @@ The speed rig against 1.2 (`speed.py`, 11 Nov 2026): on `Falcon-4:16` without NV
 same within 15 ms but Settings opened (140 to 165 ms) and the About box opened (105 to 155 ms), both
 then over their 150; with common's About box of e130cbf synced in (1.3's head) 160 and 150 ms, and
 under NVDI (the owner's own setup) 95 and 70 (1.2: 120 and 135). **Accepted for 1.3** (decided 11 Nov 2026,
-through the hub: "approve"): Settings opened 160 ms and the About box 150 ms on `Falcon-4:16`
+through the AERA Orchestrator: "approve"): Settings opened 160 ms and the About box 150 ms on `Falcon-4:16`
 without NVDI; and (decided 12 Nov 2026) under NVDI on the 4 MB Falcon, where 1.2 couldn't show the rig's news
 page at all: a line scrolled 155 ms and a page 810 ms, and what Settings or the About box uncovers
 430 to 470 ms, when the page's kept copy (`pic`) doesn't fit beside it (the page drawn afresh), 40,
-45 and about 50 ms when it does. **Kept as it is (decided 12 Nov 2026, through the hub: option
+45 and about 50 ms when it does. **Kept as it is (decided 12 Nov 2026, through the AERA Orchestrator: option
 B):** the kept copy of the news page needs 331 KB, and 114 KB is what fits beside it on the 4 MB
 Falcon under NVDI after the page is made (218 KB free in the heap, 16 KB from GEMDOS). Smaller
 pieces and as many rows as fit (146 KB kept) made a page scrolled slower, 970 ms against 845, and
@@ -5793,13 +5793,13 @@ news page under NVDI still comes with its sheet short (47 KB of its styles, 12.6
 prelude's fix), laid out twice (22.5 s). Its peak is 963 KB, all the heap can have there after the
 two pages before it: the heap took 1,018 KB from GEMDOS and 14 KB of ST RAM is left.
 
-**The target restated** (decided 16 Nov 2026, through the hub): the news page whole as the first page
+**The target restated** (decided 16 Nov 2026, through the AERA Orchestrator): the news page whole as the first page
 after the start, measured on `Falcon-4:256` under NVDI (`speed.py --news-first`). 1.17 doesn't reach
 it: the page comes 9,332 rows high of 9,829, laid out twice, its peak 965 KB with 15 KB of ST RAM
 left (the heap took 1,035 KB from GEMDOS). After the home page the page kept off the screen took
 the last 229 KB of ST RAM in six blocks; the news page gave it back only once it had come short, and
 its second try had the heap in pieces. (Once, before the kept page was made there, it fitted whole
-with 544 bytes left, peak 997 KB.) What is left, put to the hub: the display list in pieces rather
+with 544 bytes left, peak 997 KB.) What is left, put to the AERA Orchestrator: the display list in pieces rather
 than one array (100 KB in one block for the news page, in a heap of 72 KB pieces), a finer pruning of
 the sheets, the tree's duplicated fields (`dnode` and `ec_node` each keep the attributes and classes,
 about 10 KB), and the kept page given back before a big page is built where there is no TT RAM.
@@ -5936,7 +5936,7 @@ on the CPUs fast enough (the FireBee, a 68040, 68060 or 68080: `_CPU` 40 or more
 | the 68030's dither | 5,345 ms | 9,960 ms | 820 ms | 1,555 ms |
 
 The DSP's is no slower (a little faster); the 68030's takes nearly twice as long, which is why a
-68030 alone keeps the whole dither until common's soft rows are faster there (asked of the hub).
+68030 alone keeps the whole dither until common's soft rows are faster there (asked of the AERA Orchestrator).
 
 The speed rig on `Falcon-4:16` (A B B A against 1.25, the minimum of each): every row within a tick
 but two. The home page shown is 460 to 470 ms in each run, but its drawing is the same (375 ms) and
