@@ -1188,13 +1188,15 @@ int scr_store(short w, short n)
 				free(piece[k]);
 				piece[k] = NULL;
 			}
-			/* (what the heap hasn't, from the system's ST RAM while 240
-			   KB stay free there: the news page's 331 KB on a stock
-			   Falcon fell to 221 KB, a page scrolled 50 ms to 70, for 4
-			   KB less of the heap's free room in 1.29, and again in 1.33's
-			   first candidate for 892 bytes more of EWEB.PRG at 256 KB
-			   kept free; 240 leaves the next releases' growth room) */
-			if (piece[k] == NULL && (long) Mxalloc(-1, 0) >= row * PIECE_ROWS + 240L * 1024 &&
+			/* (what the heap hasn't, from the system's ST RAM while 192
+			   KB stay free there, for the AES's and GEMDOS's own small
+			   needs: these pieces go back as a page loads (win_pic_busy)
+			   or doesn't fit (br_shed). At 256 KB the news page's 331 KB
+			   on a stock Falcon fell to 221 KB, a page scrolled 50 ms to
+			   70, for 4 KB less of the heap's free room in 1.29, and in
+			   1.33's candidates for a few hundred bytes more or less of
+			   it, the heap's free pieces the edge, not the program) */
+			if (piece[k] == NULL && (long) Mxalloc(-1, 0) >= row * PIECE_ROWS + 192L * 1024 &&
 			    (piece[k] = st_alloc(row * PIECE_ROWS)) != NULL) {
 				piece_st[k] = 1;
 				free_st = (long) Mxalloc(-1, 0);	/* (the heap's next pieces told against it) */
