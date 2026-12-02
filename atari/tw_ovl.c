@@ -23,9 +23,16 @@
 #error "TW_ABI: the Makefile gives it"
 #endif
 
-static char ovl_path[256];
+static char ovl_path[256 + 4];	/* (+4: see below) */
 static const tw_exports *ovl;
 static int failed;		/* for good: missing, damaged, another version */
+/* (ovl_path's 4 bytes more: the BSS 1.32's loader had, its CRC kept by common's
+   ovl_imports since: without them the BSS after this object, and every
+   block GEMDOS gives EWeb after the program, the heap's and the screen's
+   bands too, sat 4 bytes from 1.32's, and on the stock Falcon memset and
+   fill_px wrote 5 and 10 per cent slower, the news page drawn 820 ms to
+   840: 1.33's gate; on ovl_path, as a variable of their own is let go
+   by the linker) */
 
 void tw_ovl_at(const char *path)
 {
