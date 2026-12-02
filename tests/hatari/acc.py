@@ -28,6 +28,15 @@ xdotool on Hatari's window (Xvfb), EWeb's events read through NatFeats.
           selector, the home page shown, and FOLDER= kept in EWEB.INF at
           once, so the next boot doesn't ask (the guidelines' 6.1)
 
+  settings the program and the accessory one EWEB.INF (the owner, 2 Dec
+          2026): the accessory's shares of its heap as EWEB.PRG's of the
+          same TT RAM (pages a half, pictures and scripts a quarter each;
+          1.32 halved them again, a big page's scripts stopped as too
+          much), EWEB.INF read again at each opening (a change EWEB.PRG
+          made since, TTLEAVE= here, taken), and a setting the accessory
+          changes (^+, ZOOM=) written over the file as it is now, the
+          program's change made while the window was open (SCRIPTS=) kept
+
     make && python3 tests/hatari/acc.py WORK [ttram] [nottram]
 """
 import os
@@ -45,7 +54,7 @@ import machines  # noqa: E402
 DISPLAY = ":97"
 CTRL, U, RETURN = 0x1D, 0x16, 0x1C
 work = os.path.abspath(sys.argv[1])
-groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram", "locate"]
+groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram", "locate", "settings"]
 failed = 0
 
 
@@ -255,6 +264,64 @@ def ttram(spec="Falcon:256", name="ttram"):
         r.end()
 
 
+def inf_set(hd, key, value):
+    """a line of EWEB.INF changed as EWEB.PRG would write it, the others kept"""
+    path = os.path.join(hd, "eweb.inf")
+    lines = [l for l in open(path, newline="").read().split("\r\n") if l and not l.startswith(key + "=")]
+    with open(path, "w", newline="") as f:
+        f.write("\r\n".join(lines + ["%s=%s" % (key, value)]) + "\r\n")
+
+
+def inf_get(hd, key):
+    for l in open(os.path.join(hd, "eweb.inf"), newline="").read().split("\r\n"):
+        if l.startswith(key + "="):
+            return l[len(key) + 1:]
+    return None
+
+
+def settings():
+    name = "settings"
+    hd = hd_for(name)
+    r = Run(name, "Falcon:256", hd)
+    desc = r.m.describe()
+    try:
+        boot = r.wait(r"accessory: heap (\d+) KB", 240)
+        heap = int(re.search(r"heap (\d+) KB", boot).group(1)) if boot else 0
+        time.sleep(20)
+        desk_entry(r)				# (the start's memory line: the first opening's)
+        mem = r.wait(r"memory: ", 120)
+        m = re.search(r"pages (\d+) KB, pictures (\d+) KB, scripts (\d+) KB", mem or "")
+        check(m is not None and abs(int(m.group(1)) - heap // 2) <= 64 and abs(int(m.group(2)) - heap // 4) <= 64
+              and abs(int(m.group(3)) - heap // 4) <= 64,
+              "%s: the accessory's pages, pictures and scripts a half and quarters of its heap, as EWEB.PRG's"
+              % desc, "heap %d KB: %s" % (heap, mem))
+        check(r.wait(r"shown file:///C:/sample\.htm", 120) is not None, "%s: the Desk entry opens it" % desc)
+        r.key(U, (CTRL,))
+        check(r.wait(r"accessory closed", 60) is not None, "%s: ^U closes it" % desc)
+        inf_set(hd, "TTLEAVE", "30")		# (EWEB.PRG's Settings, the accessory closed)
+        time.sleep(1)
+        desk_entry(r)
+        mem = r.wait(r"memory: .* 30% left", 60)
+        check(mem is not None, "%s: EWEB.INF read again at the next opening, the program's TTLEAVE=30 taken" % desc,
+              str(mem))
+        check(r.wait(r"shown file:///C:/sample\.htm", 120) is not None, "%s: the page shown again" % desc)
+        inf_set(hd, "SCRIPTS", "example.org")	# (EWEB.PRG's Options, while the accessory's window is open)
+        time.sleep(1)
+        r.key(0x4E, (CTRL,))			# ^+: Larger text, ZOOM= written at once
+        time.sleep(3)
+        check(inf_get(hd, "ZOOM") == "110" and inf_get(hd, "SCRIPTS") == "example.org"
+              and inf_get(hd, "TTLEAVE") == "30",
+              "%s: the accessory's ZOOM=110 written, the program's SCRIPTS= and TTLEAVE= kept" % desc,
+              "ZOOM=%s SCRIPTS=%s TTLEAVE=%s" % (inf_get(hd, "ZOOM"), inf_get(hd, "SCRIPTS"), inf_get(hd, "TTLEAVE")))
+        r.key(U, (CTRL,))
+        r.wait(r"accessory closed", 60)
+        time.sleep(2)
+        check(inf_get(hd, "SCRIPTS") == "example.org" and inf_get(hd, "ZOOM") == "110",
+              "%s: closing the window keeps them both" % desc)
+    finally:
+        r.end()
+
+
 def vastart(apterm=False):
     name = "apterm" if apterm else "vastart"
     hd = hd_for(name)
@@ -358,7 +425,7 @@ xv = machines.xvfb(DISPLAY)
 try:
     for g in groups:
         {"ttram": ttram, "tt": lambda: ttram("TT:ttmed", "tt"), "vastart": vastart, "apterm": lambda: vastart(True),
-         "nottram": nottram, "locate": locate}[g]()
+         "nottram": nottram, "locate": locate, "settings": settings}[g]()
 finally:
     machines.xvfb_stop(xv)
 print("acc: all passed" if not failed else "acc: %d failed" % failed)

@@ -9,6 +9,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "charset.h"
@@ -682,6 +683,13 @@ void mem_limits(void)
 	tt = tt_free;
 	if (tt > 0) {
 		long room = tt / 100 * (100 - opt.ttleave);
+		/* the accessory: its heap, taken at boot from the same share of
+		   the TT RAM (acc_boot), the room as EWEB.PRG has it; what is
+		   left free after it is the others' (1.32 shared that out again:
+		   half the program's room, its scripts stopped as too much on a
+		   big page, the owner's iamexpat.nl of 2 Dec 2026) */
+		if (is_acc && acc_heap_bytes > 0)
+			room = acc_heap_bytes;
 		br_keep_max = room / 2;
 		img_max = room / 4;
 		js_max_memory = room / 4;	/* (the page being made's quarter: its scripts') */
@@ -1009,12 +1017,58 @@ static void drop(SBUF *s, const char *key)
 
 /* the settings to EWEB.INF, a safe save when they changed it; 0: it
    couldn't be written */
+#ifndef EW_ST
+/* each setting's place in EWOPT, for settings_save's merge */
+#define OPT_F(f) { offsetof(EWOPT, f), sizeof(((EWOPT *) 0)->f) }
+static const struct {
+	unsigned short at, n;
+} opt_fields[] = {
+	OPT_F(falcon), OPT_F(dsp), OPT_F(home), OPT_F(search), OPT_F(zoom), OPT_F(win_x), OPT_F(win_y),
+	OPT_F(win_w), OPT_F(win_h), OPT_F(pictures), OPT_F(gate), OPT_F(gateport), OPT_F(snapshot),
+	OPT_F(scripts), OPT_F(cache), OPT_F(picdsp), OPT_F(pens), OPT_F(palette), OPT_F(runscripts),
+	OPT_F(noscripts), OPT_F(log), OPT_F(trackers), OPT_F(cachequit), OPT_F(translate),
+	OPT_F(translate_to), OPT_F(translate_port), OPT_F(ttleave), OPT_F(sysfsel), OPT_F(narrow),
+	OPT_F(wide), OPT_F(folder), OPT_F(cookiekb)
+};
+
+/* EWEB.INF read again, as it is on the disk now: EWEB.PRG and EWEB.ACC
+   share it (the guidelines' 6.1), and either may have written it since */
+static void settings_reload(void)
+{
+	free(inf_text);
+	inf_text = NULL;
+	inf_len = 0;
+	settings_load();
+}
+
+/* the settings this copy of EWeb changed since it last read or wrote
+   EWEB.INF, put over the file as it is now: the program's and the
+   accessory's changes both kept, neither put back by the other's older
+   copy (the owner, 2 Dec 2026: "both should be aligned on how it behaves
+   and settings") */
+static void settings_merge(void)
+{
+	EWOPT mine = opt, was = opt_kept;
+	unsigned i;
+	settings_reload();
+	for (i = 0; i < sizeof opt_fields / sizeof opt_fields[0]; i++) {
+		const char *m = (const char *) &mine + opt_fields[i].at;
+		if (memcmp(m, (const char *) &was + opt_fields[i].at, opt_fields[i].n))
+			memcpy((char *) &opt + opt_fields[i].at, m, opt_fields[i].n);
+	}
+	str_copy(opt.workdir, mine.workdir, sizeof opt.workdir);
+}
+#endif
+
 int settings_save(void)
 {
 	CODE_PAD(loading < -30000, CP_MAIN_SETTINGS_SAVE);
 	char path[256], v[40];
 	SBUF s;
 	int ok;
+#ifndef EW_ST
+	settings_merge();
+#endif
 	inf_path(path, sizeof path);
 	sb_init(&s);
 	if (inf_text != NULL) {
@@ -4404,6 +4458,12 @@ acc_closed_now:
 		   2026: the bee stayed after the window closed) */
 		graf_mouse(ARROW, 0);
 		acc_wait(first, sizeof first);
+		/* the settings as EWEB.PRG may have left them since (6.1): read
+		   again, and what is made from them at the start made again */
+		settings_reload();
+		gate_apply();
+		ck_max_bytes = (opt.cookiekb > 0 ? opt.cookiekb : CK_JAR_KB) * 1024L;
+		mem_limits();
 		scr_init();
 		bar_pens();
 		goto acc_session;

@@ -216,7 +216,8 @@ AERA Orchestrator stay complete, with the evidence.
   win.c's `win_menu_button`; titles, then items: decided 27 Nov 2026), `EWEB.INF` in the boot drive's root
   with `FOLDER=` (the guidelines' 6.1, the program's too), `twin.c` beside EWEB.PRG. After changing it:
   `tests/hatari/acc.py` (the Falcon with TT RAM: the Desk entry, ^U, the toolbar's menu, VA_START from
-  `VASEND.PRG` and AC_CLOSE; the stock Falcon's alert). `tests/host/ewrender.c` draws a page or
+  `VASEND.PRG` and AC_CLOSE; the stock Falcon's alert; its `settings` group: the memory shares and the
+  one `EWEB.INF`, read again at each opening and merged at each save, `settings_reload`, `settings_merge`). `tests/host/ewrender.c` draws a page or
   URL as EWeb would (a PNG, or `-d` the display list). After changing the layout or the document:
   `make test` (`tests/layout`: when a list changes on purpose, look at the pages with ewrender, then
   `tests/layout/run.py EWRENDER FNT --update`); after the GEM side, `make hatarigui` (Hatari, Xvfb,

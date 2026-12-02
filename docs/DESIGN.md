@@ -5968,7 +5968,10 @@ bytes free beside two small probes, 1,122,928 with it.
   cent of the free TT RAM, as EWEB.PRG's pages and pictures have (`mem_limits`), and `HEAPKB=` where the
   user sets it. It holds the pages, the pictures, the fonts and the three overlays (EWEBJS.OVL,
   EWEBTW.OVL, TLS.OVL), which `malloc` from it. `mem_limits` sizes the kept pages, the pictures and the
-  scripts from the heap, not from what GEMDOS has free. ST RAM is taken once too, a small pool for
+  scripts from the heap, not from what GEMDOS has free: a half, a quarter and a quarter of it, as
+  EWEB.PRG's of the same TT RAM (up to 1.33 it took them from the TT RAM left after the heap, half the
+  program's: a 2.4 MB news article's scripts on iamexpat.nl stopped as too much and its text lost, the
+  owner, 2 Dec 2026; `tests/hatari/acc.py settings`). ST RAM is taken once too, a small pool for
   what must be there (the screen's bands, the toolbar's and the throbber's pictures, the disk's bounce
   buffer, the About box's icon); the page kept off the screen (`pic`) only where that pool has room
   for it. Without TT RAM (`acc_no_ttram`) it takes nothing, and on AC_OPEN shows
@@ -5980,6 +5983,12 @@ bytes free beside two small probes, 1,122,928 with it.
 - **Settings** in `X:\eweb.inf` at the boot drive's root, with `FOLDER=` naming EWeb's folder (6.1);
   EWEB.PRG writes `FOLDER=`, and an `eweb.inf` left next to EWEB.PRG is copied to the root the first
   time. The accessory finds its fonts, overlays, cache, cookies, bookmarks and history in `FOLDER=`.
+  The program and the accessory are one EWeb with one set of settings (the owner, 2 Dec 2026: "both
+  should be aligned on how it behaves and settings"): the accessory reads `eweb.inf` again at each
+  opening (`settings_reload`), and either one writes only the settings it changed since it last read
+  or wrote the file, over the file as it is then (`settings_merge`), so neither puts back the other's
+  older values (up to 1.33 the accessory read it once at boot, and its save wrote back what it read
+  then: a site's scripts turned on in EWEB.PRG were turned off again).
 - **The start** (2.2, a quiet start): `appl_init`, `menu_register("  EWeb")`, the VDI workstation, the
   INF's lines it needs, the heap; nothing else until the first AC_OPEN, which reads the settings, the
   font, the bookmarks and opens the window.
