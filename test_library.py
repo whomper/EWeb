@@ -29,8 +29,8 @@ PDFTEXT = r'''#!/usr/bin/env python3
 import sys
 data = open(sys.argv[2], "rb").read().decode("utf-8", "replace")
 if "LOCKED: " in data:
-    sys.stderr.write("needs a password\n")      # (a protected PDF: its text can't be read)
-    sys.exit(1)
+    sys.stderr.write("pdftext: encrypted: needs a password\n")      # (a protected PDF, as EPDF's pdftext)
+    sys.exit(5)
 pages = [l[6:] for l in data.splitlines() if l.startswith("PAGE: ")]
 title = next((l[7:] for l in data.splitlines() if l.startswith("TITLE: ")), "")
 kind = "master-pages" if "/Original" in data else "optimised" if "/AERA" in data else "master"
@@ -50,6 +50,9 @@ if "--fail" in os.environ.get("LIB_AERAPDF", ""):
     sys.exit(1)
 src, dst = a[-2], a[-1]
 data = open(src, "rb").read()
+if "--password-fd" in a and b"OLD" in data:
+    sys.stderr.write("econvert: %s?\n" % src)     # (an aerapdf before --password-fd)
+    sys.exit(2)
 if b"LOCKED: " in data:
     # a protected PDF: its password after LOCKED:, through --password-fd only
     want = data.split(b"LOCKED: ", 1)[1].split(b"\n", 1)[0]
@@ -88,6 +91,9 @@ def pdf(*pages, title="", extra=""):
 
 class LibraryTest(unittest.TestCase):
     def setUp(self):
+        settle = unittest.mock.patch.object(library, "SETTLE", 0)     # (a file just put here is whole)
+        settle.start()
+        self.addCleanup(settle.stop)
         self.d = tempfile.mkdtemp(prefix="library-test.")
         self.addCleanup(shutil.rmtree, self.d, True)
         self.root = os.path.join(self.d, "root")
@@ -205,9 +211,9 @@ class LibraryTest(unittest.TestCase):
         self.lib.scanned = 0.0
         walk, go = self.lib.walk, threading.Event()
 
-        def slow():
+        def slow(*a):
             go.wait(20)
-            return walk()
+            return walk(*a)
         self.lib.walk = slow
         self.addCleanup(go.set)
         old = library.LOGIN_WAIT
@@ -384,6 +390,10 @@ class LibraryTest(unittest.TestCase):
             self.lib.scan()
             self.lib.index_waiting()
             self.assertEqual(self.lib.doc("/Locked.pdf")["pages"], None)
+            self.assertEqual(self.lib.doc("/Locked.pdf")["locked"], 1)
+            listed, _ = self.lines(f, "MLSD /")
+            self.assertTrue([l for l in listed if l.endswith(" Locked.pdf") and "AERA.locked=1;" in l], listed)
+            self.assertFalse([l for l in listed if "AERA.locked" in l and not l.endswith(" Locked.pdf")], listed)
             out, resp = self.lines(f, "SITE SEARCH 0 10 vault")
             self.assertEqual((out, resp), ([], "226 found 0"))
             self.assertEqual(self.get(f, "RETR /Locked.pdf"), pdf("the vault plan", extra="LOCKED: d\u00e9j\u00e0-vu\n"))
@@ -440,6 +450,18 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(f.sendcmd("SITE VARIANT password=" + b64[480:]), "200 variant set")
         self.assertTrue(self.ask(f, "SITE PREPARE /Long.pdf")[1].startswith("200 ready"))
 
+    def test_a_password_with_an_aerapdf_before_it(self):
+        """an aerapdf without --password-fd (EPDF 2.51's): 450, as for a
+        wrong password, and nothing left in the cache"""
+        import base64
+        self.put("Old.pdf", pdf("plan", extra="OLD\n"))
+        self.lib.scan()
+        f = self.ftp()
+        f.sendcmd("SITE VARIANT pages=mono")
+        f.sendcmd("SITE VARIANT password=" + base64.b64encode(b"q7-zebra").decode())
+        self.assertEqual(self.ask(f, "SITE PREPARE /Old.pdf")[1], "450 the PDF needs a password")
+        self.assertEqual(os.listdir(os.path.join(self.root, ".aera", "variants")), [])
+
     def test_a_protected_variant_left_unsent_is_removed(self):
         """a protected master's variant prepared and never sent goes with
         the session"""
@@ -458,6 +480,118 @@ class LibraryTest(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(os.listdir(cache), [])
+
+    # ---- files dropped in by other means (the share: decided 2 Dec 2026)
+    def test_a_file_still_being_copied_waits(self):
+        library.SETTLE = 5
+        self.put("Copying.pdf", pdf("half"))
+        self.lib.scan()
+        self.assertIsNone(self.lib.doc("/Copying.pdf"))
+        self.assertTrue(self.lib.unsettled)
+        t = time.time() - 10            # (it has held still since)
+        os.utime(os.path.join(self.root, "Copying.pdf"), (t, t))
+        self.lib.scan()
+        self.assertIsNotNone(self.lib.doc("/Copying.pdf"))
+        self.assertFalse(self.lib.unsettled)
+
+    def test_a_move_keeps_the_id(self):
+        """moved or renamed by other means, the contents the same: the
+        same id; by its contents even when the copy has a new time"""
+        d = self.lib.doc("/Letter.pdf")
+        self.lib.index_waiting()
+        os.makedirs(os.path.join(self.root, "Old"))
+        os.rename(os.path.join(self.root, "Letter.pdf"), os.path.join(self.root, "Old", "Brief.pdf"))
+        self.lib.scan()
+        self.assertIsNone(self.lib.doc("/Letter.pdf"))
+        moved = self.lib.doc("/Old/Brief.pdf")
+        self.assertEqual((moved["id"], moved["version"]), (d["id"], d["version"]))
+        # a copy (a new time) and the old one deleted: the same id, by its contents
+        src = os.path.join(self.root, "Old", "Brief.pdf")
+        with open(src, "rb") as f:
+            data = f.read()
+        os.remove(src)
+        self.put("New/Brief copy.pdf", data)
+        t = time.time() - 3600
+        os.utime(os.path.join(self.root, "New", "Brief copy.pdf"), (t, t))
+        self.lib.scan()
+        self.assertEqual(self.lib.doc("/New/Brief copy.pdf")["id"], d["id"])
+        # other contents of the same size: a new document
+        os.remove(os.path.join(self.root, "New", "Brief copy.pdf"))
+        self.put("Other.pdf", data.replace(b"dear", b"Dear"))
+        self.lib.scan()
+        self.assertNotEqual(self.lib.doc("/Other.pdf")["id"], d["id"])
+
+    def test_litter_isnt_a_document(self):
+        """what a Mac or a PC leaves in a shared folder is neither indexed
+        nor listed"""
+        for n in (".DS_Store", "._Letter.pdf", "Thumbs.db", "desktop.ini", ".hidden/x.pdf"):
+            self.put(n, b"x")
+        self.lib.scan()
+        f = self.ftp()
+        out, _ = self.lines(f, "NLST /")
+        self.assertFalse([n for n in out if n.startswith(".") or n in ("Thumbs.db", "desktop.ini")], out)
+        self.assertIsNone(self.lib.doc("/._Letter.pdf"))
+        self.assertIsNone(self.lib.doc("/.hidden/x.pdf"))
+
+    @unittest.skipUnless(library.Watcher.make(), "no inotify here")
+    def test_dropped_in_found_at_once(self):
+        """the background notices a file dropped in within seconds
+        (inotify), not at the next check minutes later"""
+        stop = threading.Event()
+        self.addCleanup(stop.set)
+        threading.Thread(target=self.lib.indexer, args=(stop,), daemon=True).start()
+        for _ in range(50):             # (its first check, at start)
+            if self.lib.scanned:
+                break
+            time.sleep(0.1)
+        self.put("Sub/Dropped.pdf", pdf("dropped in", title="Dropped"))
+        found = None
+        for _ in range(100):
+            found = self.lib.doc("/Sub/Dropped.pdf")
+            if found:
+                break
+            time.sleep(0.1)
+        self.assertIsNotNone(found, "not found within 10 s")
+
+    def test_names(self):
+        """a new name (decided 2 Dec 2026): up to 127 characters of UTF-8,
+        Hebrew too, kept as given; \\ : * ? " < > | and control characters
+        refused, by STOR, MKD and RNTO"""
+        f = self.ftp()
+        long = "\u05e1" * 123 + ".pdf"                 # 127 characters
+        self.assertEqual(len(long), 127)
+        self.store(f, "/" + long, pdf("a long name"))
+        self.assertTrue(os.path.exists(os.path.join(self.root, long)))
+        f.sendcmd("MKD /\u05ea\u05d9\u05e7\u05d9\u05d4 (2026)")
+        self.assertTrue(os.path.isdir(os.path.join(self.root, "\u05ea\u05d9\u05e7\u05d9\u05d4 (2026)")))
+        refused = 'a name can\'t have \\ / : * ? " < > | or a control character'
+        for bad in ("a:b.pdf", "a\\b.pdf", "a*.pdf", "a?.pdf", 'a".pdf', "a<.pdf", "a>.pdf", "a|.pdf",
+                    "a\tb.pdf", "a\x7f.pdf"):
+            with self.assertRaises(ftplib.error_perm) as e:
+                self.store(f, "/" + bad, pdf("x"))
+            self.assertEqual(str(e.exception), "553 " + refused, bad)
+            with self.assertRaises(ftplib.error_perm):
+                f.sendcmd("MKD /" + bad)
+        with self.assertRaises(ftplib.error_perm) as e:
+            self.store(f, "/" + "x" * 124 + ".pdf", pdf("x"))
+        self.assertEqual(str(e.exception), "553 a name of 127 characters at most")
+        # what the Library neither lists nor indexes can't go in either (EFTP's review)
+        with self.assertRaises(ftplib.error_perm) as e:
+            self.store(f, "/.hidden.pdf", pdf("x"))
+        self.assertEqual(str(e.exception), "553 a name can't start with a dot")
+        for n in ("Thumbs.db", "desktop.ini", "THUMBS.DB"):
+            with self.assertRaises(ftplib.error_perm) as e:
+                f.sendcmd("MKD /" + n)
+            self.assertEqual(str(e.exception), "553 that name is the system's", n)
+        f.sendcmd("RNFR /Letter.pdf")
+        with self.assertRaises(ftplib.error_perm):
+            f.sendcmd("RNTO /.Letter.pdf")
+        f.sendcmd("RNFR /Letter.pdf")
+        with self.assertRaises(ftplib.error_perm):
+            f.sendcmd("RNTO /Letter:2.pdf")
+        f.sendcmd("RNFR /Letter.pdf")
+        self.assertEqual(f.sendcmd("RNTO /\u05de\u05db\u05ea\u05d1.pdf"), "250 renamed")
+        self.assertFalse(any(":" in n or "*" in n for n in os.listdir(self.root)))
 
     def test_an_optimised_master_is_sent_as_it_is(self):
         self.put("Opt.pdf", pdf("small", extra="/AERA << >>\n"))

@@ -22,12 +22,15 @@ built from pdf/ (EPDF's sources).
 """
 
 import binascii
+import ctypes
+import ctypes.util
 import hashlib
 import json
 import os
 import posixpath
 import re
 import secrets
+import select
 import shutil
 import sqlite3
 import subprocess
@@ -37,13 +40,76 @@ import time
 KINDS = ("master", "master-pages", "optimised")
 AERA = ".aera"                  # ROOT/.aera: the Pi's own
 CR_LF = re.compile(r"[\r\n]")
+# a new name (STOR, MKD, RNTO; decided 2 Dec 2026, EPDF's docs/LIBRARY.md
+# "Long names"): up to 127 characters of UTF-8 as given, without the
+# characters a PC or a Mac can't take in a name (the share), nor control ones
+NAME_MOST = 127
+NAME_BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]')
 TOKEN = re.compile(r"[0-9a-f]{16}")
 EDIT_FILE = re.compile(r"/\.aera/edit/([0-9a-f]{16})-([1-9][0-9]{0,2})\.pdf")
-RESCAN = 300                    # seconds between checks of the tree against the index
+RESCAN = 300                    # seconds between checks of the tree against the index (with inotify)
+RESCAN_BLIND = 50               # the same without inotify: a file dropped in is found within a minute
+SETTLE = 5                      # seconds a file's size and time hold still before it is taken (still being copied)
+QUIET = 2                       # seconds without a change in the tree before it is checked
+# what a PC or a Mac leaves in a shared folder: never a document
+LITTER = re.compile(r"^(\..*|Thumbs\.db|desktop\.ini|Icon\r)$", re.I)
 LOGIN_RESCAN = 60               # a login checks the tree when the last check is older than this
 LOGIN_WAIT = 10                 # seconds a login waits for that check, at most
 VARIANT_OPTIONS = ("pages", "pictures", "page_width", "picture_width", "double", "pens", "column", "aspect",
                    "thumbs", "keep")
+
+
+LOCKED = "locked"                # Tools.index: a PDF that needs a password
+
+
+class Watcher:
+    """the tree's changes as Linux tells them (inotify, through ctypes:
+    standard Python), so that a file dropped into the folder by any means
+    (the share, a copy on the Pi) is found within seconds (decided 2 Dec
+    2026). make() is None where there is no inotify: the tree is then
+    checked every RESCAN_BLIND seconds"""
+    MASK = 0x8 | 0x40 | 0x80 | 0x100 | 0x200 | 0x400 | 0x800 | 0x4   # close-write, moves, create, delete, attrib
+    ONLYDIR = 0x01000000
+
+    def __init__(self, libc, fd):
+        self.libc, self.fd, self.watched = libc, fd, set()
+
+    @classmethod
+    def make(cls):
+        try:
+            libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno=True)
+            fd = libc.inotify_init1(0o4000 | 0o2000000)     # IN_NONBLOCK | IN_CLOEXEC
+        except (OSError, AttributeError):
+            return None
+        return cls(libc, fd) if fd >= 0 else None
+
+    def add(self, dirs):
+        """watch these folders too (each check of the tree gives them all)"""
+        for d in dirs:
+            if d not in self.watched and \
+                    self.libc.inotify_add_watch(self.fd, os.fsencode(d), self.MASK | self.ONLYDIR) >= 0:
+                self.watched.add(d)
+
+    def forget(self, gone):
+        self.watched -= set(gone)
+
+    def wait(self, seconds):
+        """True if the tree changed within seconds (the news read and dropped)"""
+        try:
+            ready = select.select([self.fd], [], [], seconds)[0]
+        except (OSError, ValueError):
+            return False
+        if not ready:
+            return False
+        while True:
+            try:
+                if not os.read(self.fd, 65536):
+                    break
+            except BlockingIOError:
+                break
+            except OSError:
+                break
+        return True
 
 
 class LibError(Exception):
@@ -97,12 +163,15 @@ class Tools:
         self.aerapdf, self.pdftext, self.pdfedit, self.fonts = aerapdf, pdftext, pdfedit, fonts
 
     def index(self, path):
-        """(pages, kind, title, [each page's text]) of a PDF, or None"""
+        """(pages, kind, title, [each page's text]) of a PDF, LOCKED for one
+        that needs a password (pdftext's exit 5, as aerapdf's), or None"""
         try:
             r = subprocess.run([self.pdftext, "--index", path], stdin=subprocess.DEVNULL, capture_output=True,
                                timeout=600)
         except (OSError, subprocess.SubprocessError):
             return None
+        if r.returncode == 5:
+            return LOCKED
         out = r.stdout.decode("utf-8", "replace")
         head, _, rest = out.partition("\n")
         m = re.match(r"pages (\d+) kind (master|master-pages|optimised)(?: title ?(.*))?$", head)
@@ -152,10 +221,18 @@ class Library:
                     indexed INTEGER DEFAULT 0);
                 CREATE VIRTUAL TABLE IF NOT EXISTS text USING fts5(title, body, doc UNINDEXED, page UNINDEXED);
             """)
+            cols = [r[1] for r in self.db.execute("PRAGMA table_info(docs)")]
+            if "sha" not in cols:
+                self.db.execute("ALTER TABLE docs ADD COLUMN sha TEXT")     # (a move known by its contents)
+            if "locked" not in cols:
+                self.db.execute("ALTER TABLE docs ADD COLUMN locked INTEGER DEFAULT 0")   # (needs a password)
             self.db.commit()
         self.changed = threading.Event()
         self.scanned = 0.0
         self.scanning = threading.Lock()
+        self.unsettled = False          # the last check left a file still being copied
+        self.watcher = Watcher.make()
+        self.dirs = []                  # the folders the last check saw
 
     # ---- the tree
     def real(self, vpath):
@@ -177,15 +254,19 @@ class Library:
     def vpath(self, real):
         return "/" + os.path.relpath(real, self.root).replace(os.sep, "/")
 
-    def walk(self):
-        """(vpath, size, mtime, pdf) of every document file in the tree"""
+    def walk(self, seen_dirs=None):
+        """(vpath, size, mtime, pdf) of every document file in the tree
+        (seen_dirs gets its folders)"""
         for d, dirs, files in os.walk(self.root):
+            if seen_dirs is not None:
+                seen_dirs.append(d)
             if d == self.root:
                 dirs[:] = [x for x in dirs if x != AERA]
-            dirs[:] = [x for x in dirs if not CR_LF.search(x) and not os.path.islink(os.path.join(d, x))]
+            dirs[:] = [x for x in dirs if not CR_LF.search(x) and not LITTER.match(x)
+                       and not os.path.islink(os.path.join(d, x))]
             for f in files:
                 p = os.path.join(d, f)
-                if CR_LF.search(f) or os.path.islink(p):
+                if CR_LF.search(f) or LITTER.match(f) or os.path.islink(p):
                     continue
                 try:
                     st = os.stat(p)
@@ -204,9 +285,21 @@ class Library:
         if not self.scanning.acquire(blocking=False):
             return                      # (one scan at a time; the one running will do)
         try:
-            found = {vp: (size, mtime, pdf) for vp, size, mtime, pdf in self.walk()}
+            dirs = []
+            found = {vp: (size, mtime, pdf) for vp, size, mtime, pdf in self.walk(dirs)}
+            moves = self.find_moves(found)
+            unsettled = False
             with self.lock:
                 known = {r[0]: r[1:] for r in self.db.execute("SELECT path, id, size, mtime FROM docs")}
+                for new, old, doc, size, mtime in moves:
+                    # (moved or renamed, the contents the same: the same id; still so now?)
+                    if new in known or old not in known or known[old][0] != doc or \
+                            os.path.lexists(self.on_disk(old)):
+                        continue
+                    self.db.execute("UPDATE docs SET path = ?, size = ?, mtime = ? WHERE id = ?",
+                                    (new, size, mtime, doc))
+                    known[new] = (doc, size, mtime)
+                    del known[old]
                 for vp, (size, mtime, pdf) in found.items():
                     k = known.get(vp)
                     if k is not None and (k[1], k[2]) == (size, mtime):
@@ -216,6 +309,9 @@ class Library:
                     except OSError:
                         continue
                     size, mtime = st.st_size, st.st_mtime
+                    if time.time() - mtime < SETTLE:
+                        unsettled = True        # (still being copied: taken once it holds still)
+                        continue
                     if k is None:
                         self.db.execute("INSERT INTO docs (path, size, mtime, plain) VALUES (?, ?, ?, ?)",
                                         (vp, size, mtime, 0 if pdf else 1))
@@ -228,16 +324,52 @@ class Library:
                         self.forget(k[0])
                 self.db.commit()
                 self.scanned = time.time()
+                self.unsettled = unsettled
+                self.dirs = dirs
         finally:
             self.scanning.release()
+        if self.watcher:
+            self.watcher.forget(set(self.watcher.watched) - set(dirs))
+            self.watcher.add(dirs)
         self.changed.set()
+
+    def find_moves(self, found):
+        """[(new path, old path, id, size, mtime)]: files new to the index
+        whose contents are a document's that is gone from its place (a
+        move or rename by the share or on the Pi: the same id). Hashed
+        outside the lock; checked again under it"""
+        with self.lock:
+            rows = self.db.execute("SELECT path, id, size, mtime, sha FROM docs").fetchall()
+        known = {r[0] for r in rows}
+        gone = [r for r in rows if r[0] not in found]
+        if not gone:
+            return []
+        out, taken = [], set()
+        for vp, (size, mtime, _) in found.items():
+            if vp in known:
+                continue
+            same = [g for g in gone if g[2] == size and g[1] not in taken]
+            if not same:
+                continue
+            sha = None
+            for g in same:
+                if g[4]:
+                    sha = sha or file_sha(self.on_disk(vp))
+                    if sha != g[4]:
+                        continue
+                elif g[3] != mtime:     # (not hashed yet: the same size and time)
+                    continue
+                out.append((vp, g[0], g[1], size, mtime))
+                taken.add(g[1])
+                break
+        return out
 
     def on_disk(self, vpath):
         """an indexed path's file in ROOT (the index holds only checked paths)"""
         return os.path.join(self.root, vpath.lstrip("/"))
 
     def scan_if_due(self):
-        if time.time() - self.scanned > RESCAN:
+        if time.time() - self.scanned > (RESCAN if self.watcher else RESCAN_BLIND):
             self.scan()
 
     def scan_at_login(self):
@@ -267,25 +399,35 @@ class Library:
         """the index's row for a path or an id: a dict, or None"""
         with self.lock:
             if doc_id is not None:
-                r = self.db.execute("SELECT id, path, size, mtime, version, pages, title, kind, plain FROM docs "
+                r = self.db.execute("SELECT id, path, size, mtime, version, pages, title, kind, plain, locked FROM docs "
                                     "WHERE id = ?", (doc_id,)).fetchone()
             else:
-                r = self.db.execute("SELECT id, path, size, mtime, version, pages, title, kind, plain FROM docs "
+                r = self.db.execute("SELECT id, path, size, mtime, version, pages, title, kind, plain, locked FROM docs "
                                     "WHERE path = ?", (norm(vpath),)).fetchone()
         if r is None:
             return None
-        return dict(zip(("id", "path", "size", "mtime", "version", "pages", "title", "kind", "plain"), r))
+        return dict(zip(("id", "path", "size", "mtime", "version", "pages", "title", "kind", "plain", "locked"), r))
 
     # ---- the index's text
     def index_one(self, doc):
         """one document's pages, kind, title and text into the index"""
         d = self.doc(doc_id=doc)
-        if d is None or d["plain"]:
+        if d is None:
             return
         real = os.path.join(self.root, d["path"].lstrip("/"))
+        sha = file_sha(real)
+        if d["plain"]:
+            with self.lock:
+                self.db.execute("UPDATE docs SET sha = ?, indexed = 1 WHERE id = ? AND version = ?",
+                                (sha, doc, d["version"]))
+                self.db.commit()
+            return
         got = self.tools.index(real)
-        if got is None:
-            pages, kind, title, texts = None, kind_by_bytes(real), "", []
+        locked = got == LOCKED
+        if got is None or locked:
+            # (a protected master: indexed by its name alone, no text and no
+            # title from it, AERA.locked=1; decided 1 Dec 2026)
+            pages, kind, title, texts = None, "master" if locked else kind_by_bytes(real), "", []
         else:
             pages, kind, title, texts = got
         with self.lock:
@@ -297,29 +439,51 @@ class Library:
                             (title or posixpath.basename(d["path"]), "", doc))
             self.db.executemany("INSERT INTO text (title, body, doc, page) VALUES ('', ?, ?, ?)",
                                 [(t, doc, i + 1) for i, t in enumerate(texts) if t.strip()])
-            self.db.execute("UPDATE docs SET pages = ?, kind = ?, title = ?, indexed = 1 WHERE id = ?",
-                            (pages, kind, title, doc))
+            self.db.execute("UPDATE docs SET pages = ?, kind = ?, title = ?, sha = ?, locked = ?, indexed = 1 "
+                            "WHERE id = ?", (pages, kind, title, sha, 1 if locked else 0, doc))
             self.db.commit()
 
     def index_waiting(self, stop=None):
         while stop is None or not stop.is_set():
             with self.lock:
-                r = self.db.execute("SELECT id FROM docs WHERE indexed = 0 AND plain = 0 LIMIT 1").fetchone()
+                r = self.db.execute("SELECT id FROM docs WHERE indexed = 0 LIMIT 1").fetchone()
             if r is None:
                 return
             self.index_one(r[0])
 
     def indexer(self, stop):
-        """the background: the tree checked every few minutes, and what's
-        new read into the index"""
+        """the background: the tree checked when it changes (inotify: once
+        it has been quiet a moment), every few minutes besides, and what's
+        new read into the index; a file still being copied is looked at
+        again once it may have settled"""
+        self.scanned = 0.0              # (at start: anything missed while eftpgate was off)
         while not stop.is_set():
             try:
                 self.scan_if_due()
                 self.index_waiting(stop)
             except (sqlite3.Error, OSError):
                 pass
-            self.changed.wait(30)
-            self.changed.clear()
+            if self.wait_for_change(stop) or self.unsettled:
+                self.scanned = 0.0      # (due now)
+
+    def wait_for_change(self, stop, seconds=30):
+        """True when the tree changed (and has been quiet QUIET seconds);
+        False after seconds, at a store's news, or after SETTLE seconds
+        when a file was still being copied"""
+        end = time.time() + (SETTLE if self.unsettled else seconds)
+        while time.time() < end and not stop.is_set():
+            if self.changed.is_set():
+                self.changed.clear()
+                return False
+            if self.watcher is None:
+                self.changed.wait(min(1, max(0, end - time.time())))
+                continue
+            if self.watcher.wait(min(1, max(0, end - time.time()))):
+                quiet_from = time.time()
+                while time.time() - quiet_from < 20 and self.watcher.wait(QUIET):
+                    pass
+                return True
+        return False
 
     # ---- searching
     def search(self, folder, words, start, count):
@@ -543,7 +707,8 @@ class Library:
                 os.remove(tmp)
             except OSError:
                 pass
-            if p.returncode == 5:
+            if p.returncode == 5 or (once and p.returncode == 2 and re.fullmatch(r"econvert: .*\?", said)):
+                # (as pdfgate: 2 with "econvert: ARG?" is an aerapdf before --password-fd)
                 raise LibError(450, "the PDF needs a password")
             raise LibError(451, "aerapdf: %s" % (said[:200] or "it stopped"))
         os.replace(tmp, out)
@@ -551,6 +716,21 @@ class Library:
             return out, True
         self.trim_cache(keep=out)
         return out, False
+
+
+def file_sha(path):
+    """a file's SHA-256 (its contents, to know a move by), or None"""
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as f:
+            while True:
+                b = f.read(1 << 20)
+                if not b:
+                    break
+                h.update(b)
+    except OSError:
+        return None
+    return h.hexdigest()
 
 
 def wipe(secret):
@@ -590,8 +770,8 @@ class LibraryBackend:
         real = self.check(vpath)
         out = []
         for n in os.listdir(real):
-            if CR_LF.search(n) or (real == self.lib.root and n == AERA):
-                continue
+            if CR_LF.search(n) or LITTER.match(n) or (real == self.lib.root and n == AERA):
+                continue                # (nor what a PC or a Mac leaves behind in the share)
             p = os.path.join(real, n)
             if os.path.islink(p):
                 rp = os.path.realpath(p)
@@ -666,7 +846,7 @@ class LibraryCommands:
     # ---- what the Library has
     def lib_FEAT(self, arg):
         # (no MFMT: a file's time is the Pi's, set at each store)
-        self.reply(211, "Features:\n MLSD\n MLST type*;size*;modify*;AERA.id*;AERA.ver*;AERA.pages*;\n SIZE\n MDTM\n"
+        self.reply(211, "Features:\n MLSD\n MLST type*;size*;modify*;AERA.id*;AERA.ver*;AERA.pages*;AERA.locked*;\n SIZE\n MDTM\n"
                         " REST STREAM\n UTF8\n EPSV\n PASV\nEnd")
 
     def lib_MFMT(self, arg):
@@ -690,6 +870,8 @@ class LibraryCommands:
                     facts += ["AERA.id=%d" % d["id"], "AERA.ver=%d" % d["version"]]
                     if d["pages"]:
                         facts.append("AERA.pages=%d" % d["pages"])
+                    if d["locked"]:
+                        facts.append("AERA.locked=1")     # (needs a password: decided 1 Dec 2026)
             out.append((isdir, n, st, ";".join(facts) + "; " + n))
         field, desc = self.order
         key = {"name": lambda e: e[1].casefold(), "modify": lambda e: e[2].st_mtime,
@@ -725,8 +907,24 @@ class LibraryCommands:
         raise LibError(550, "not there")
 
     # ---- folders, moves, the trash
+    def lib_new_name(self, vp):
+        """a name the Library may give a new document or folder: 553 if not"""
+        name = posixpath.basename(norm(vp))
+        if NAME_BAD.search(name):
+            raise LibError(553, 'a name can\'t have \\ / : * ? " < > | or a control character')
+        if len(name) > NAME_MOST:
+            raise LibError(553, "a name of %d characters at most" % NAME_MOST)
+        if name in ("", ".", ".."):
+            raise LibError(553, "no name")
+        # (what the Library neither lists nor indexes: never accepted, so nothing goes in unseen)
+        if name.startswith("."):
+            raise LibError(553, "a name can't start with a dot")
+        if LITTER.match(name):
+            raise LibError(553, "that name is the system's")
+
     def lib_MKD(self, arg):
         vp = self.path(arg)
+        self.lib_new_name(vp)
         os.mkdir(self.back.check(vp))
         self.reply(257, '"%s" made' % vp.replace('"', '""'))
 
@@ -759,6 +957,7 @@ class LibraryCommands:
             raise LibError(503, "RNFR first")
         a, self.rnfr = self.rnfr, None
         b = self.path(arg)
+        self.lib_new_name(b)
         ra, rb = self.back.check(a), self.back.check(b)
         if not os.path.exists(ra):
             raise LibError(550, "no such file or folder")
@@ -964,6 +1163,8 @@ class LibraryCommands:
             raise LibError(550, "no such folder")
         if os.path.isdir(real):
             raise LibError(550, "that's a folder")
+        if not os.path.exists(real):
+            self.lib_new_name(vp)       # (one already there keeps its name)
         self.lib_check_base(vp, base)
         tmp = os.path.join(self.lib.root, AERA, "incoming", secrets.token_hex(8))
         try:

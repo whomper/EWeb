@@ -436,7 +436,9 @@ class Handler(BaseHTTPRequestHandler):
             timer.cancel()
         if p.returncode == 0 and os.path.exists(dst):
             return 200, None
-        if p.returncode == 5:
+        if p.returncode == 5 or (fds and p.returncode == 2 and re.fullmatch(r"econvert: .*\?", said)):
+            # (5: none or a wrong one; 2 with "econvert: ARG?": an aerapdf
+            # before --password-fd, EPDF 2.51's, which can't open it either)
             return 401, "pdfgate: the PDF needs a password\n"
         if time.monotonic() - t0 >= Config.seconds or p.returncode in (-9, -24):
             return 504, "pdfgate: the PDF took over %d s\n" % Config.seconds

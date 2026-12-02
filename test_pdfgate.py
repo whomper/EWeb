@@ -40,6 +40,11 @@ if b"FAIL" in data:
     sys.exit(1)
 if b"SLOW" in data:
     time.sleep(60)
+if "--password-fd" in a and b"OLD" in data:
+    # an aerapdf before --password-fd (EPDF 2.51's): the option taken for the
+    # files' names, the real ones left over
+    print("econvert: %s?" % a[-2], file=sys.stderr)
+    sys.exit(2)
 if b"LOCKED:" in data:
     # a protected PDF: its password after LOCKED:, given through --password-fd
     want = data.split(b"LOCKED:", 1)[1].split(b"\n", 1)[0]
@@ -409,6 +414,47 @@ class Gate(unittest.TestCase):
         self.assertIn("401", log)
         for x in (secret, b64, "not-the-one", "X-PDF-Password", str(len(secret.encode()))):
             self.assertNotIn(x, log)
+
+    def test_password_with_an_aerapdf_before_it(self):
+        """an aerapdf without --password-fd (EPDF 2.51's): the header gives
+        401, never a 500 or its words; without the header, as before"""
+        import base64
+        b64 = base64.b64encode(b"q7-zebra").decode()
+        self.assertEqual(final(post(self.port, "", PDF + b"OLD", "X-PDF-Password: %s\r\n" % b64))[::2],
+                         (401, b"pdfgate: the PDF needs a password\n"))
+        status, _, body = final(post(self.port, "", PDF + b"OLD"))
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"--password-fd", body)
+
+    @unittest.skipUnless(os.environ.get("AERAPDF"), "AERAPDF names no real aerapdf")
+    def test_real_password_header(self):
+        """the real aerapdf (AERAPDF) and a PDF without a password: with
+        X-PDF-Password, converted by an aerapdf that takes --password-fd
+        and 401 from one before it (EPDF 2.51's), never a 500 or a 422;
+        without the header, converted as before"""
+        import base64
+        real = os.path.abspath(os.environ["AERAPDF"])
+        fonts = os.path.abspath(os.environ.get("AERAPDF_FONTS", "/usr/share/fonts/truetype/liberation"))
+        src = os.path.join(self.dir, "small.pdf")
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "pdf",
+                                                     "small-pdf.py"), src, "1"], check=True)
+        with open(real, "rb") as f:
+            takes = b"--password-fd" in f.read()
+        pdfgate.Config.aerapdf, pdfgate.Config.fonts = real, fonts
+        old = pdfgate.Config.seconds
+        pdfgate.Config.seconds = 300
+        try:
+            with open(src, "rb") as f:
+                data = f.read()
+            self.assertEqual(final(post(self.port, "?name=small.pdf", data))[0], 200)
+            status, _, body = final(post(self.port, "?name=small.pdf", data, "X-PDF-Password: %s\r\n" %
+                                         base64.b64encode(b"q7-zebra").decode()))
+        finally:
+            pdfgate.Config.seconds = old
+        if takes:
+            self.assertEqual(status, 200, body)
+        else:
+            self.assertEqual((status, body), (401, b"pdfgate: the PDF needs a password\n"))
 
     def test_password_not_base64(self):
         self.assertEqual(final(post(self.port, "", PDF, "X-PDF-Password: *not*\r\n"))[::2],
