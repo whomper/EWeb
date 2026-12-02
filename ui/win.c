@@ -14,6 +14,7 @@
  * text, so the window has none and draws its own. The page is drawn by screen.c; scrolling
  * moves what is on the screen and draws only the new rows when it can.
  */
+#include <stdint.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -79,7 +80,7 @@ static int enabled(int i)
    eight letters of the address), each in the middle of the row */
 static void layout(void)
 {
-	CODE_PAD(cur == NULL, CP_WIN_LAYOUT);
+	CODE_PAD((uintptr_t) cur == 1, CP_WIN_LAYOUT);
 	short x, i, ih, bh, th;
 	tall = gl_hchar >= 16;
 	ih = tall ? TB_TALL : TB_SHORT;
@@ -597,7 +598,7 @@ static void draw_menu_button(void)
 
 static void draw_toolbar(GRECT *clip)
 {
-	CODE_PAD(clip == NULL, CP_WIN_DRAW_TOOLBAR);
+	CODE_PAD((uintptr_t) clip == 1, CP_WIN_DRAW_TOOLBAR);
 	GRECT r = cur->r_tool;
 	int i;
 	if (!rect_and(&r, clip))
@@ -1586,7 +1587,7 @@ void win_draw_due(void)
    page in slices (draw_due) */
 static void redraw(const GRECT *area, int parts)
 {
-	CODE_PAD(area == NULL, CP_WIN_REDRAW);
+	CODE_PAD((uintptr_t) area == 1, CP_WIN_REDRAW);
 	GRECT r, a, pg;
 	int paged = 0;
 	if (cur->h <= 0)
@@ -4175,7 +4176,7 @@ static int32_t layout_w(void);
 /* the window's size changed: the page laid out for its width again */
 static void resized(void)
 {
-	CODE_PAD(cur == NULL, CP_WIN_RESIZED);
+	CODE_PAD((uintptr_t) cur == 1, CP_WIN_RESIZED);
 	int32_t old_w = br.width, old_h = br.height;
 	get_work();
 	due_moved(0, 0);	/* (what is due, within the page's new area) */
@@ -4277,7 +4278,7 @@ int win_handles_gone;
 
 void win_close(void)
 {
-	CODE_PAD(cur == NULL, CP_WIN_WIN_CLOSE);
+	CODE_PAD((uintptr_t) cur == 1, CP_WIN_WIN_CLOSE);
 	const ewin *o;
 	if (cur->h <= 0)
 		return;
@@ -4566,7 +4567,7 @@ static int32_t layout_w(void)
    is shown (draw 0: its drawing follows), and when the tick changes */
 void win_fit_width(int draw)
 {
-	CODE_PAD(cur == NULL, CP_WIN_WIN_FIT_WIDTH);
+	CODE_PAD((uintptr_t) cur == 1, CP_WIN_WIN_FIT_WIDTH);
 	int32_t w = layout_w();
 	if (br.p == NULL || w == br.width || br.p->frameset)
 		return;

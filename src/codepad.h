@@ -7,7 +7,12 @@
  * 68030's caches see the code that didn't change as they did and the
  * paired speed run times the change, not where it moved the code (1.23's
  * way; DESIGN.md, Code layout and the 68030's caches). cond is never true but the
- * compiler can't know it (an argument against a value it never has); the
+ * compiler can't know it (an argument against a value it never has: a
+ * pointer's (uintptr_t) p == 1, never p == NULL, which callers may pass:
+ * win.c's redraw(NULL) ran CP_WIN_REDRAW's zeros as code, harmless at 40
+ * bytes, the next instruction swallowed at 58, the window left blank in
+ * 1.33's second candidate; nor a value GCC can prove out of range, which
+ * it drops with the pad); the
  * sizes are codepads.h's, for EWEB.PRG alone (EWEBST.PRG, the FireBee's
  * and the host builds have none).
  */
