@@ -1182,21 +1182,27 @@ int scr_store(short w, short n)
 			log_event("kept page: no room for %ld KB, ST RAM free %ld KB", size >> 10, free_st >> 10);
 			return 0;
 		}
+		short heap_out = 0;
 		for (k = 0; k < want; k++) {
-			piece[k] = malloc((size_t) (row * PIECE_ROWS));
+			piece[k] = heap_out ? NULL : malloc((size_t) (row * PIECE_ROWS));
 			if (piece[k] != NULL && (long) Mxalloc(-1, 0) < free_st) {
+				/* the heap grew for it: its own room is used up, so
+				   the piece and the block it grew by go back at once
+				   (heap_trim) and the rest come from the system's ST
+				   RAM; kept, the next pieces came from that block as
+				   the heap's own room and the system had none left for
+				   the rest (1.33's candidates: 15 of 17 pieces, ST
+				   RAM's largest 485 KB down to 101) */
 				free(piece[k]);
 				piece[k] = NULL;
+				heap_trim();
+				heap_out = 1;
 			}
-			/* (what the heap hasn't, from the system's ST RAM while 192
-			   KB stay free there, for the AES's and GEMDOS's own small
-			   needs: these pieces go back as a page loads (win_pic_busy)
-			   or doesn't fit (br_shed). At 256 KB the news page's 331 KB
-			   on a stock Falcon fell to 221 KB, a page scrolled 50 ms to
-			   70, for 4 KB less of the heap's free room in 1.29, and in
-			   1.33's candidates for a few hundred bytes more or less of
-			   it, the heap's free pieces the edge, not the program) */
-			if (piece[k] == NULL && (long) Mxalloc(-1, 0) >= row * PIECE_ROWS + 192L * 1024 &&
+			/* (what the heap hasn't, from the system's ST RAM while 256
+			   KB stay free there, as a whole store would: the news page's
+			   331 KB on a stock Falcon fell to 221 KB, a page scrolled 50
+			   ms to 70, for 4 KB less of the heap's free room, 1.29) */
+			if (piece[k] == NULL && (long) Mxalloc(-1, 0) >= row * PIECE_ROWS + 256L * 1024 &&
 			    (piece[k] = st_alloc(row * PIECE_ROWS)) != NULL) {
 				piece_st[k] = 1;
 				free_st = (long) Mxalloc(-1, 0);	/* (the heap's next pieces told against it) */
