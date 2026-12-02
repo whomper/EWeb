@@ -89,6 +89,7 @@ def snapshots():
     stop = []
     shots = []          # (width, view width, view height) of each picture asked for
     asked = []          # the addresses the stand-in browser was asked to open
+    jobs = []           # and each job whole (its cookies: EWeb's, handed over)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     jpeg = opener.open("http://localhost:%d/site/photo.jpg" % HTTP).read()
 
@@ -110,6 +111,7 @@ def snapshots():
                         "X-Live-Areas": json.dumps({"areas": [[100, 50, 200, 40]], "typing": True, "dpr": 1})})
                 elif "/site/cf/" in w["url"]:
                     asked.append(w["url"])
+                    jobs.append(w)
                     # Cloudflare's check: passed, the page it goes on to;
                     # or one that wants a click
                     click = "/site/cf/click" in w["url"]
@@ -229,6 +231,22 @@ def snapshots():
                   " is protected by Cloudflare" in out and '"Cloudflare stopped a form EWeb sent.' in out
                   and "Tick View" not in out and
                   re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
+            # EWeb's cookies handed to the Gateway's browser (the owner,
+            # 2 Dec 2026: his imported AtariAge login): the site's own login
+            # with the page's job, Cloudflare's pass never, another site's
+            # never (the AERA Orchestrator's condition)
+            jar = os.path.join(work, "gwhand.txt")
+            slots.remove(jar)
+            through(cf + "setcookies", "-k", jar)
+            through("http://127.0.0.1:%d/site/cf/setother" % HTTP, "-k", jar)
+            del jobs[:]
+            rc, out = through(cf, "-R", "-k", jar)
+            got = [j.get("cookies") for j in jobs if j["url"].endswith("/site/cf/")]
+            names = sorted(c["name"] for c in (got[-1] or [])) if got else None
+            check("the Pi's browser: EWeb's login cookie handed to it with the page, Cloudflare's pass and "
+                  "another site's not", rc == 0 and names == ["ips4_member_id"] and
+                  got[-1][0]["value"] == "5", "%r\n%s" % (got, out))
+            slots.remove(jar)
             rc, out = through(cf + "click", "-R")
             check("the Pi's browser: asked, a check that wants a click, live view offered", rc == 0 and
                    " is protected by Cloudflare" in out and

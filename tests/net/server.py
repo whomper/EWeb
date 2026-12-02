@@ -972,6 +972,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(200, PICS[p[6:]][0], PICS[p[6:]][1])
         elif p.startswith("/site/hits/"):
             self.send(200, b"%d" % HITS.get(p[11:], 0), "text/plain")
+        elif p == "/site/cf/setcookies":
+            # (the site's login and Cloudflare's own pass, kept by EWeb: the
+            # login handed to the Gateway's browser, the pass never)
+            self.send(200, b"<!DOCTYPE html><title>Set</title><p>Logged in.", extra=[
+                ("Set-Cookie", "ips4_member_id=5; Max-Age=3600; Path=/"),
+                ("Set-Cookie", "cf_clearance=pass; Max-Age=3600; Path=/"),
+                ("Set-Cookie", "__cf_bm=bm; Max-Age=3600; Path=/")])
+        elif p == "/site/cf/setother":
+            self.send(200, b"<!DOCTYPE html><title>Other</title><p>Another site's.", extra=[
+                ("Set-Cookie", "other_site=7; Max-Age=3600; Path=/")])
         elif p in ("/site/cf/", "/site/cf/next", "/site/cf/click"):
             CF_SEEN.append(p)
             self.send(403, CF_CHECK, extra=[("cf-mitigated", "challenge"), ("Cache-Control", "no-store")])
