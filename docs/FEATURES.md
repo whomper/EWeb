@@ -59,7 +59,10 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
 - **Cookies**, as RFC 6265bis has them, those meant to last kept in
   `COOKIES.TXT` (written once, at quit; their values encrypted, as the
   family keeps passwords); none for other sites' pictures and
-  stylesheets; Options > Forget cookies.
+  stylesheets; Options > Forget cookies. **Safari's cookies from a Mac**
+  (File > Import cookies...): `tools/safari-cookies.html` on the Mac saves
+  the sites you tick, and EWeb brings them in with a bar in the status line
+  (Esc stops it, leaving the cookies as they were), so you stay signed in.
 - **Bookmarks**: a Bookmarks menu (^D adds the page shown, ^B shows them all
   as a page), kept in `BOOKMARK.HTM` in the bookmark file other browsers
   import and export.
@@ -87,8 +90,11 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   under the name the site gives it (RFC 6266), made to fit a TOS disk,
   archives as they came.
 - **Pages of EWeb's own for sites made by scripts**: a YouTube video, a
-  Google Drive file or folder, and a Bandcamp album with its tracks, each
-  played in EPlay with one click (Play, Play the album).
+  Google Drive, Dropbox or iCloud Drive shared file or folder (its files
+  listed, each one downloaded), and a Bandcamp album with its tracks, each
+  played in EPlay with one click (Play, Play the album). Other pages made by
+  scripts can be opened through the Gateway's browser (View > Through the
+  Gateway's browser).
 - **Audio on any page to EPlay**: a page's MP3, WAV and AIFF (from its
   schema.org album, og:audio, `<audio>` or links) named in a line at its
   top with Play in EPlay, an album as a page of EWeb's own; Play in EPlay
@@ -97,6 +103,15 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   styles and twelve sizes, the same on every Atari, with or without GDOS:
   Latin (Vietnamese and Romanian too), Hebrew, Greek, Cyrillic and the
   common symbols, each alphabet read only when a page shows it.
+- **The desk accessory**: `EWEB.PRG` renamed `EWEB.ACC` in the boot
+  drive's root, on a Falcon or TT with TT RAM: E-Web in the Desk menu opens
+  the same browser over any program (its menu bar's commands from the
+  toolbar's menu button), with its memory from TT RAM, its settings the
+  program's (`EWEB.INF` in the boot drive's root, `FOLDER=` naming EWeb's
+  folder), and pages handed to it by other programs (VA_START).
+- **View > Desktop width**: a site laid out 1024 CSS pixels wide, as on a
+  desktop computer, the window scrolling sideways; remembered for that
+  site.
 - **Every screen**: monochrome, 4, 16 and 256 colours and the Falcon's true
   colour, through ST-RAM so that it runs from TT-RAM; in 256 colours EWeb's
   own palette, with the pale tints pages need (a setting keeps the

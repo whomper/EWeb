@@ -18,7 +18,7 @@ and white.
   ST edition: it has no secure connections of its own and reaches secure
   sites through AERA-Gateway's web service on a Raspberry Pi (the Gateway,
   in [Settings](#settings)). With a 68060 (a CT60), use `EWEB60.PRG`,
-  the same browser made for that processor (in testing)
+  the same browser made for that processor (tested in emulation)
 - For `EWEB.PRG` about 3.5 MB of free memory (the program itself takes
   1.6 MB, and `TLS.OVL` 0.15 MB more at the first secure site of a Direct
   connection; a page up to about 11 times its size): a Falcon's own 4 MB is
