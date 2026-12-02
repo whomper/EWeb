@@ -128,6 +128,17 @@ didn't get through in time, as a 504 with "X-Gateway-Check: failed".
 Nothing of the browser's pass leaves it (no cookie, no User-Agent:
 EWeb's design rules that out).
 
+EWeb's cookies (--browser, decided 2 Dec 2026): a snapshot request's
+Cookie header (EWeb's cookies for that address) goes to the browser with
+the address, and webgate-ext sets each pair for the page's host before
+it opens it, so a site EWeb is logged in to is logged in there too; as
+session cookies, taken out again once the snapshot is sent: none stays
+in the browser. One by the name of a cookie the browser already has for
+that address is left out (its own is never replaced).
+Cloudflare's own (cf_clearance, __cf_bm, __cflb, cf_chl_*) are left
+out: the browser passes the check itself. Nothing of the browser's
+cookies comes back to EWeb, and no cookie is logged.
+
 Live view (--browser), for what a snapshot can't do (a CAPTCHA, a login
 made by scripts): EWeb opens http://webgate/live (webgate keeps the name
 for itself), a page with a picture of the browser's screen as a picture
@@ -765,6 +776,24 @@ def restart_browser():
     if os.path.exists(SNAP_UNIT):
         return "sudo systemctl --user -M webgate@ restart webgate-browser"
     return "sudo systemctl restart webgate-browser"
+
+CLOUDFLARE_COOKIES = ("cf_clearance", "__cf_bm", "__cflb")
+
+
+def browser_cookies(headers):
+    """a snapshot request's Cookie headers as [{"name", "value"}] for the
+    browser, without Cloudflare's own: its pass is the browser's to make,
+    not one another browser made (decided 2 Dec 2026)"""
+    out = []
+    for h in headers:
+        for part in h.split(";"):
+            name, eq, value = part.strip().partition("=")
+            name = name.strip()
+            if not eq or not name or name in CLOUDFLARE_COOKIES or name.startswith("cf_chl_"):
+                continue
+            out.append({"name": name, "value": value.strip()})
+    return out
+
 
 class Bridge:
     """webgate-ext's side: the address the browser is to open next, and
@@ -1574,7 +1603,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self.browser_may_open(self.path):
             return
-        snap = BRIDGE.ask(self.path, Config.snapshot_wait)
+        more = {}
+        cookies = browser_cookies(self.headers.get_all("Cookie") or [])
+        if cookies:
+            more["cookies"] = cookies
+        snap = BRIDGE.ask(self.path, Config.snapshot_wait, **more)
         if snap is None:
             if BRIDGE.gone():
                 self.reply(504, "webgate: %s\n" % BRIDGE.why())

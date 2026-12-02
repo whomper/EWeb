@@ -4,6 +4,7 @@
 protocol session against the demo backend. Run: python3 -m unittest"""
 import os
 import sys
+import time
 import unittest
 import unittest.mock
 
@@ -1132,6 +1133,38 @@ class ToolSteps(unittest.TestCase):
             ("A", "Checking.\n\n\x01Ran ls\n\nThe newest answer.")])
         self.assertEqual(event_id(ev[-1]), "u8")
 
+    def test_turns_claude_code_sent_are_grey_lines_not_yours(self):
+        """a background task's notice, a hook, the compacted session and a
+        notice came in as user events and showed as "You", as if typed
+        (30 Nov 2026); the Mac app folds each into one line"""
+        from backends import code_messages
+
+        def new(kind, uid, content, **extra):
+            return {kind: dict({"uuid": uid, "internal_anthropic_catchall": {
+                "message": {"role": kind, "content": content}}}, **extra)}
+        note = ("<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n"
+                "<summary>Background command \"until [ ... ] 2&gt;/dev/null\" completed (exit code 0)</summary>\n"
+                "</task-notification>")
+        ev = [
+            new("user", "u1", "This session is being continued from a previous conversation that ran out of "
+                "context. The summary below covers the earlier portion."),
+            new("assistant", "u2", [{"type": "text", "text": "Picking up."}]),
+            new("user", "u3", [{"type": "text", "text": note}]),
+            new("assistant", "u4", [{"type": "tool_use", "name": "Bash", "input": {"command": "cat out"}}]),
+            new("user", "u5", [{"type": "text", "text": "Stop hook feedback:\nfinish the task"}]),
+            new("user", "u6", [{"type": "text", "text": "[SYSTEM NOTIFICATION - NOT USER INPUT]\nqueued"}]),
+            new("user", "u7", [{"type": "text", "text": "anything at all"}], isSynthetic=True),
+            new("user", "u8", [{"type": "text", "text": "the real question"},
+                               {"type": "text", "text": "<system-reminder>\nnot shown\n</system-reminder>"}]),
+            new("assistant", "u9", [{"type": "text", "text": "The answer."}]),
+        ]
+        self.assertEqual(code_messages(ev), [
+            ("A", "\x01Compacted the session\n\nPicking up.\n\n"
+                  "\x01Background command \"until [ ... ] 2>/dev/null\" completed (exit code 0)\n\n"
+                  "\x01Ran cat out\n\n\x01Hook re-prompted Claude\n\n\x01Claude Code notice\n\n"
+                  "\x01Claude Code notice"),
+            ("U", "the real question"), ("A", "The answer.")])
+
     def test_a_grey_line_goes_out_as_g(self):
         link = FakeLink()
         Session(link, DemoBackend()).message("A", "Looking.\n\n\x01Ran 2 commands\n\nDone.")
@@ -2216,6 +2249,61 @@ class Attachments(unittest.TestCase):
         self.assertEqual(be._upload(Attachment("G.PRG", b"\x60\x1a\0"), "c1"), "f1")
         self.assertEqual(urls, ["https://claude.ai/api/o1/upload",
                                 "https://claude.ai/api/organizations/o1/conversations/c1/wiggle/upload-file"])
+
+    def test_a_working_reply_never_holds_up_the_atari(self):
+        """a Code reply can run for many minutes; whatever the Atari asks
+        meanwhile (another session, a message, a new connection after
+        ClaudeST was quit) stops following it at once, and the Atari's line
+        is served next (2 Dec 2026: Sending... and Loading... never ended)"""
+        be, calls = CodeSessions().backend()
+        be.get_code_session("session_b")
+        link = FakeLink()
+        s = Session(link, be)
+        s.chat_id, s.chat_kind = "session_b", "CODE"
+        link.buf = b"OPEN\tCODE\tsession_a\n"     # sent while Claude works
+        start = time.time()
+        s.handle(b"SEND\tand the tests?")
+        self.assertLess(time.time() - start, 1)
+        self.assertFalse(be.code_stopped)       # the next OPEN is read in full
+        self.assertIsNone(be.code_stop)
+        self.assertIn([b"Y", b"0"], link.lines())
+        self.assertNotIn(b"hasn't answered", link.sent)
+        self.assertEqual(link.buf, b"OPEN\tCODE\tsession_a\n")   # left for the loop to serve
+        # the message itself went to claude.ai
+        self.assertEqual(len([c for c in calls if c[0] == "post"]), 1)
+        # and the session asked for meanwhile opens (the demo's reads don't clear code_stopped)
+        link.sent, link.buf = b"", b""
+        s.handle(b"OPEN\tCODE\tsession_a")
+        self.assertIn([b"C", b"session_a"], link.lines())
+
+    def test_a_session_still_at_work_is_followed_when_opened(self):
+        be, calls = CodeSessions().backend()
+        followed = []
+        be.follow_code = lambda sid, on_delta, **kw: (followed.append(sid), on_delta("Still on it."))[1]
+        link = FakeLink()
+        s = Session(link, be)
+        s.flags_sent["session_b"] = "W"
+        s.handle(b"OPEN\tCODE\tsession_b")
+        self.assertEqual(followed, ["session_b"])
+        lines = link.lines()
+        self.assertIn([b"Y", b"1"], lines)
+        self.assertIn(b"Still on it.", link.sent)
+        self.assertIn([b"Y", b"0"], lines)
+        link.sent = b""
+        s.flags_sent["session_b"] = ""            # done: opened, not followed
+        s.handle(b"OPEN\tCODE\tsession_b")
+        self.assertEqual(followed, ["session_b"])
+        self.assertNotIn([b"Y", b"1"], link.lines())
+
+    def test_following_stops_on_the_atari_alone(self):
+        be, _ = CodeSessions().backend()
+        asks = iter([False, False, True])
+        be.code_stop = lambda: next(asks)
+        start = time.time()
+        self.assertTrue(be._nap(5))
+        self.assertLess(time.time() - start, 1)
+        be.code_stop = None
+        self.assertFalse(be._nap(0))
 
     def test_code_session_blocks(self):
         from backends import Attachment
