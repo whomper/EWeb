@@ -975,8 +975,9 @@ there at once; where the window was, when you quit:
   searches for the same words with the search engine in Settings
   (DuckDuckGo Lite unless you chose another), which needs no JavaScript; words
   typed in the address go there too
-- **"... checks for a browser before it lets one in (Cloudflare)"**:
-  the site has Cloudflare's check ("Just a moment...") in front of it, a
+- **"... checks for a browser before it lets one in (Cloudflare)"**, or
+  **(Imperva)** (as immobilienscout24.de's "Ich bin kein Roboter"):
+  the site has Cloudflare's or Imperva's check in front of it, a
   script for the big browsers that EWeb can't run. Through the Gateway,
   **View > Through the Gateway's browser** opens it in the Gateway's
   browser (AERA-Gateway with `--browser`), which passes the check; the

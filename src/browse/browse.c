@@ -1086,6 +1086,18 @@ static int cf_wall(const FETCH *f)
 					    has_text(f->data, f->len, "_cf_chl_opt"));
 }
 
+/* Imperva's (Incapsula's) check, the same kind (the owner, 2 Dec 2026:
+   immobilienscout24.de's "Ich bin kein Roboter"): a 401, 403 or 429 whose
+   page is Imperva's, by its resource path, its incident line or, as a
+   site's own page for it, its files under /imperva/. The same page of
+   EWeb's in its place, naming Imperva */
+static int imperva_wall(const FETCH *f)
+{
+	return (f->status == 401 || f->status == 403 || f->status == 429) && f->data != NULL &&
+	       (has_text(f->data, f->len, "_Incapsula_Resource") || has_text(f->data, f->len, "Incapsula incident ID") ||
+		has_text(f->data, f->len, "/imperva/"));
+}
+
 #ifndef EW_ST	/* (the ST edition stays as 1.0 has it: bug fixes only) */
 /* the text from v to t into out, the five entities a page writes a
    name with undone */
@@ -1472,17 +1484,21 @@ static void yt_page(SBUF *s, const FETCH *f, const char *id)
 /* EWeb's page in place of the check (its words the owner's, 29 Nov 2026:
    the Gateway's browser opens a page only when asked, View > Through the
    Gateway's browser, never by itself; this page names it) */
-static void cf_page(SBUF *s, const char *url, int check)
+static void cf_page(SBUF *s, const char *url, int check, const char *who)
 {
 	char host[128];
 	host_of(url, host, sizeof host);
 	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>");
 	esc(s, host);
-	sb_adds(s, " checks for a browser before it lets one in (Cloudflare)</title>");
+	sb_adds(s, " checks for a browser before it lets one in (");
+	sb_adds(s, who);
+	sb_adds(s, ")</title>");
 	sb_adds(s, own_style);
 	sb_adds(s, "</head><body><h1>");
 	esc(s, host);
-	sb_adds(s, " checks for a browser before it lets one in (Cloudflare)</h1><p class=addr>");
+	sb_adds(s, " checks for a browser before it lets one in (");
+	sb_adds(s, who);
+	sb_adds(s, ")</h1><p class=addr>");
 	esc(s, url);
 	sb_adds(s, "</p>");
 	if (check) {
@@ -4418,7 +4434,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 			}
 		}
 #endif
-		if (google || drive || cf_wall(f)) {
+		if (google || drive || cf_wall(f) || imperva_wall(f)) {
 			/* EWeb's own page in its place, which goes nowhere (and
 			   runs no script) */
 			if (google)
@@ -4439,7 +4455,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 				drive_page(&src, f->url, did, dname);
 #endif
 			else
-				cf_page(&src, f->url, f->check);
+				cf_page(&src, f->url, f->check, cf_wall(f) ? "Cloudflare" : "Imperva");
 			f->refresh[0] = 0;
 			r = build(b, src.s, src.len, "utf-8", f->url, 0, &d, &p);
 		} else {

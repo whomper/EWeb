@@ -619,6 +619,15 @@ try:
         check("the browser: Cloudflare's check, with scripts", rc == 0 and cf in out and "refresh" not in out, out)
         rc, out = browse(site + "cf/plain")
         check("the browser: Cloudflare's check without its header", rc == 0 and cf in out, out)
+        # Imperva's check (the owner, 2 Dec 2026): EWeb's own page naming it
+        im = ' checks for a browser before it lets one in (Imperva)"'
+        rc, out = browse(site + "imperva/")
+        check("the browser: Imperva's check (a site's own page for it), EWeb's own page", rc == 0 and im in out
+              and "Roboter" not in out, out)
+        rc, out = browse(site + "imperva/inc")
+        check("the browser: Imperva's plain check, EWeb's own page", rc == 0 and im in out, out)
+        rc, out = browse(site + "imperva/about")
+        check("the browser: a page about Imperva is shown", rc == 0 and 'title "About Imperva"' in out, out)
         rc, out = browse(site + "cf/about")
         check("the browser: a page about the check is shown", rc == 0 and 'title "About the check"' in out, out)
         # saving: a file EWeb doesn't show (kept in memory, saved in one

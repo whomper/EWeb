@@ -365,6 +365,17 @@ CF_CHECK = (b'<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</t
             b'cpo.src = \'/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=1\';'
             b'location.reload();}());</script></body></html>')
 CF_SEEN = []        # the check's pages asked for, in order (/site/cf/seen)
+# Imperva's check (Incapsula), as immobilienscout24.de's own page for it
+# (2 Dec 2026): a 401 with its pictures under /imperva/; /site/imperva/inc
+# Imperva's plain page (its _Incapsula_Resource script, a 403); and
+# /site/imperva/about a 200 that mentions it, shown
+IMPERVA_SITE = (b'<!DOCTYPE html><html lang="de"><head><title>Ich bin kein Roboter</title></head><body>'
+                b'<header><img src="/fro/imperva/0.0.1/is24-logo.svg" alt="Logo"></header>'
+                b'<h1>Ich bin kein Roboter</h1><p>Du bist ein Mensch aus Fleisch und Blut?</p></body></html>')
+IMPERVA_INC = (b'<html><head><META NAME="robots" CONTENT="noindex,nofollow">'
+               b'<script src="/_Incapsula_Resource?SWJIYLWA=5074a744e2e3d891814e9a2dace20bd4,719d34d31c8e3a6e6fffd425f7e032f3">'
+               b'</script><body></body></html>')
+IMPERVA_ABOUT = b"<!DOCTYPE html><title>About Imperva</title><p>Our files under /imperva/ are documented here."
 CF_ABOUT = (b"<!DOCTYPE html><title>About the check</title><p>Cloudflare's page sets "
             b"<code>window._cf_chl_opt</code>.</p>")
 SITE_TWO = (b"<!DOCTYPE html><html><head><title>Two</title></head><body><p>Back to "
@@ -970,6 +981,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(503, CF_CHECK)
         elif p == "/site/cf/about":
             self.send(200, CF_ABOUT)
+        elif p == "/site/imperva/":
+            self.send(401, IMPERVA_SITE)
+        elif p == "/site/imperva/inc":
+            self.send(403, IMPERVA_INC)
+        elif p == "/site/imperva/about":
+            self.send(200, IMPERVA_ABOUT)
         elif p.startswith("/search?"):
             self.send(200, GOOGLE_RESULTS if "pass=1" in p else GOOGLE_WALL)
         elif p.startswith("/httpservice/retry/enablejs"):

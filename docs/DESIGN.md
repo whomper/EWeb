@@ -6194,7 +6194,10 @@ owner, 29 Nov 2026):** the gateway's browser opens a page only when the user has
 the Gateway's browser (`X-Gateway-Snapshot: 1`), never by itself on meeting the check (1.30's webgate
 did, and kept the site there for the visit); EWeb's page names the menu item ("HOST checks for a
 browser before it lets one in (Cloudflare)", `cf_page`; on a direct connection "EWeb can't pass that
-check. Through the Gateway, its browser can."). Asked, webgate (AERA-Gateway) opens the page in the
+check. Through the Gateway, its browser can."). Imperva's check (Incapsula; the owner, 2 Dec 2026:
+immobilienscout24.de) gets the same page naming Imperva (`imperva_wall`: a 401, 403 or 429 with
+`_Incapsula_Resource`, its incident line, or a site's own page with files under `/imperva/`); EWeb doesn't
+try to pass either (What we won't do, below). Asked, webgate (AERA-Gateway) opens the page in the
 browser, whose extension waits through the check, and sends EWeb the page; nothing of the pass leaves
 the browser, so a picture the check refuses stays out. A check that wants a click comes back with
 `X-Gateway-Check: click`, and EWeb's page links to live view (`br_live_url`). `make itest` runs it
