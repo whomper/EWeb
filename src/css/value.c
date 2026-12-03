@@ -2713,22 +2713,29 @@ static int track(ec_ctx *c, const ec_tok *t, int n, int *i, ec_tsize *mn, ec_tsi
 	return 1;
 }
 
-/* line names ([a b]) are read past: EWeb places by numbers and areas */
-static int line_names(const ec_tok *t, int n, int i)
+#define EC_MAXTRACKS 256
+#define EC_MAXNAMES 256
+
+/* line names ([a b]): each kept with its line (at), as many as there is
+   room for; the index after the ], -1 when there is none */
+static int line_names(ec_ctx *c, const ec_tok *t, int n, int i, ec_lname *nm, int *nn, int at)
 {
-	while (i < n && t[i].type != T_RBRACK)
-		i++;
+	for (i++; i < n && t[i].type != T_RBRACK; i++)
+		if (t[i].type == T_IDENT && nm != NULL && *nn < EC_MAXNAMES) {
+			nm[*nn].at = (uint16_t) at;
+			if ((nm[*nn].s = tok_str(c, &t[i])) != NULL)
+				(*nn)++;
+		}
 	return i < n ? i + 1 : -1;
 }
-
-#define EC_MAXTRACKS 256
 
 /* grid-template-columns and -rows (none, or a track list with repeat()),
    grid-auto-columns and -rows (sizes only: the flag) */
 static int tracks(ec_ctx *c, int prop, const ec_tok *t, int n, ec_decl *d)
 {
 	struct { ec_tsize mn, mx; } tmp[EC_MAXTRACKS];
-	int i = 0, nt = 0, rep = 0, rep_at = 0, rep_n = 0, sizes_only = ptab[prop].flags, k;
+	ec_lname nm[EC_MAXNAMES];
+	int i = 0, nt = 0, rep = 0, rep_at = 0, rep_n = 0, sizes_only = ptab[prop].flags, k, nn = 0;
 	ec_tracks *r;
 
 	d->prop = prop;
@@ -2739,18 +2746,19 @@ static int tracks(ec_ctx *c, int prop, const ec_tok *t, int n, ec_decl *d)
 	}
 	while (i < n) {
 		if (t[i].type == T_LBRACK && !sizes_only) {
-			if ((i = line_names(t, n, i)) < 0)
+			if ((i = line_names(c, t, n, i, nm, &nn, nt)) < 0)
 				return -1;
 			continue;
 		}
 		if (t[i].type == T_FUNC && ec_tok_is(&t[i], "repeat") && !sizes_only) {
-			int end = block_end(t, n, i), j = i + 1, count = 1, k0 = nt, m, q;
+			int end = block_end(t, n, i), j = i + 1, count = 1, k0 = nt, m, q, n0 = nn, auto_rep = 0;
 			if (end < 0 || j >= end - 1)
 				return -1;
 			if (t[j].type == T_IDENT && (ec_kw(&t[j]) == KW_AUTO_FILL || ec_kw(&t[j]) == KW_AUTO_FIT)) {
 				if (rep)
 					return -1;
 				rep = ec_kw(&t[j]);
+				auto_rep = 1;
 			} else if (t[j].type == T_NUM && (t[j].flags & TF_INT) && t[j].num >= 1024) {
 				count = t[j].num >> 10;
 			} else {
@@ -2761,7 +2769,7 @@ static int tracks(ec_ctx *c, int prop, const ec_tok *t, int n, ec_decl *d)
 			j++;
 			while (j < end - 1) {
 				if (t[j].type == T_LBRACK) {
-					if ((j = line_names(t, end - 1, j)) < 0)
+					if ((j = line_names(c, t, end - 1, j, auto_rep ? NULL : nm, &nn, nt)) < 0)
 						return -1;
 					continue;
 				}
@@ -2776,9 +2784,16 @@ static int tracks(ec_ctx *c, int prop, const ec_tok *t, int n, ec_decl *d)
 				rep_at = k0;
 				rep_n = m;
 			} else {
-				for (k = 1; k < count && nt + m <= EC_MAXTRACKS; k++)
+				int n1 = nn;
+				for (k = 1; k < count && nt + m <= EC_MAXTRACKS; k++) {
+					/* each copy's names, at its own lines */
+					for (q = n0; q < n1 && nn < EC_MAXNAMES; q++) {
+						nm[nn] = nm[q];
+						nm[nn++].at = (uint16_t) (nm[q].at + k * m);
+					}
 					for (q = 0; q < m; q++)
 						tmp[nt++] = tmp[k0 + q];
+				}
 			}
 			i = end;
 			continue;
@@ -2797,6 +2812,25 @@ static int tracks(ec_ctx *c, int prop, const ec_tok *t, int n, ec_decl *d)
 	r->rep_at = (uint16_t) rep_at;
 	r->rep_n = (uint16_t) rep_n;
 	r->rel = 0;
+	r->nnames = 0;
+	r->names = NULL;
+	if (nn > 0) {
+		ec_lname *keep = ec_alloc(c->pmem, (size_t) nn * sizeof *keep);
+		if (keep != NULL) {
+			/* in line order (a repeat's copies came after the names
+			   that follow it) */
+			int a, b;
+			memcpy(keep, nm, (size_t) nn * sizeof *keep);
+			for (a = 1; a < nn; a++)
+				for (b = a; b > 0 && keep[b - 1].at > keep[b].at; b--) {
+					ec_lname x = keep[b];
+					keep[b] = keep[b - 1];
+					keep[b - 1] = x;
+				}
+			r->names = keep;
+			r->nnames = (uint16_t) nn;
+		}
+	}
 	for (k = 0; k < nt; k++) {
 		r->t[k].mn = tmp[k].mn;
 		r->t[k].mx = tmp[k].mx;

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 AERA | Erez Yaary -->
+<!-- themarker.com's front page, as its grids are made (3 Dec 2026): a frame
+     of named lines ([bleed-start] ... [main-start] 1fr [main-end] ...), an
+     item placed by a name (main: main-start to main-end; bleed-start /
+     bleed-end), a section of repeat(12, minmax(0, 1fr)) holding an article
+     over all twelve, the article's own repeat(12, 1fr) with a link over four
+     of them round a picture of width 100% that hasn't come yet (its file
+     missing) and a long alt text. Before, the names were read past (every
+     item in the first column), the link's narrowest was the picture's width
+     attribute or its alt text (inline_measure kept a narrowest from a pass
+     at its widest), and the twelve minmax(0, 1fr) columns were made as wide
+     as it: the picture 6695 px across a page of 608. In Chromium the link
+     is a third of the article, the picture as wide as it.
+     Then four auto columns and eight 1fr ones, the link over the auto ones:
+     its picture as wide as its file (CSS Grid 12.5, the max-content
+     maximums), the headline beside it. -->
+<html><head><meta charset="utf-8"><title>grid line names, pictures in fr and auto columns</title>
+<style>
+body { margin: 8px; }
+.frame { display: grid; grid-template-columns: [bleed-start] 40px [gutter-start] 12px [main-start] 1fr [main-end] 12px [gutter-end] 40px [bleed-end]; }
+.wide { grid-column-start: bleed-start; grid-column-end: bleed-end; background: #eee; }
+.main { grid-column: main; background: #ffe; }
+section { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 16px; }
+article { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(12, 1fr); column-gap: 16px; }
+article a { grid-column-start: span 4; }
+article img { width: 100%; height: auto; max-width: 100%; vertical-align: middle; }
+article p { grid-column-start: span 8; margin: 0; }
+.autos { display: grid; grid-template-columns: repeat(4, auto) repeat(8, 1fr); column-gap: 12px; margin-top: 8px; }
+.autos a { grid-column-start: span 4; }
+.autos img { width: 100%; height: auto; max-width: 100%; vertical-align: middle; }
+.autos p { grid-column-start: span 8; margin: 0; }
+</style></head><body>
+<div class="frame">
+<div class="wide">From bleed-start to bleed-end.</div>
+<div class="main">
+<section><article><a href="#a"><img width="2080" height="1600" src="img/missing.jpg"
+alt="A long caption of the picture, as the site writes it in its alt text, longer than the column it is in"></a>
+<p>The headline beside the picture, in the article's other eight columns.</p></article></section>
+</div>
+</div>
+<div class="autos"><a href="#b"><img width="2080" height="1600" src="img/two.png" alt="two"></a>
+<p>Headline beside a picture in auto columns.</p></div>
+</body></html>

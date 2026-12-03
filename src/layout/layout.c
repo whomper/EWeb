@@ -273,6 +273,7 @@ typedef struct {
 	int32_t cw;			/* the width lines are broken in (AUTO: measuring) */
 	int minw;			/* measuring the narrowest a box goes (its longest word), not its widest */
 	int squeezed;			/* a picture took none at its narrowest (compressible) */
+	int squeezable;			/* a picture that would, measured at its widest */
 	struct mcache {
 		const box *b;
 		int32_t min, max;
@@ -3563,6 +3564,14 @@ static int compressible(const L *l, const box *b)
 	       (has_pct(b->st, EP_WIDTH) || has_pct(b->st, EP_MAX_WIDTH));
 }
 
+/* the same picture measured at its widest: its narrowest is not this
+   pass's (inline_measure keeps no narrowest from it) */
+static int squeezable(const L *l, const box *b)
+{
+	return !l->minw && l->cw == AUTO && !b->frame &&
+	       (has_pct(b->st, EP_WIDTH) || has_pct(b->st, EP_MAX_WIDTH));
+}
+
 static int image_size(L *l, box *b, int32_t *w, int32_t *h)
 {
 	int32_t iw = BX(b)->iw, ih = BX(b)->ih, mw, mh;
@@ -3572,6 +3581,8 @@ static int image_size(L *l, box *b, int32_t *w, int32_t *h)
 	   72) */
 	int32_t hb = l->rhb_on ? l->rhb : l->defh;
 	int guess;
+	if (squeezable(l, b))
+		l->squeezable = 1;
 	if (compressible(l, b)) {
 		l->squeezed = 1;
 		/* measured at its narrowest, a picture whose width (or
@@ -3691,6 +3702,10 @@ static int32_t atom_w(L *l, box *b, ew_font *f)
 		image_size(l, b, &w, &h);
 		if (w > 0 && h > 0)
 			return w;
+		if (compressible(l, b))
+			return 0;	/* none at its narrowest, its alt text neither (measure's
+					   rule for a picture of its own: themarker.com's long
+					   Hebrew captions made a grid column 468 px of 143) */
 		w = AUTO;		/* its alt text, until it comes */
 	}
 	if (w == AUTO)
@@ -6010,7 +6025,7 @@ static int32_t inline_measure(L *l, box *b)
 			return l->minw ? m->min : m->max;
 	}
 	l->nit = 0;
-	l->floats = l->ibs = l->squeezed = 0;
+	l->floats = l->ibs = l->squeezed = l->squeezable = 0;
 	l->cw = AUTO;
 	runstate(l, &r, b->st, NULL, NULL, b->link);
 	collect(l, b, &r, &line_start);
@@ -6046,7 +6061,12 @@ static int32_t inline_measure(L *l, box *b)
 	} else {
 		min = max;
 	}
-	if (l->floats || l->ibs || l->squeezed)
+	if (l->floats || l->ibs || l->squeezed || l->squeezable)
+		/* (a picture that gives way, measured at its widest: the
+		   narrowest kept from that pass was the picture's whole width,
+		   and a grid's columns of 1fr (minmax(auto, 1fr)) under it
+		   were made that wide: themarker.com's pictures 1664 px across
+		   a page of 608, 3 Dec 2026) */
 		return l->minw ? min : max;	/* (their widths are the one asked for's; a picture
 						   that gives way, none at the narrowest: a table's
 						   cell kept that for its widest too, and was as
@@ -8196,6 +8216,10 @@ typedef struct {
 	int32_t base, lim;
 	ec_fx fr;				/* flexible: its fr, else 0 */
 	int stretchy;				/* auto at its max: takes room left */
+	int grows;				/* its max sized by content (auto, max-content):
+						   items over several columns raise its limit */
+	int mincontent;				/* its min sized by content (auto, min- or
+						   max-content): they raise its base */
 } GTRACK;
 
 /* the track list's size at track i of an axis: the explicit list's (an
@@ -8271,8 +8295,31 @@ static int grid_explicit(const ec_tracks *t, int nrep)
 
 /* an item's lines on an axis from its start and end: *a..*b (b past),
    -1 for auto; span set when it only says how many */
+/* the line a name names in a track list (its [names]), after an auto
+   repeat's copies (rep of them), or -1: name with suffix ("-start",
+   "-end") first, as an area's implicit lines, then the name itself (CSS
+   Grid 8.3.1: themarker.com's [bleed-start] ... [main-start] frame) */
+static int grid_named_line(const ec_tracks *t, int rep, const ec_str *nm, const char *suffix)
+{
+	size_t sl = suffix ? strlen(suffix) : 0;
+	int i;
+	if (t == NULL || t->names == NULL)
+		return -1;
+	for (i = 0; i < t->nnames; i++) {
+		const ec_str *n = t->names[i].s;
+		if (n->len == nm->len + sl && memcmp(n->s, nm->s, nm->len) == 0 &&
+		    (sl == 0 || memcmp(n->s + nm->len, suffix, sl) == 0)) {
+			int at = t->names[i].at;
+			if (t->rep && rep > 1 && at > t->rep_at)
+				at += (rep - 1) * t->rep_n;
+			return at;
+		}
+	}
+	return -1;
+}
+
 static void grid_lines_of(const ec_style *s, int ps, int pe, const ec_areas *ar, int rows, int nexp,
-			  int *a, int *b, int *span)
+			  const ec_tracks *tl, int rep, int *a, int *b, int *span)
 {
 	int k, i;
 	*a = *b = -1;
@@ -8288,11 +8335,11 @@ static void grid_lines_of(const ec_style *s, int ps, int pe, const ec_areas *ar,
 			at = v > 0 ? v - 1 : nexp + 1 + v;
 			if (at < 0)
 				at = 0;
-		} else if (EC_K(s, p) == EK_PTR && ar != NULL) {
+		} else if (EC_K(s, p) == EK_PTR) {
 			/* an area's name: its first line, or for the end its last */
 			const ec_str *nm = EC_V(s, p).p;
 			int lo = -1, hi = -1;
-			for (i = 0; i < ar->rows * ar->cols; i++)
+			for (i = 0; ar != NULL && i < ar->rows * ar->cols; i++)
 				if (ar->name[i] != NULL && ar->name[i]->len == nm->len &&
 				    memcmp(ar->name[i]->s, nm->s, nm->len) == 0) {
 					int pos = rows ? i / ar->cols : i % ar->cols;
@@ -8303,6 +8350,8 @@ static void grid_lines_of(const ec_style *s, int ps, int pe, const ec_areas *ar,
 				}
 			if (lo >= 0)
 				at = k ? hi + 1 : lo;
+			else if ((at = grid_named_line(tl, rep, nm, k ? "-end" : "-start")) < 0)
+				at = grid_named_line(tl, rep, nm, NULL);	/* a line of that name */
 		}
 		if (k)
 			*b = at;
@@ -8536,8 +8585,9 @@ static __attribute__((noinline)) int32_t grid_layout(L *l, box *b, int32_t x, in
 			g->r0 = g->c0 = -1;
 			g->r1 = g->c1 = 1;
 		} else {
-			grid_lines_of(c->st, EP_GRID_ROW_START, EP_GRID_ROW_END, ar, 1, nrx, &g->r0, &g->r1, &sr);
-			grid_lines_of(c->st, EP_GRID_COLUMN_START, EP_GRID_COLUMN_END, ar, 0, ncx, &g->c0, &g->c1, &sc);
+			grid_lines_of(c->st, EP_GRID_ROW_START, EP_GRID_ROW_END, ar, 1, nrx, tr, rrep, &g->r0, &g->r1, &sr);
+			grid_lines_of(c->st, EP_GRID_COLUMN_START, EP_GRID_COLUMN_END, ar, 0, ncx, tc, crep, &g->c0, &g->c1,
+				      &sc);
 			if (g->r0 < 0)
 				g->r1 = sr;
 			if (g->c0 < 0)
@@ -8718,6 +8768,7 @@ static __attribute__((noinline)) int32_t grid_layout(L *l, box *b, int32_t x, in
 		col[i].base = v != AUTO ? v : mn.k == EC_TR_MAX ? cmax : cmin;
 		if (mn.k == EC_TR_FIT)
 			col[i].base = cmin;
+		col[i].mincontent = gsize_px(l, &mn, w) == AUTO || mn.k == EC_TR_FIT;
 		if (mx.k == EC_TR_FR) {
 			col[i].fr = mx.v;
 			col[i].lim = col[i].base;
@@ -8725,6 +8776,7 @@ static __attribute__((noinline)) int32_t grid_layout(L *l, box *b, int32_t x, in
 			v = gsize_px(l, &mx, w);
 			col[i].lim = mx.k == EC_TR_FIT ? (cmax < v ? cmax : v) : v != AUTO ? v : mx.k == EC_TR_MIN ? cmin : cmax;
 			col[i].stretchy = mx.k == EC_TR_AUTO;
+			col[i].grows = v == AUTO && mx.k != EC_TR_MIN;
 		}
 		if (col[i].lim < col[i].base)
 			col[i].lim = col[i].base;
@@ -8741,11 +8793,46 @@ static __attribute__((noinline)) int32_t grid_layout(L *l, box *b, int32_t x, in
 		need = measure(l, it[k].b);
 		l->minw = was;
 		if (need > have) {
-			int32_t add = (need - have + span - 1) / span;
+			/* only the columns whose least is their content's
+			   (CSS Grid 12.5): minmax(0, 1fr)'s fixed 0 keeps its
+			   own, and the fr shares the room (themarker.com: an
+			   article over twelve of them, a picture's full width
+			   as its narrowest, 6695 pixels wide) */
+			int nm = 0;
+			for (i = it[k].c0; i < it[k].c1; i++)
+				nm += col[i].mincontent;
+			for (i = it[k].c0; i < it[k].c1 && nm > 0; i++)
+				if (col[i].mincontent) {
+					int32_t add = (need - have) / nm;
+					col[i].base += add;
+					have += add;
+					nm--;
+					if (col[i].lim < col[i].base)
+						col[i].lim = col[i].base;
+				}
+		}
+		{
+			/* and its widest raises the limits of the columns it
+			   spans that are sized by their content, the room it
+			   lacks shared among them (CSS Grid 12.5, the max-content
+			   maximums): themarker.com's picture over four auto
+			   columns beside eight 1fr ones, its own width up to the
+			   room, not the columns' content alone (2 Dec 2026) */
+			int32_t want = cell_pref(l, it[k].b, w), lims = cg * (span - 1);
+			int ng = 0;
 			for (i = it[k].c0; i < it[k].c1; i++) {
-				col[i].base += add;
-				if (col[i].lim < col[i].base)
-					col[i].lim = col[i].base;
+				lims += col[i].lim;
+				ng += col[i].grows && col[i].fr == 0;
+			}
+			if (want > lims && ng > 0) {
+				int32_t more = want - lims;
+				for (i = it[k].c0; i < it[k].c1 && ng > 0; i++)
+					if (col[i].grows && col[i].fr == 0) {
+						int32_t add = more / ng;
+						col[i].lim += add;
+						more -= add;
+						ng--;
+					}
 			}
 		}
 	}

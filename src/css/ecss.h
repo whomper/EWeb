@@ -96,9 +96,16 @@ typedef struct ec_tsize {
 	uint8_t k, rel;
 	ec_fx v;
 } ec_tsize;
+typedef struct ec_lname {
+	uint16_t at;			/* the line: 0 before the first track */
+	const ec_str *s;
+} ec_lname;
 typedef struct ec_tracks {
 	uint16_t n, rep_at, rep_n;
 	uint8_t rep, rel;		/* rel: some length not yet in px */
+	uint16_t nnames;		/* the lines' names ([a b]), in line order: those in a
+					   repeat(N, ...) for each copy, none in an auto repeat's */
+	const ec_lname *names;
 	struct { ec_tsize mn, mx; } t[];
 } ec_tracks;
 
