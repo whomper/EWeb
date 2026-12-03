@@ -5,4 +5,7 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 void script_set(const char *const *line, const unsigned long *at, int n);
+/* what went to the server since script_set, and what the connection log
+   wrote to a file named "cap.log" */
+extern char sent_net[4096], sent_log[4096];
 #endif
