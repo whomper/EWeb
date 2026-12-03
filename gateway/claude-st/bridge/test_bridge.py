@@ -2276,6 +2276,48 @@ class Attachments(unittest.TestCase):
         s.handle(b"OPEN\tCODE\tsession_a")
         self.assertIn([b"C", b"session_a"], link.lines())
 
+    def test_a_long_chat_sends_its_last_seven(self):
+        """half of 14 sent to the Atari, and half of 20 messages' worth
+        read from claude.ai for a Code session (decided 3 Dec 2026)"""
+        import inspect
+        import claude_bridge
+        from backends import ClaudeAiBackend, DemoBackend
+        self.assertEqual(claude_bridge.HISTORY_MESSAGES, 7)
+        self.assertEqual(inspect.signature(ClaudeAiBackend._code_events).parameters["want"].default, 10)
+        be = DemoBackend()
+        cid = be.list_chats()[0][0]
+        be.get_chat = lambda chat_id: ("Long", [("U" if i % 2 == 0 else "A", "m%02d" % i) for i in range(30)])
+        link = FakeLink()
+        Session(link, be).handle(("OPEN\tCHAT\t%s" % cid).encode())
+        self.assertIn(b"23 earlier messages are not shown.", link.sent)
+        self.assertNotIn(b"m22", link.sent)
+        self.assertIn(b"m23", link.sent)
+        self.assertIn(b"m29", link.sent)
+
+    def test_a_chat_coming_in_stops_for_the_next(self):
+        """another chat clicked while one comes in: the rest of the first is
+        not sent, and the Atari's line is served next (2 Dec 2026)"""
+        from backends import DemoBackend
+        be = DemoBackend()
+        cid = be.list_chats()[0][0]
+        be.get_chat = lambda chat_id: ("Long", [("U", "q%d" % i) if i % 2 == 0 else ("A", "a%d" % i)
+                                                for i in range(30)])
+        link = FakeLink()
+        s = Session(link, be)
+        sent = []
+        orig = s.message
+        def message(role, body):
+            sent.append(body)
+            if len(sent) == 3:
+                link.buf = b"OPEN\tCHAT\tother\n"     # clicked meanwhile
+            orig(role, body)
+        s.message = message
+        s.handle(("OPEN\tCHAT\t%s" % cid).encode())
+        self.assertEqual(len(sent), 3)
+        self.assertNotIn(b"a29", link.sent)
+        self.assertIn(b"S", [l[0] for l in link.lines()[-3:]])     # the command's end, as always
+        self.assertEqual(link.buf, b"OPEN\tCHAT\tother\n")
+
     def test_a_session_still_at_work_is_followed_when_opened(self):
         be, calls = CodeSessions().backend()
         followed = []
