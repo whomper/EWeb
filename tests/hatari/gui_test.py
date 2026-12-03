@@ -891,6 +891,11 @@ def browse():
         time.sleep(2)
         check("windows: Window > Next window tops the one behind",
               "next window" in r.events()[mark:], "\n".join(r.events()[mark:]))
+        # ^W back to the second, so ^U closes it and the first window (in its
+        # own place, which the cases after count on) is left
+        mark = len(r.events())
+        r.key(W, (CTRL,))
+        time.sleep(2)
         r.key(U, (CTRL,))
         cl = r.wait(r"window closed", 30)
         check("windows: ^U closes the window in front", cl is not None, "\n".join(r.events()[-6:]))
