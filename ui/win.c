@@ -41,6 +41,9 @@
 #include "tbicons.h"
 #include "codepad.h"
 #include "throbber.h"
+#ifndef EW_ST
+#include "winset.h"
+#endif
 
 ewin *wins;			/* every window, the newest first */
 ewin *cur;			/* the one worked on */
@@ -4258,6 +4261,9 @@ int win_open(void)
 	cur->iconified = 0;
 	if (cur->h < 0)
 		return 0;
+#ifndef EW_ST
+	winset_add(wset(), cur->h, cur);	/* (no memory for it: ^W passes it by) */
+#endif
 	if (!cur->title[0])
 		str_copy(cur->title, " EWeb ", sizeof cur->title);
 	wind_set_str(cur->h, WF_NAME, cur->title);
@@ -4282,6 +4288,9 @@ void win_close(void)
 	const ewin *o;
 	if (cur->h <= 0)
 		return;
+#ifndef EW_ST
+	winset_remove(wset(), cur->h);
+#endif
 	if (!win_handles_gone) {
 		if (!cur->iconified)
 			save_place();
@@ -4300,6 +4309,24 @@ void win_close(void)
 	tb_dev = NULL;
 	tb_made = 0;
 }
+
+#ifndef EW_ST
+/* EWeb's windows in the order they were last in front, the AES's
+   stacking order as far as EWeb can know it (common's winset, the
+   guidelines' 3.2; decided 2 Dec 2026): ^W brings forward the one longest
+   behind */
+static WINSET ws;
+static int ws_ready;
+
+static WINSET *wset(void)
+{
+	if (!ws_ready) {
+		winset_init(&ws);
+		ws_ready = 1;
+	}
+	return &ws;
+}
+#endif
 
 ewin *win_new(void)
 {
@@ -4353,10 +4380,16 @@ ewin *win_of(short h)
 
 int win_front(void)
 {
-	short t, d;
 	ewin *w;
+#ifndef EW_ST
+	/* (the set's order follows: the window WF_TOP names first; an
+	   accessory's window in front leaves EWeb's last as it was) */
+	w = winset_front(wset());
+#else
+	short t, d;
 	wind_get(0, WF_TOP, &t, &d, &d, &d);
 	w = win_of(t);
+#endif
 	if (w == NULL || w == cur)
 		return 0;
 	if (cur != NULL && cur->hot >= 0 && cur->h > 0) {
@@ -4370,6 +4403,15 @@ int win_front(void)
 
 void win_next(void)
 {
+#ifndef EW_ST
+	/* the window longest behind the others brought forward, so ^W again
+	   and again goes round them all (the guidelines' 3.2, decided 2 Dec
+	   2026; it was the next in the list, newest first) */
+	if (cur == NULL || winset_next(wset()) == NULL)
+		return;		/* (one window: nothing) */
+	log_event("next window");
+	win_front();
+#else
 	ewin *w;
 	if (cur == NULL)
 		return;
@@ -4380,6 +4422,7 @@ void win_next(void)
 	log_event("next window");
 	wind_set(w->h, WF_TOP, 0, 0, 0, 0);
 	win_front();
+#endif
 }
 
 int win_count(void)

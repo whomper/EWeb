@@ -947,7 +947,8 @@ GEM_OBJ    := $(addprefix build/tos/gem/,$(addsuffix .o,$(GEM_UI))) \
 FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o
 # the accessory's parts (EWEB.ACC: DESIGN.md, The accessory), last too
 FP_OBJ     += build/tos/gem/acc.o build/tos/gem/stpool.o build/tos/gem/common/accmem.o build/tos/gem/common/twin.o \
-              build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o
+              build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o \
+              build/tos/gem/common/winset.o
 GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad_main3.o build/tos/rt/pad_main.o build/tos/rt/pad_main2.o,$(subst \
               build/tos/gem/win.o,build/tos/gem/win.o build/tos/rt/pad_win.o,$(subst \
               build/tos/gem/dialogs.o,build/tos/gem/dialogs.o build/tos/rt/pad_dialogs.o,$(subst \
