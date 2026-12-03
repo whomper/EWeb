@@ -6,13 +6,16 @@
  * there (Unix, DOS, MLSD), the passive replies, and the list's own blocks.
  * EFTP's tests/unit.c cases, word for word; the transfers themselves are
  * EFTP's itest, byte for byte. Then ftp_reply_next on stubs.c's scripted
- * server: the Library's 1yz progress replies before the final one. make test
+ * server: the Library's 1yz progress replies before the final one, and
+ * ftp_quote_secret's password kept out of both logs. make test
  */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include "ftp.h"
 #include "script.h"
+#include "conn.h"
+#include "util.h"
 
 static int fails, checks;
 
@@ -222,6 +225,47 @@ static void test_reply_next(void)
 	}
 }
 
+/* the log pane's lines (ftp_watch), one after another */
+static char watched[4096];
+static void watch_all(const char *dir, const char *line)
+{
+	size_t n = strlen(watched);
+	snprintf(watched + n, sizeof(watched) - n, "%s %s\n", dir, line);
+}
+
+/* ftp_quote_secret: the password reaches the server, never the log pane
+   or the connection log */
+static void test_quote_secret(void)
+{
+	static const char *const l[] = { LOGIN, "200 variant set", "200 variant set" };
+	static const unsigned long a[] = { LOGIN_AT, 0, 0 };
+	char err[100];
+	FTP *f;
+	script_set(l, a, 9);
+	str_copy(conn_logfile, "cap.log", sizeof(conn_logfile));
+	watched[0] = 0;
+	ftp_watch = watch_all;
+	f = ftp_open("PI_IP", 2121, "library", "", FTP_PLAIN, err, sizeof(err));
+	CHECK(f != 0);
+	if (!f)
+		return;
+	CHECK(ftp_quote_secret(f, "SITE VARIANT password=c2VjcmV0IHdvcmQ=", 2) == 200);
+	CHECKS(f->reply, "variant set");
+	CHECK(strstr(sent_net, "SITE VARIANT password=c2VjcmV0IHdvcmQ=\r\n") != 0);
+	CHECK(strstr(watched, "> SITE VARIANT ********\n") != 0);
+	CHECK(ftp_quote_secret(f, "PASS c2VjcmV0", 1) == 200);
+	CHECK(strstr(watched, "> PASS ********\n") != 0);
+	conn_log_flush();
+	CHECK(strstr(sent_log, "SITE VARIANT ********") != 0);
+	CHECK(strstr(sent_log, "PASS ********") != 0);
+	CHECK(!strstr(watched, "c2VjcmV0"));
+	CHECK(!strstr(sent_log, "c2VjcmV0"));
+	ftp_close(f);
+	ftp_watch = 0;
+	conn_logfile[0] = 0;
+	conn_log_flush();
+}
+
 int main(void)
 {
 	test_unix();
@@ -230,6 +274,7 @@ int main(void)
 	test_pasv();
 	test_blocks();
 	test_reply_next();
+	test_quote_secret();
 	printf("%d checks, %d failed\n", checks, fails);
 	return fails != 0;
 }

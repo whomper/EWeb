@@ -60,13 +60,13 @@ void *winset_next(WINSET *s);
 void *winset_close_front(WINSET *s, int *last);
 
 /* The Window menu's entries, where the program has one (EWeb): its windows
-   in the order they were opened, each title(app) cut to WINSET_TITLE - 1
+   in the order they were opened, each title(app) cut to WINSET_TITLE - 1 (30)
    characters ("..." at its end), commands cmd0, cmd0 + 1, ...; with none, one
    line "No window" (greyed by the program). items needs max + 1 places
    (the last a zero end), text max lines; *front the entry of the window
    in front (the program ticks it), -1 none. The number of entries; *changed
    (if not NULL) 1 when a word or the order differs from what items held */
-#define WINSET_TITLE 40
+#define WINSET_TITLE 31		/* 30 characters (decided 2 Dec 2026) */
 int winset_menu(WINSET *s, MBAR_ITEM *items, char (*text)[WINSET_TITLE], void **listed, int max, int cmd0,
 		const char *(*title)(void *app), int *front, int *changed);
 /* the program's pointer of the menu's entry i (from winset_menu's listed) */
