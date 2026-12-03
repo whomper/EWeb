@@ -70,7 +70,7 @@ void keys_dialog(void)
 		 "^C       copy the page's text (or the address)\n"
 		 "Tab      between the page and the address\n"
 		 "Right click: a link's or the page's commands\n"
-		 "^N       a new window; ^W the next; ^U closes\n"
+		 "^N       a new window; ^W one behind; ^U closes\n"
 		 "^,       the Settings\n"
 #ifndef EW_ST
 		 "F10      the Hebrew keyboard, on and off\n"

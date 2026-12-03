@@ -12,7 +12,7 @@ xdotool on Hatari's window (Xvfb), EWeb's events read through NatFeats.
           window), the Desk entry opening the home page, ^U closing it and
           leaving it resident, the Desk entry again, a page shown after it,
           the toolbar's menu (its first title's list), and the file opened
-          again from the toolbar menu's File > Close window
+          again from the toolbar menu's Window > Close window
   tt      the same on the TT (TOS 3.06, 16 MB of TT RAM), ttmed
   vastart a program (VASEND.PRG, the rig's: build/hatari) hands it an
           address with VA_START: the window opens on it; the program
@@ -249,15 +249,15 @@ def ttram(spec="Falcon:256", name="ttram"):
                 r.mouse.click(x - w // 2 - 2, y + h // 2)
                 time.sleep(1.5)
                 r.shot(4)
-                # its first title, File (below About EWeb...), then its
-                # Close window (the tenth row: two lines above it; Import cookies...
-                # before them since 1.29)
-                r.mouse.click(x - w, y + h + 8 + 18 * 1)
+                # its sixth row, Window (About EWeb..., File, Edit, View,
+                # Bookmarks), then its Close window (its second row: the
+                # windows' commands are Window's since 3 Dec 2026)
+                r.mouse.click(x - w, y + h + 8 + 18 * 5)
                 time.sleep(1.5)
                 r.shot(5)
-                r.mouse.click(x - w, y + h + 8 + 18 * 9)
+                r.mouse.click(x - w, y + h + 8 + 18 * 1)
                 check(r.wait(r"accessory closed", 60) is not None,
-                      "%s: the toolbar's menu: File > Close window closes it" % desc)
+                      "%s: the toolbar's menu: Window > Close window closes it" % desc)
             else:
                 check(False, "%s: the toolbar's place in the events" % desc)
     finally:

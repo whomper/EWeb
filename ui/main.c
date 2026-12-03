@@ -205,7 +205,9 @@ static const MBAR_ITEM m_desk[] = {
 	{ 0, 0, 0 }
 };
 static const MBAR_ITEM m_file[] = {
+#ifdef EW_ST
 	{ "New window", "^N", C_NEWWIN },
+#endif
 	{ "Open address...", "^L", C_OPENURL },
 	{ "Open file...", "^O", C_OPENFILE },
 	{ "Save page as...", "^S", C_SAVE },
@@ -216,9 +218,12 @@ static const MBAR_ITEM m_file[] = {
 	{ "Reload", "^R", C_RELOAD },
 	{ "Stop", "Esc", C_STOP },
 	{ "-", 0, 0 },
+#ifdef EW_ST
 	{ "Close window", "^U", C_CLOSE },
 	{ "Next window", "^W", C_NEXTWIN },
-	{ "Quit", "^Q", C_QUIT },
+#endif
+	{ "Quit", "^Q", C_QUIT },	/* (last under its line: the windows' commands are the Window
+					   menu's where there is one, decided 3 Dec 2026) */
 	{ 0, 0, 0 }
 };
 static const MBAR_ITEM m_edit[] = {
@@ -269,12 +274,15 @@ static unsigned bm_seen;
 /* Window: EWeb's open windows, the oldest first, by their pages' titles,
    the one in front ticked; choosing one brings it to the front (the owner,
    14 Nov 2026: "the open windows list also accessible in menu just like
-   any multi window applications"). Close window and Next window stay in
-   File (the guidelines' 3.1). Made again when the list's words change
-   (win_items, bm_menu); the ST edition is frozen (DESIGN.md) */
+   any multi window applications"), after the windows' commands, New
+   window, Close window and Next window, and a line (the guidelines' 3.1,
+   ui/MENUS.md 1.4 and 1.5: decided 3 Dec 2026; they were in File). Made
+   again when the list's words change (win_items, bm_menu); the ST edition
+   is frozen (DESIGN.md) and has no Window menu */
 #define WIN_MENU 8		/* (win_max's most) */
+#define WIN_CMDS 4		/* (the commands and the line before the list) */
 #define C_WIN (C_BM + BM_MENU)	/* C_WIN + i: the Window menu's ith window */
-static MBAR_ITEM m_win[WIN_MENU + 1];
+static MBAR_ITEM m_win[WIN_CMDS + WIN_MENU + 1];
 static char win_text[WIN_MENU][40];
 static ewin *win_listed[WIN_MENU];
 static int win_n;
@@ -355,8 +363,16 @@ static void bm_items(void)
    1 if the words changed since the menu was last made */
 static int win_items(void)
 {
+	static const MBAR_ITEM cmds[WIN_CMDS] = {
+		{ "New window", "^N", C_NEWWIN },
+		{ "Close window", "^U", C_CLOSE },
+		{ "Next window", "^W", C_NEXTWIN },
+		{ "-", 0, 0 },
+	};
+	MBAR_ITEM *m_list = m_win + WIN_CMDS;
 	ewin *all[WIN_MENU], *w;
 	int n = 0, i, changed = 0;
+	memcpy(m_win, cmds, sizeof cmds);
 	for (w = wins; w != NULL && n < WIN_MENU; w = w->next)
 		if (w->h > 0)
 			all[n++] = w;		/* (the newest first: listed backwards) */
@@ -384,18 +400,18 @@ static int win_items(void)
 			changed = 1;
 		str_copy(win_text[i], t, sizeof win_text[i]);
 		win_listed[i] = w;
-		m_win[i].text = win_text[i];
-		m_win[i].key = 0;
-		m_win[i].cmd = C_WIN + i;
+		m_list[i].text = win_text[i];
+		m_list[i].key = 0;
+		m_list[i].cmd = C_WIN + i;
 	}
 	if (n == 0) {		/* (before the first window: one greyed line) */
-		m_win[0].text = "No window";
-		m_win[0].key = 0;
-		m_win[0].cmd = C_WIN;
+		m_list[0].text = "No window";
+		m_list[0].key = 0;
+		m_list[0].cmd = C_WIN;
 		n = 1;
 		win_listed[0] = NULL;
 	}
-	memset(&m_win[n], 0, sizeof m_win[n]);
+	memset(&m_list[n], 0, sizeof m_list[n]);
 	win_n = n;
 	return changed;
 }

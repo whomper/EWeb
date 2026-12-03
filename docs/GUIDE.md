@@ -429,7 +429,7 @@ lays the page out again for the new width.
 
 ## More windows
 
-**^N** (File > New window) opens another window with the home page, a
+**^N** (Window > New window) opens another window with the home page, a
 little below and to the right of the one in front; **Control-click** a
 link, or choose Open it in a new window from its menu, to read it in one.
 A link the page means for a new window (its target) opens one too, and
@@ -445,12 +445,16 @@ The keys and the menus work on the window in front. One page loads at a
 time: while it does, the other windows can be moved, topped and
 redrawn but wait for it. Pictures come for the window in front first,
 then for the others; a page's timers and its refresh wait while its
-window is behind. **^W** (File > Next window) brings EWeb's next window
-to the front, each in turn. The **Window** menu lists EWeb's windows,
-the oldest first, by their pages' titles, with a tick on the one in
-front: choose one to bring it to the front. **^U** (File > Close
-window) closes the window in front, and closing the last one quits
-EWeb. (The ST edition has no Window menu: ^W goes through them.)
+window is behind. The **Window** menu has the windows' commands, New
+window, Close window and Next window, and under its line EWeb's windows,
+the oldest first, by their pages' titles (30 characters at most), with
+a tick on the one in front: choose one to bring it to the front. **^W**
+(Window > Next window) brings forward the window that has been behind
+the others longest, so ^W again and again goes round them all. **^U**
+(Window > Close window) closes the window in front, and closing the
+last one quits EWeb. (The ST edition has no Window menu: New window,
+Close window and Next window are in its File menu, and ^W goes through
+the windows in turn.)
 
 How many windows there may be depends on the memory: eight beside TT
 RAM, four with 6 MB of ST RAM free, else two (a 4 MB Falcon, a 1040 ST).

@@ -864,23 +864,33 @@ def browse():
         time.sleep(2)
         nexts = [e for e in r.events()[mark:] if e == "next window"]
         check("windows: ^W tops the next window, in turn", len(nexts) == 2, "\n".join(r.events()[mark:]))
-        # the Window menu (decided 14 Nov 2026): EWeb's windows, the oldest
-        # first, the one in front ticked (the newest, after two ^W);
-        # choosing one brings it to the front
+        # the Window menu (decided 14 Nov 2026): the windows' commands (New
+        # window, Close window, Next window: rows 0 to 2, decided 3 Dec 2026)
+        # and a line, then EWeb's windows, the oldest first, the one in front
+        # ticked (the newest, after two ^W); choosing one brings it to the
+        # front
         mark = len(r.events())
         r.mouse.move(8 * len(" EWeb  File  Edit  View  Bookmarks  Win"), 5)	# the Window menu, dropped
         time.sleep(1)
         r.shot(71)
-        r.mouse.click(8 * len(" EWeb  File  Edit  View  Bookmarks  Window"), 20 + 0 * 16 + 8)	# the first window
+        r.mouse.click(8 * len(" EWeb  File  Edit  View  Bookmarks  Window"), 20 + 4 * 16 + 8)	# the first window
         time.sleep(2)
         r.mouse.move(8 * len(" EWeb  File  Edit  View  Bookmarks  Win"), 5)
         time.sleep(1)
         r.shot(72)
-        r.mouse.click(8 * len(" EWeb  File  Edit  View  Bookmarks  Window"), 20 + 1 * 16 + 8)	# the second
+        r.mouse.click(8 * len(" EWeb  File  Edit  View  Bookmarks  Window"), 20 + 5 * 16 + 8)	# the second
         time.sleep(2)
         picks = [e for e in r.events()[mark:] if " from the Window menu" in e]
         check("windows: the Window menu lists them, each brought to the front",
               picks == ["window 1 from the Window menu", "window 2 from the Window menu"], "\n".join(r.events()[mark:]))
+        # Window > Next window (its third row) as ^W
+        mark = len(r.events())
+        r.mouse.move(8 * len(" EWeb  File  Edit  View  Bookmarks  Win"), 5)
+        time.sleep(1)
+        r.mouse.click(8 * len(" EWeb  File  Edit  View  Bookmarks  Window"), 20 + 2 * 16 + 8)
+        time.sleep(2)
+        check("windows: Window > Next window tops the one behind",
+              "next window" in r.events()[mark:], "\n".join(r.events()[mark:]))
         r.key(U, (CTRL,))
         cl = r.wait(r"window closed", 30)
         check("windows: ^U closes the window in front", cl is not None, "\n".join(r.events()[-6:]))
