@@ -1870,9 +1870,9 @@ def dialogs():
                 px = settings(0)
                 check("dialogs: %s, Settings %s" % (name, "in 3D" if in3d else "flat"),
                       grey(px) if in3d else white(px), str(px))
-                crowded = [e for e in r.events()[mark:] if e.startswith("settings crowded ")]
+                crowded = [e for e in r.events()[mark:] if e.startswith("dialog crowded ")]
                 check("dialogs: %s, Settings: no page's object in the row of air or outside its area" % name,
-                      crowded == ["settings crowded 0"], str(crowded))
+                      crowded == ["dialog crowded 0"], str(crowded))
                 # each page shown from General, the fullest, and again from
                 # another: the same (nothing of General left after a switch;
                 # decided 2 Dec 2026)

@@ -146,7 +146,7 @@ static void settings_drawn_now(OBJECT *t, short band)
 		log_event("dialog at %d %d size %d %d", x, y, t[0].ob_width, t[0].ob_height);
 		/* (a page's objects in the row of air above the buttons or out
 		   of the pages' area: 0, the rigs check it; decided 2 Dec 2026) */
-		log_event("settings crowded %d", settings_crowded);
+		log_event("dialog crowded %d", settings_crowded);	/* (not "settings ...": the rigs wait for "settings kept" or "changed") */
 		set_open = 1;
 	}
 	badge_open(t, band);
@@ -492,9 +492,9 @@ int dlg_settings(void)
 	   13 Nov 2026) */
 	d.height = 12;
 #ifndef EW_ST
-	d.height = 15;
+	d.height = 16;
 	if (tt_free > 0)
-		d.height = 16;
+		d.height = 17;
 #endif
 	d.check = settings_check;
 	gap_tag("dialog: made");
