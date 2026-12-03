@@ -388,6 +388,16 @@ the HTML Standard's parser (13.2, as of October 2026) written for EWeb's documen
   (2026), the customizable `<select>` (2025: options, `<hr>` and `<selectedcontent>`), `<search>`,
   foreign content, the fragment case (for the tests now, `innerHTML` later), the encoding sniffing
   algorithm with its prescan and a `<meta charset>` that changes the encoding.
+- **One departure, for a page's slip** (3 Dec 2026, iamexpat.nl's articles): a `</script>` inside a
+  script's own string ('...' or "...", which end with their line) doesn't end the script when the page
+  has another `</script>` after it (`js_string` in `src/doc/html.c`: the script read as JavaScript, its
+  strings, comments and regular expressions, each byte once, only in a script with an end tag in it).
+  Next.js's data for an article puts the article's HTML in a string, and an Instagram embed's
+  `<script src=...></script>` in it ended the script there: the rest of the data, 1.8 KB of JSON, was
+  shown above the page. The Standard ends it (13.2.5.15-17), and so does Chromium, whose scripts then
+  write the page again; EWeb's can't, so it keeps the script whole. A `</script>` in code, or after a
+  string left open on an earlier line, still ends it (`tests/js/scriptstring.html`); `make h5test`
+  keeps all but the six.
 
 **Standards** (`make h5test`, the Web Platform Tests' tree-construction tests of 15 Oct 2026):
 
@@ -1854,7 +1864,11 @@ the DOM grows past "lean".
   code) a page and 15 seconds for its scripts, `DOMContentLoaded` and `load` (the time a script
   waits for the network or for an answer to an alert not counted, nor compiling or reading its
   code), 2 seconds for each event or timer after, 8 MB of heap and 96 KB of the 128 KB stack. A page over its budget is parsed again and shown without scripts, with its
-  `<noscript>` parts. An event or timer over its 2 seconds is stopped; the page stays.
+  `<noscript>` parts. An event or timer over its 2 seconds is stopped; the page stays. A page whose
+  own scripts (those in it, not fetched; JSON's not counted) are over the 1 MB by themselves is over
+  it at once, before anything is fetched or run (3 Dec 2026: iamexpat.nl's article, 2.4 MB of
+  Next.js's data in 252 scripts, came to the budget after 90 s of fetching and running on the
+  Falcon; `tests/js/inline.py`).
 - **Off by default, on per site** (the design): Options > Run this site's scripts, kept in
   `EWEB.INF` as `SCRIPTS=`, the host names. Since 24 Oct 2026 a setting too (the owner, who found
   choosing each site a chore; his choice of the default): Settings > Scripts, `RUNSCRIPTS=`,
@@ -1921,7 +1935,8 @@ shares is made by scripts far bigger than EWeb runs, so EWeb shows its own page 
 `src/browse/share.c` (`share_page`), in the home page's look (black, light copper for the label and
 the buttons' words, copper for the ruler and the buttons' frames), a row an item with its type, name,
 size and Download (a folder: Open), and Download all where the service gives one. Each is tried on a
-real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`, `icloud-file`):
+real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`, `icloud-file`,
+`box-folder`, `box-files`):
 - **Google Drive**: a file (`drive_page`: its name from `og:title`, the download from
   `drive.usercontent.google.com`); a folder (`drive_folder`: Google's embedded view of it,
   `embeddedfolderview?id=`, a plain page with each entry's ID, name and date; Drive gives no sizes
@@ -1933,7 +1948,13 @@ real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`,
 - **iCloud Drive** (`icloud_share`): its page has the item's name and nothing more; the file is given
   only to its scripts through Apple's services, so the page says EWeb can't download it, and names
   the Gateway's browser.
-- **Box**: not yet; no public shared link found to try it on.
+- **Box** (`box_share`, 3 Dec 2026): its page comes with the folder's list as JSON
+  (`Box.postStreamData`: the shared name, and each item's `typedID`, name and size, 20 a page, the
+  others at `?page=N`, read up to 200 items); a folder opens as `/folder/ID` on the same link, a file
+  downloads from `index.php?rm=box_download_shared_file&shared_name=...&file_id=f_ID` (a redirect
+  to Box's file); sizes past 2 GB in GB or TB (a 68030's `long` holds no more). Box's Download all is
+  a zip made through its API by its scripts, so there is none. Tried on the USDA's NAIP folder
+  (`nrcs.app.box.com/v/naip`: the sites `box-folder`, `box-files`).
 Laid out from 320 pixels wide, read in 16 colours.
 
 **Tailwind's utilities made by EWeb (26 Nov 2026).** Without the compiler such a page had none of

@@ -65,7 +65,7 @@ static char *attr_value(const char *data, long len, const char *name)
 
 /* a JSON string at p (its opening quote) into out, UTF-8, \u escapes
    undone (a surrogate pair too); the place after it, or NULL */
-static const char *json_str(const char *p, char *out, int size)
+const char *json_str(const char *p, char *out, int size)
 {
 	int n = 0;
 	if (*p != '"')
@@ -143,7 +143,7 @@ static const char *json_key(const char *p, const char *end, const char *key)
 
 /* the end of the JSON value (object or array) at p: its closing brace or
    bracket's next place, strings passed over */
-static const char *json_end(const char *p)
+const char *json_end(const char *p)
 {
 	int depth = 0;
 	for (; *p; p++) {

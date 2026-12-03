@@ -17,6 +17,8 @@ apollo           https://www.apollo-computer.com/              # table cells at 
 yaary            https://yaary.music/                          # the owner's photos in 256 colours (8 Nov 2026)
 yaary-16         https://yaary.music/                          -- -p 16 -w 320
 iamexpat         https://www.iamexpat.de/                      # pictures with Vary, GEM held (Nov 2026)
+iamexpat-nl      https://www.iamexpat.nl/expat-info/dutch-news/the-netherlands-set-coldest-november-1998   # a </script> in Next.js's data string; 2.4 MB of its own scripts (3 Dec 2026)
+iamexpat-nl-js   https://www.iamexpat.nl/expat-info/dutch-news/the-netherlands-set-coldest-november-1998   -- -J   # over the script budget before any runs (3 Dec 2026)
 demozoo          https://demozoo.org/                          # the login menu's z-index; typing on a stock Falcon
 demozoo-js       https://demozoo.org/                          -- -J   # with its scripts: the login menu closed, as the site means (26 Nov 2026)
 atarimania       https://www.atarimania.com/                   # the 8% teal glow
@@ -31,6 +33,8 @@ devdocs          https://docs.dev-docs.org/                    -- -J   # a frame
 gdrive-folder    https://drive.google.com/drive/folders/15uNXeRBIhVvZJIhL4yTw4IsStMhUaaxl   # a public folder (gdown's test files): EWeb's shared-files page with its folders, files and Google documents (26 Nov 2026)
 dropbox-folder   https://www.dropbox.com/sh/o8g1530jle17spa/AADRntSHl_jLInmrmSwsX-Qsa?dl=0   # a public folder (OpenFace's models): its name and Download all as a zip (26 Nov 2026)
 icloud-file      https://www.icloud.com/iclouddrive/084x1Kofe7Bm8XzVewiTpHLsQ   # the owner's: its name, and why it can't be downloaded here (26 Nov 2026)
+box-folder       https://nrcs.app.box.com/v/naip   # a public folder (the USDA's NAIP): Box's list from its page's JSON, two pages, sizes past 2 GB (3 Dec 2026)
+box-files        https://nrcs.app.box.com/v/naip/folder/72891373659   # a folder in it: its files, each with Download (3 Dec 2026)
 yt-sample        https://www.youtube.com/watch?v=AERAsample1   # EWeb's own page for a YouTube video: a sample page made for the test, no real video (25 Nov 2026)
 bandcamp-album   https://erezyaary.bandcamp.com/album/darklight   # EWeb's own page for a Bandcamp album: its tracks, each with Play for EPlay (27 Nov 2026)
 bandcamp-artist  https://erezyaary.bandcamp.com/   # Bandcamp's own layout: wide floats and flex items not shrunk to the window, the player's triangle (27 Nov 2026)

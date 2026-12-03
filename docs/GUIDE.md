@@ -1059,6 +1059,14 @@ there at once; where the window was, when you quit:
   file's name and **Download**: Drive's own page is made by a script far
   too big for EWeb. A file shared with anyone downloads at once; a very
   big one first asks whether to download it without Google's virus check
+- **A shared folder's link** (Google Drive, Dropbox, Box, iCloud Drive)
+  shows a page of EWeb's own, as dark as the home page: each file with its
+  type, name, size and **Download**, each folder with **Open**. A Drive
+  folder gives the date each file last changed, not its size. Dropbox shows
+  a folder's list only to its own scripts, so the page has **Download all**,
+  every file in one ZIP file. A Box folder lists every file, page after
+  page, without **Download all**. iCloud Drive gives the file only to its
+  own scripts, so EWeb shows its name and says so (not in the ST edition)
 - **A Bandcamp album's or track's page** shows a page of EWeb's own with
   the cover, the title, the artist and the tracks, each with **Play**, and
   **Play the album**: Bandcamp's own page is made by scripts far too big
