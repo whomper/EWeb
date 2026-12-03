@@ -116,6 +116,17 @@ static const FP_PLACE stand_in = { "Library", "Lib", "LIB:", "Find", "%ld found,
 static const DL_TYPE pdfs[] = { { "PDF files", "PDF" }, { "All files", "" } };
 static const FP_SPEC pspec = { "Open", "Open", "No folder opened from yet", "FPT", pdfs, 2 };
 static const FP_SPEC psave = { "Save as", "Save", "No folder saved in yet", "FPT", pdfs, 2 };
+/* folder mode (filepick_folder), for folder.py: C:\\FPFOLDER.TXT there */
+static const DL_TYPE every[] = { { "All files", "" } };	/* (the files there, greyed) */
+static const FP_SPEC pfolder = { "Write to", "Choose", "No folder written to yet", "FPT", every, 1 };
+static void folder_mode(char *dir, char recent[FP_RECENT][FP_PATH])
+{
+	static char path[FP_PATH];
+	char b[200];
+	int n = filepick_folder(&pfolder, dir, recent, path, sizeof(path), idle);
+	snprintf(b, sizeof(b), "FPT folder %d %s; recent %s\n", n, n ? path : "-", recent[0]);
+	nf_debug(b);
+}
 #endif
 
 static void box_draw(short x, short y, short w, short h)
@@ -191,6 +202,12 @@ int main(void)
 			now = !strncmp(t, "now", 3);	/* (answering already: a save that opens in it) */
 			filepick_place = &stand_in;
 			strcpy(recent[1], "LIB:\\Manuals\\");
+			if (Fopen("C:\\FPFOLDER.TXT", 0) >= 0) {
+				strcpy(dir, "LIB:\\Manuals\\");
+				folder_mode(dir, recent);
+				appl_exit();
+				return 0;
+			}
 			if (Fopen("C:\\FPSAVE.TXT", 0) >= 0) {
 				static char name[FP_LONG] = "INTERNAL.PDF", path[FP_PATH + FP_LONG];
 				strcpy(dir, late ? "LIB:\\Manuals\\" : "LIB:\\Manuals\\");
@@ -211,6 +228,13 @@ int main(void)
 			return 0;
 		}
 	}
+#ifndef FP_OLD
+	if (Fopen("C:\\FPFOLDER.TXT", 0) >= 0) {	/* folder mode, for folder.py */
+		folder_mode(dir, recent);
+		appl_exit();
+		return 0;
+	}
+#endif
 	if (Fopen("C:\\FPSAVE.TXT", 0) >= 0) {	/* save mode (filepick_save), for save.py */
 		static const DL_TYPE pl[] = { { "Playlists", "M3U" }, { "All files", "" } };
 		static const FP_SPEC sspec = { "Save the list as a playlist", "Save", "No folder saved in yet", "FPT", pl, 2 };
