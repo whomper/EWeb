@@ -4207,6 +4207,24 @@ static void resized(void)
 	sliders();
 }
 
+#ifndef EW_ST
+/* EWeb's windows in the order they were last in front, the AES's
+   stacking order as far as EWeb can know it (common's winset, the
+   guidelines' 3.2; decided 2 Dec 2026): ^W brings forward the one longest
+   behind */
+static WINSET ws;
+static int ws_ready;
+
+static WINSET *wset(void)
+{
+	if (!ws_ready) {
+		winset_init(&ws);
+		ws_ready = 1;
+	}
+	return &ws;
+}
+#endif
+
 /* the window's border x for its work area on a multiple of 8 across
    (wind_x8: the guidelines' Speed, text on bytes), and its width less
    what that moved it where it reached the desk's right edge (a window at
@@ -4310,23 +4328,6 @@ void win_close(void)
 	tb_made = 0;
 }
 
-#ifndef EW_ST
-/* EWeb's windows in the order they were last in front, the AES's
-   stacking order as far as EWeb can know it (common's winset, the
-   guidelines' 3.2; decided 2 Dec 2026): ^W brings forward the one longest
-   behind */
-static WINSET ws;
-static int ws_ready;
-
-static WINSET *wset(void)
-{
-	if (!ws_ready) {
-		winset_init(&ws);
-		ws_ready = 1;
-	}
-	return &ws;
-}
-#endif
 
 ewin *win_new(void)
 {
