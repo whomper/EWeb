@@ -24,7 +24,7 @@ name and dates; there is no way to skip the check. A kept connection serves
 the next requests to the same server, and a new one to it resumes the TLS
 session, which saves most of the handshake.
 
-Or through the Gateway (its address in Settings > Secure, with Falcon
+Or through the Gateway (its address in Settings > Gateway, with Falcon
 mode off; always for the ST edition): every page then goes to
 AERA-Gateway's web service on a Raspberry Pi, which makes the secure
 connection (TLS 1.2 or 1.3, its certificates checked) and hands the page
@@ -64,9 +64,9 @@ sudo apt install -y git &&
 - To update: `cd ~/AERA-Gateway && ./update-pi.sh`. To check:
   `sudo aera-gateway status`, or `http://PI_IP:8280/` from a browser that
   doesn't go through the gateway.
-- In EWeb: Settings > Secure, the Gateway `PI_IP`, port `8280`; in
+- In EWeb: Settings > Gateway, the Gateway `PI_IP`, port `8280`; in
   `EWEB.PRG` turn the Direct connection off too (Options > Direct connection,
-  or its tick in Settings > Secure): while it is on, pages don't go through the Gateway.
+  or its tick in Settings > Gateway): while it is on, pages don't go through the Gateway.
 
 The gateway's own README, with its options and what to do when something
 doesn't work: [gateway/README.md](gateway/README.md#web-ewebs-gateway).

@@ -235,7 +235,7 @@ written when you quit EWeb, so that you stay logged
 in from one day to the next; the others last until you quit. A picture
 or stylesheet from another site (an advert's, a tracker's) gets no
 cookies and can't set any. The cookie jar holds 192 KB (Settings >
-Secure makes it larger or smaller, `EWEB.PRG`); when it is full, the
+General makes it larger or smaller, `EWEB.PRG`); when it is full, the
 cookies used least go first.
 
 Options > Forget cookies forgets them all at once, the file too: you are
@@ -599,7 +599,7 @@ sites made for those pages expect.
 ## Translating pages
 
 With the Gateway's translation service installed (`aera-gateway install
-translate` on the Gateway, its address in Settings > Secure), View >
+translate` on the Gateway, its address in Settings > Gateway), View >
 Translate translates every page you open, on the Gateway: nothing of the
 text leaves your home network. EWeb (not the ST edition) shows the page as
 it comes at once, then its words are sent a little at a time, those on the
@@ -789,7 +789,7 @@ has no such menu item; on a Falcon without an FPU, picking it says
 with scripts off.
 
 With the Gateway set up for it (`aera-gateway` with its browser, on
-the Gateway) and in use (its address in Settings > Secure, and on a Falcon or
+the Gateway) and in use (its address in Settings > Gateway, and on a Falcon or
 TT the Direct connection off), two things in the View menu use the Gateway's own web
 browser:
 
@@ -825,7 +825,7 @@ checked (`SIGS.DAT`).
 
 Without a Direct connection, and always in the ST edition, pages come through
 the Gateway: AERA-Gateway's web service on a Raspberry Pi in your
-home (set up as below), whose address you type in Settings > Secure. The Gateway makes the secure connection (TLS 1.3 too) and
+home (set up as below), whose address you type in Settings > Gateway. The Gateway makes the secure connection (TLS 1.3 too) and
 hands the page over your home network. It also makes each picture as the
 page can show it: one wider than the page comes made smaller, and WebP,
 AVIF and the like come as JPEG or PNG (the Gateway needs `python3-pil`, which
@@ -874,32 +874,91 @@ sudo apt install -y git &&
   goes through it (or with a Direct connection), open `http://PI_IP:8280/` (the
   Raspberry Pi's address) in EWeb: it says webgate is running.
 
-Then in EWeb: **Settings > Secure**, the Gateway `PI_IP` (the Raspberry Pi's
+Then in EWeb: **Settings > Gateway**, the Gateway `PI_IP` (the Raspberry Pi's
 address), port `8280`; on a Falcon or TT, untick Direct connection there too,
 or pages still come straight from their servers.
 
 ## Settings
 
-Options > Settings (^,) has three pages (two in the ST edition). Under
+Options > Settings (^,) has five pages: General, Look, Gateway, Scripts
+and Translate (General, Look and Gateway in the ST edition). Under
 MiNT or MagiC, it and EWeb's other dialogs open in windows of their
 own, which you can move by their title bars and close with their
 closers, as other programs' there; its alerts are the system's own.
 In a dialog, **Esc** empties the field the cursor is in, as GEM's
 dialogs do, and **Undo** (or Cancel) closes it with nothing changed.
+A number typed out of its range is refused with an alert that says what
+to type, on its page. Dialogs and alerts have the 3D look wherever the
+system has one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
 
-- **General:** whether pages' pictures are shown, the text size (per
-  cent, 50 to 200), where words typed in the address go, the disk
-  cache's size (MB, 0 for none), in `EWEB.PRG` whether a Falcon's DSP
-  does the pictures, and whether EWeb uses its own colours in 256
-  colours. Dialogs and alerts have the 3D look wherever the system has
-  one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
-- **Secure:** Direct connection (TLS on this Atari), whether the DSP
-  checks certificates, the Gateway's address and port (8280), Write
-  a log (as Options > Write a log: `EWEB.LOG` beside the program), and
-  the cookie jar's size (`EWEB.PRG`; 192 KB as it comes, 64 to 1024).
-- **Scripts** (`EWEB.PRG`): on which sites pages' scripts run: Off,
-  Chosen sites (the sites you choose) or Every site (see
-  [Pages made by scripts](#pages-made-by-scripts)).
+**General**
+
+- *Words typed in the address go to:* the address words typed in the
+  address bar (not an address) are sent to, `%s` standing for the
+  words; left empty, they go nowhere. DuckDuckGo Lite as it comes;
+  FrogFind (`http://frogfind.com/?q=%s`) is made for vintage computers.
+- *Disk cache:* its size in MB, 0 for none, 512 at most (32 as it comes
+  with TT RAM, else 2). *Write it to the disk only at quit* holds what
+  comes in memory and writes it once, when EWeb quits; off, it is
+  written a little at a time while EWeb is idle.
+- *Pictures on the DSP* (`EWEB.PRG`): a Falcon's DSP decodes JPEGs and
+  dithers pictures to the screen's colours, about eight times as quick
+  as the 68030 alone.
+- *Use the system file selector:* files are saved through the system's
+  file selector, not the family's save dialog.
+- *Cookie jar* (`EWEB.PRG`): the room for the cookies that last, in KB,
+  64 to 1024 (192 as it comes); when it is full, the least used go first.
+- *TT RAM left for others* (only where there is TT RAM): the per cent of
+  the TT RAM EWeb leaves for other programs, 0 to 90 (50 as it comes);
+  the rest keeps pages for Back and Forward, and pictures.
+
+**Look**
+
+- *Show pages' pictures:* off, only what each picture is (its words) is
+  shown, for a slow line (as View > Show pictures).
+- *Text size:* per cent, 50 to 200 (as View > Larger text and Smaller
+  text).
+- *EWeb's own colours in 256 colours:* while EWeb runs, a colour cube
+  and greys with the pale tints pages and pictures need (the system's
+  first 16 stay, and its own come back when EWeb quits); off, the
+  system's colours as they are.
+- *Narrow letters for pages made for Arial* (`EWEB.PRG`): those pages in
+  DejaVu Sans Condensed, Arial's widths; off, in DejaVu Sans.
+
+**Gateway**
+
+- *Direct connection: TLS on this Atari (68020 or better):* secure pages
+  made on the Atari itself (as Options > Direct connection). It needs
+  `CACERT.PEM` next to `EWEB.PRG`, and a Falcon or a TT; the ST edition
+  has no TLS of its own, so its tick is named *Direct connection* alone,
+  and its secure pages always come through the Gateway.
+- *Check certificates on the DSP:* the DSP does the secure connections'
+  arithmetic (a Falcon's).
+- *Through the Gateway:* the Gateway's *Address* and *Port* (8280). Pages
+  come through the Gateway when the Direct connection is off, and the
+  Gateway makes the secure connection itself (TLS 1.3 too). On the
+  Gateway it is installed with `aera-gateway install web`.
+
+`Write a log` is in the Options menu (`EWEB.LOG` beside the program: each
+connection, a secure one's handshake step by step, and where EWeb waited
+longest).
+
+**Scripts** (`EWEB.PRG`)
+
+- *Run pages' scripts (JavaScript):* Off, Chosen sites (the sites you
+  choose with Options > Run this site's scripts, which also leaves one
+  out) or Every site. On every site, a site whose scripts are too much
+  for EWeb is left out until EWeb quits. On an Atari with no FPU (68881,
+  68882) the choices are greyed: its pages are shown without scripts
+  (see [Pages made by scripts](#pages-made-by-scripts)).
+
+**Translate** (`EWEB.PRG`)
+
+- *Translate pages* (as View > Translate), *Translate into* a language,
+  and *Languages...* to choose which are offered. Pages are translated
+  on the Gateway (the Gateway page's address), where its translation is
+  installed with `aera-gateway install translate`; they are kept in its
+  memory only.
 
 The search address, the gateway's address and the answer to a page's
 question (a script's `prompt`) can be longer than their fields (255, 63
@@ -907,7 +966,8 @@ and 255 characters): the field moves along with the cursor (Shift+left
 and right: to the start and the end; ^C and ^X copy or cut the whole
 text, ^V puts the clipboard's text in at the cursor).
 
-EWeb keeps its settings in `EWEB.INF`, next to the program, with a note
+EWeb keeps its settings in `EWEB.INF`, in the boot drive's root (with
+`FOLDER=` naming EWeb's folder, which the accessory reads too), with a note
 above each and an empty line after it. A setting you change is saved
 there at once; where the window was, when you quit:
 

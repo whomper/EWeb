@@ -192,7 +192,7 @@ AERA Orchestrator stay complete, with the evidence.
   (`common/tests/ec`, `common/tests/tls030`, `common/tests/tlsovl`); `make hatarinet` runs it here
   (the DSP, ECDSA, the gateway, and "on a TT" without a DSP). The host builds keep `tls.c` and
   BearSSL linked in.
-  The Pi gateway (Settings > Secure: `FALCON=0`, `GATE=`, `GATEPORT=`; EWGET `-g`, ewrender `-W`) is AERA-Gateway's `webgate.py`, whose
+  The Pi gateway (Settings > Gateway: `FALCON=0`, `GATE=`, `GATEPORT=`; EWGET `-g`, ewrender `-W`) is AERA-Gateway's `webgate.py`, whose
   protocol EWeb's session owns (AERA-Gateway's owner session commits it): `make itest` and `make
   hatarinet` run it from EWeb's read-only `gateway/` copy (`tools/sync-gateway.sh`; `WEBGATE=` for another).
   Its `--browser` (snapshots: View > Through the Pi's browser, `SNAPSHOT=`, ewrender `-R`; live view:
@@ -256,7 +256,7 @@ AERA Orchestrator stay complete, with the evidence.
 - **Cookies** are `src/net/cookie.c` (RFC 6265bis; hooked into `http.c` by `src/browse`), kept in
   `COOKIES.TXT` next to `EWEB.PRG`, values encrypted with `EWEB.KEY` (common's `secret.c`), each kept sealed as its bytes and decrypted
   only when first sent (`plain`: 3,000 decrypted at a start were 114 M 68030 instructions), the store held
-  to the cookie jar's size (`ck_max_bytes`, Settings > Secure, `COOKIEKB=`, 192 KB; decided 28 Nov 2026;
+  to the cookie jar's size (`ck_max_bytes`, Settings > General, `COOKIEKB=`, 192 KB; decided 28 Nov 2026;
   not in the ST edition), the least used first, in one sort (`trim`, `by_use`): read
   once when needed, written once at quit (6.5). EWEB.PRG's log has no query, cookie or field (7.3). A Mac's Safari cookies come in by
   File > Import cookies... (decided 27 Nov 2026): `tools/safari-cookies.html` on the Mac (a page in any

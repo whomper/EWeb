@@ -109,7 +109,7 @@ void dlg_hebrew_changed(void)
 
 /* the values as the dialog changes them: its ticks, fields and the
    language; Cancel puts them back (settings.c) */
-enum { T_PICTURES, T_FALCON, T_DSP, T_PICDSP, T_PALETTE, T_CACHEQUIT, T_TRANSLATE, T_LOG,
+enum { T_PICTURES, T_FALCON, T_DSP, T_PICDSP, T_PALETTE, T_CACHEQUIT, T_TRANSLATE,
 #ifndef EW_ST
        T_NARROW, T_SYSFSEL,
 #endif
@@ -143,81 +143,80 @@ static void settings_drawn_now(OBJECT *t, short band)
 		gap_tag("dialog: drawn");
 		/* (for the rigs: where its pages' list is, and its size, which
 		   puts its buttons in their row: H - 2) */
-#ifdef EW_ST
-		log_event("dialog at %d %d", x, y);	/* (frozen; the rigs: row 18 of 20) */
-#else
 		log_event("dialog at %d %d size %d %d", x, y, t[0].ob_width, t[0].ob_height);
-#endif
+		/* (a page's objects in the row of air above the buttons or out
+		   of the pages' area: 0, the rigs check it; decided 2 Dec 2026) */
+		log_event("settings crowded %d", settings_crowded);
 		set_open = 1;
 	}
 	badge_open(t, band);
 }
 
+/* the family's Settings (decided 3 Dec 2026, the guidelines' 3.1): pages
+   General, Look, Gateway, then EWeb's own, Scripts and Translate; no
+   heading over a page and no explanations on it, only labels, ticks,
+   fields, choices and their units (what each does is the guide's
+   Settings chapter); Write a log in the Options menu only */
 static void page_general(SETTINGS *s, short x, short y, void *user)
 {
 	CODE_PAD((uintptr_t) s == 1, CP_DIALOGS_PAGE_GENERAL);
 	(void) y, (void) user;
-	set_tick(s, x, set_y(s, 0), "Show pages' pictures", &s_on[T_PICTURES]);
-	set_text(s, x + 3, set_y(s, 1), "(off: only their words, for a slow line)");
-	set_text(s, x, set_y(s, 2), "Text size");
-	f_zoom = set_field(s, x + 12, set_y(s, 2), s_zoom, 3, '9');
-	set_text(s, x + 16, set_y(s, 2), "%  (50 to 200)");
-	set_text(s, x, set_y(s, 3), "Words typed in the address go to:");
-	set_long(s, x, set_y(s, 4), s_search, 40, sizeof s_search - 1, 0);
-	set_text(s, x, set_y(s, 5), "(%s for the words; nothing: none)");
-	set_text(s, x, set_y(s, 6), "Disk cache");
-	f_cache = set_field(s, x + 12, set_y(s, 6), s_cache, 3, '9');
-	set_text(s, x + 16, set_y(s, 6), "MB  (0: none, 512 at most)");
-	set_tick(s, x + 3, set_y(s, 7), "Write it to the disk only at quit", &s_on[T_CACHEQUIT]);
+	set_text(s, x, set_y(s, 0), "Words typed in the address go to:");
+	set_long(s, x, set_y(s, 1), s_search, 40, sizeof s_search - 1, 0);
+	set_text(s, x, set_y(s, 2), "Disk cache");
+	f_cache = set_field(s, x + 12, set_y(s, 2), s_cache, 3, '9');
+	set_text(s, x + 16, set_y(s, 2), "MB");
+	set_tick(s, x + 3, set_y(s, 3), "Write it to the disk only at quit", &s_on[T_CACHEQUIT]);
 #ifndef EW_ST
-	set_tick(s, x, set_y(s, 8), "Pictures on the DSP (a Falcon's)", &s_on[T_PICDSP]);
-	set_tick(s, x, set_y(s, 9), "EWeb's own colours in 256 colours", &s_on[T_PALETTE]);
-	/* (off: pages made for Arial in DejaVu Sans, not its narrow face:
-	   some testers didn't like the narrow letters, decided 16 Nov 2026) */
-	set_tick(s, x, set_y(s, 10), "Narrow letters for pages made for Arial", &s_on[T_NARROW]);
+	set_tick(s, x, set_y(s, 4), "Pictures on the DSP", &s_on[T_PICDSP]);
+	/* (the family's file dialog is the default: guidelines 5.12) */
+	set_tick(s, x, set_y(s, 5), "Use the system file selector", &s_on[T_SYSFSEL]);
+	/* (decided 28 Nov 2026: the least used go first when it is full) */
+	set_text(s, x, set_y(s, 6), "Cookie jar");
+	f_ckb = set_field(s, x + 12, set_y(s, 6), s_ckb, 4, '9');
+	set_text(s, x + 17, set_y(s, 6), "KB");
 	/* (decided 4 Nov 2026: the rest of the TT RAM keeps pages and
 	   pictures; shown where there is TT RAM) */
-	/* (the family's file dialog is the default: guidelines 5.12) */
-	set_tick(s, x, set_y(s, 11), "Use the system file selector", &s_on[T_SYSFSEL]);
 	if (tt_free > 0) {
-		set_text(s, x, set_y(s, 12), "TT RAM left for others");
-		f_tt = set_field(s, x + 23, set_y(s, 12), s_tt, 2, '9');
-		set_text(s, x + 26, set_y(s, 12), "%  (0 to 90)");
+		set_text(s, x, set_y(s, 7), "TT RAM left for others");
+		f_tt = set_field(s, x + 23, set_y(s, 7), s_tt, 2, '9');
+		set_text(s, x + 26, set_y(s, 7), "%");
 	}
-#else
-	set_tick(s, x, set_y(s, 8), "EWeb's own colours in 256 colours", &s_on[T_PALETTE]);
 #endif
 }
 
-/* the family's Secure page: TLS on this Atari, or the Gateway */
-static void page_secure(SETTINGS *s, short x, short y, void *user)
+/* what is seen (the guidelines' 3.1: Look) */
+static void page_look(SETTINGS *s, short x, short y, void *user)
 {
-	int can = tls_available && get_cookie(0x5F435055L) >= 20;	/* _CPU */
-	const char *note = can ? "Needs CACERT.PEM next to EWEB.PRG" :
-			   !tls_available ? "Not in the ST edition: EWEB.PRG has it" :
-			   "Needs a 68020 or better (TT, Falcon)";
+	(void) y, (void) user;
+	set_tick(s, x, set_y(s, 0), "Show pages' pictures", &s_on[T_PICTURES]);
+	set_text(s, x, set_y(s, 1), "Text size");
+	f_zoom = set_field(s, x + 12, set_y(s, 1), s_zoom, 3, '9');
+	set_text(s, x + 16, set_y(s, 1), "%");
+	set_tick(s, x, set_y(s, 2), "EWeb's own colours in 256 colours", &s_on[T_PALETTE]);
+#ifndef EW_ST
+	/* (off: pages made for Arial in DejaVu Sans, not its narrow face:
+	   some testers didn't like the narrow letters, decided 16 Nov 2026) */
+	set_tick(s, x, set_y(s, 3), "Narrow letters for pages made for Arial", &s_on[T_NARROW]);
+#endif
+}
+
+/* the family's Gateway page (was Secure; decided 2 Dec 2026): TLS on
+   this Atari, or the Gateway, in the guidelines' words */
+static void page_gateway(SETTINGS *s, short x, short y, void *user)
+{
 	(void) y, (void) user;
 	CODE_PAD((uintptr_t) s == 1, CP_DIALOGS_PAGE_SECURE);
-	/* (plain, as the menu's: decided 17 Nov 2026, D9) */
-	set_tick(s, x, set_y(s, 0), "Direct connection", &s_on[T_FALCON]);
+	/* (the same tick as Options > Direct connection: D9; an edition with
+	   no TLS of its own names it alone) */
+	set_tick(s, x, set_y(s, 0), tls_available ? "Direct connection: TLS on this Atari (68020 or better)" :
+		 "Direct connection", &s_on[T_FALCON]);
 	set_tick(s, x + 3, set_y(s, 1), "Check certificates on the DSP", &s_on[T_DSP]);
-	set_text(s, x + 3, set_y(s, 2), note);
-	set_text(s, x, set_y(s, 3), "Gateway");
-	set_long(s, x + 11, set_y(s, 3), s_gate, 18, sizeof s_gate - 1, 0);
-	set_text(s, x + 31, set_y(s, 3), "Port");
-	f_gport = set_field(s, x + 36, set_y(s, 3), s_gport, 5, '9');
-	set_text(s, x + 3, set_y(s, 4), "Pages go through the Gateway without");
-	set_text(s, x + 3, set_y(s, 5), "a Direct connection (the ST: always).");
-	set_text(s, x + 3, set_y(s, 6), "On the Gateway: aera-gateway install web");
-	/* in the menu and here, as every app has it (D8) */
-	set_tick(s, x, set_y(s, 7), "Write a log", &s_on[T_LOG]);
-	set_text(s, x + 3, set_y(s, 8), "EWEB.LOG: each connection, step by step");
-#ifndef EW_ST
-	/* (decided 28 Nov 2026: the least used go first when it is full) */
-	set_text(s, x, set_y(s, 9), "Cookie jar");
-	f_ckb = set_field(s, x + 11, set_y(s, 9), s_ckb, 4, '9');
-	set_text(s, x + 16, set_y(s, 9), "KB  (64 to 1024)");
-#endif
+	set_text(s, x, set_y(s, 2), "Through the Gateway:");
+	set_text(s, x + 3, set_y(s, 3), "Address");
+	set_long(s, x + 12, set_y(s, 3), s_gate, 28, sizeof s_gate - 1, 0);
+	set_text(s, x + 3, set_y(s, 4), "Port");
+	f_gport = set_field(s, x + 12, set_y(s, 4), s_gport, 5, '9');
 }
 
 #ifndef EW_ST
@@ -227,15 +226,15 @@ static void page_scripts(SETTINGS *s, short x, short y, void *user)
 	(void) y, (void) user;
 	/* (decided 17 Nov 2026: D24, three of 13 wide) */
 	static const char *const which[] = { "Off", "Chosen sites", "Every site" };
+	short r;
 	set_text(s, x, set_y(s, 0), "Run pages' scripts (JavaScript)");
-	set_radio(s, x, set_y(s, 1), 13, which, 3, &s_scripts);
-	set_text(s, x + 3, set_y(s, 2), "Options > Run this site's scripts");
-	set_text(s, x + 3, set_y(s, 3), "chooses a site, or leaves one out.");
-	set_text(s, x + 3, set_y(s, 4), "On every site, one whose scripts are");
-	set_text(s, x + 3, set_y(s, 5), "too much is left out until EWeb quits.");
-	if (!br.scripts) {
-		set_text(s, x, set_y(s, 7), "This Atari has no FPU (68881, 68882):");
-		set_text(s, x, set_y(s, 8), "its pages are shown without scripts.");
+	r = set_radio(s, x, set_y(s, 1), 13, which, 3, &s_scripts);
+	if (!br.scripts && r > 0) {
+		/* no FPU (68881, 68882): no scripts here, the choice greyed (the
+		   guide says why) */
+		short k;
+		for (k = 0; k < 3; k++)
+			set_radio_enable(s, r, k, 0);
 	}
 }
 
@@ -396,15 +395,11 @@ static void languages(SETTINGS *s, void *user)
 static void page_translate(SETTINGS *s, short x, short y, void *user)
 {
 	(void) y, (void) user;
-	set_tick(s, x, set_y(s, 0), "Translate pages (as View > Translate)", &s_on[T_TRANSLATE]);
+	set_tick(s, x, set_y(s, 0), "Translate pages", &s_on[T_TRANSLATE]);
 	set_text(s, x, set_y(s, 2), "Translate into");
 	to_text();
 	to_btn = set_value(s, x + 16, set_y(s, 2), 16, to_label, choose_language, NULL);
 	set_button(s, x + 16, set_y(s, 4), 16, "Languages...", languages, NULL);
-	set_text(s, x, set_y(s, 6), "On the Gateway (Secure page's address):");
-	set_text(s, x, set_y(s, 7), "aera-gateway install translate.");
-	set_text(s, x, set_y(s, 8), "Pages are translated there and kept");
-	set_text(s, x, set_y(s, 9), "in memory only.");
 }
 #endif
 
@@ -419,9 +414,10 @@ static int settings_check(SETTINGS *s, void *user)
 	CODE_PAD((uintptr_t) s == 1, CP_DIALOGS_SETTINGS_CHECK);
 	(void) user;
 	v = atol(s_zoom);
-	if (!s_zoom[0] || v < 50 || v > 200)
+	if (!s_zoom[0] || v < 50 || v > 200) {
 		bad = "[1][The text size is a number|from 50 to 200 (per cent).][ OK ]";
-	else if (s_cache[0] && atol(s_cache) > CACHE_MAX_MB) {
+		page = 1;
+	} else if (s_cache[0] && atol(s_cache) > CACHE_MAX_MB) {
 		bad = "[1][The disk cache can be at most|512 MB: type 512 or less.][ OK ]";
 		field = f_cache;
 #ifndef EW_ST
@@ -430,12 +426,11 @@ static int settings_check(SETTINGS *s, void *user)
 		field = f_tt;
 	} else if (!s_ckb[0] || atol(s_ckb) < 64 || atol(s_ckb) > 1024) {
 		bad = "[1][The cookie jar's size is a|number from 64 to 1024 (KB).][ OK ]";
-		page = 1;
 		field = f_ckb;
 #endif
 	} else if (!s_gport[0] || (v = atol(s_gport)) < 1 || v > 65535) {
 		bad = "[1][The Gateway's port is a|number from 1 to 65535.][ OK ]";
-		page = 1;
+		page = 2;
 		field = f_gport;
 	}
 	if (bad == NULL)
@@ -455,7 +450,7 @@ int dlg_settings(void)
 {
 	CODE_PAD(set_open < -30000, CP_DIALOGS_DLG_SETTINGS);
 	static const SET_PAGE pages[] = {
-		{ "General", page_general }, { "Secure", page_secure },
+		{ "General", page_general }, { "Look", page_look }, { "Gateway", page_gateway },
 #ifndef EW_ST
 		{ "Scripts", page_scripts }, { "Translate", page_translate },
 #endif
@@ -468,7 +463,6 @@ int dlg_settings(void)
 	s_on[T_PICDSP] = opt.picdsp;
 	s_on[T_PALETTE] = opt.palette;
 	s_on[T_CACHEQUIT] = opt.cachequit;
-	s_on[T_LOG] = opt.log;
 #ifndef EW_ST
 	s_scripts = opt.runscripts;
 	s_on[T_NARROW] = opt.narrow;
@@ -490,14 +484,17 @@ int dlg_settings(void)
 	d.pages = pages;
 	d.npages = (short) (sizeof pages / sizeof pages[0]);
 	d.page_w = 44;		/* (EWeb's long fields: settings.h) */
-	/* (two rows more for the TT RAM's line, shown only with TT RAM: under
-	   the buttons it was, a FireBee tester's screenshot, 13 Nov 2026; and
-	   two for EWEB.PRG's narrow letters' tick) */
-	d.height = 20;
+	/* the fullest page's rows from row 2, the row of air, the buttons'
+	   row (decided 2 and 3 Dec 2026; settings_crowded 0, logged for the
+	   rigs): the Gateway page's five on the ST edition; General's seven
+	   in EWEB.PRG, eight with TT RAM's line (shown only where there is
+	   TT RAM: under the buttons it was, a FireBee tester's screenshot,
+	   13 Nov 2026) */
+	d.height = 12;
 #ifndef EW_ST
-	d.height = 24;		/* (and two for the file selector's tick, guidelines 5.12) */
+	d.height = 15;
 	if (tt_free > 0)
-		d.height = 26;
+		d.height = 16;
 #endif
 	d.check = settings_check;
 	gap_tag("dialog: made");
@@ -541,7 +538,6 @@ int dlg_settings(void)
 		str_copy(opt.translate_to, s_to, sizeof opt.translate_to);
 	opt.runscripts = s_scripts;
 #endif
-	opt.log = s_on[T_LOG];
 	if (s_on[T_FALCON] != opt.falcon)
 		falcon_mode_set(s_on[T_FALCON]);	/* says why when it can't */
 	return 1;

@@ -1582,15 +1582,16 @@ def scripts_modes(site):
         ev = r.wait(r"shown ", 120)
         check("scripts: on every site, a site not chosen runs them", ran is not None and ev is not None and
               ev.endswith("title Tabs ready"), str(r.events()[-8:]))
-        # Settings > Scripts (looked at in its screenshot): the third page
-        # in the list (640x480's 8x16 characters: rows 2, 4 and 6, half a
-        # character between them); Undo keeps them (Esc would empty a field: 3.5)
+        # Settings > Scripts (looked at in its screenshot): the fourth page
+        # in the list, after General, Look and Gateway (640x480's 8x16
+        # characters: rows 2, 4, 6 and 8, half a character between them);
+        # Undo keeps them (Esc would empty a field: 3.5)
         r.key(COMMA, (CTRL,))
         at = r.wait(r"dialog at ", 60)
         if at is not None:
             dx, dy = (int(v) for v in at.split()[2:4])
             time.sleep(2)
-            r.mouse.click(dx + 5 * 8, dy + 6 * 16 + 2 * 8 + 8)
+            r.mouse.click(dx + 5 * 8, dy + 8 * 16 + 3 * 8 + 8)
             time.sleep(2)
             r.shot(0)
         r.key(UNDO)
@@ -1810,20 +1811,34 @@ def dialogs():
                 # stop it
                 settle = 3 if prg == "EWEB.PRG" else 20
 
+                where = {}
+
                 def settings(n):
                     """the Settings shown (8x16 characters) and their
                     background where nothing is drawn on it: right of OK
-                    (row 18), and right of the General page's tenth row
-                    (past its words, which end by column 53)"""
+                    (its row H - 2), and right of the General page's
+                    first row (its words end by column 48, its address
+                    field on the row under it by 55)"""
                     r.key(COMMA, (CTRL,))
                     at = r.wait(r"dialog at ", 120)
                     if at is None:
                         return []
-                    dx, dy = (int(v) for v in at.split()[2:4])
+                    dx, dy, dw, dh = (int(v) for v in at.split()[2:4] + at.split()[5:7])
+                    where.update(x=dx, y=dy, w=dw, h=dh)
                     time.sleep(3)
                     im = Image.open(r.shot(n)).convert("RGB")
-                    return [im.getpixel((dx + 58 * 8 + 2, dy + 18 * 16 + 8)),
-                            im.getpixel((dx + 55 * 8, dy + (4 + 9) * 16 + 2 + 9 * 6 + 8))]
+                    return [im.getpixel((dx + 58 * 8 + 2, dy + (dh // 16 - 2) * 16 + 8)),
+                            im.getpixel((dx + 56 * 8, dy + 2 * 16 + 2 + 8))]
+
+                def tab(k):
+                    """the list's page k (0: General), rows 2, 4, 6 ... half a
+                    character lower each step"""
+                    r.mouse.click(where["x"] + 5 * 8, where["y"] + (2 + 2 * k) * 16 + k * 8 + 8)
+                    time.sleep(2 if prg == "EWEB.PRG" else 6)
+
+                def dialog_shot(n):
+                    im = Image.open(r.shot(n)).convert("RGB")
+                    return im.crop((where["x"], where["y"], where["x"] + where["w"], where["y"] + where["h"]))
 
                 white = lambda px: px and all(p == (255, 255, 255) for p in px)
                 grey = lambda px: px and all(p[0] == p[1] == p[2] and 64 < p[0] < 255 for p in px)
@@ -1841,9 +1856,28 @@ def dialogs():
                 check("dialogs: %s, Find: Esc empties the field, the dialog stays" % name,
                       ev is not None and ev.startswith("found 1 of "), "\n".join(r.events()[-4:]))
                 time.sleep(settle)
+                mark = len(r.events())
                 px = settings(0)
                 check("dialogs: %s, Settings %s" % (name, "in 3D" if in3d else "flat"),
                       grey(px) if in3d else white(px), str(px))
+                crowded = [e for e in r.events()[mark:] if e.startswith("settings crowded ")]
+                check("dialogs: %s, Settings: no page's object in the row of air or outside its area" % name,
+                      crowded == ["settings crowded 0"], str(crowded))
+                # each page shown from General, the fullest, and again from
+                # another: the same (nothing of General left after a switch;
+                # decided 2 Dec 2026)
+                npages = 5 if prg == "EWEB.PRG" else 3
+                same = []
+                for k in range(1, npages):
+                    tab(k)
+                    a = dialog_shot(20 + k)
+                    tab(npages - 1 if k != npages - 1 else 1)
+                    tab(k)
+                    b = dialog_shot(30 + k)
+                    same.append(a.tobytes() == b.tobytes())
+                    tab(0)
+                check("dialogs: %s, Settings: each page from General as from another page (nothing left)" % name,
+                      all(same) and len(same) == npages - 1, str(same))
                 r.key(RETURN)
                 saved_ok = r.wait(r"settings ", 120) == "settings changed"
                 time.sleep(settle)
@@ -1868,6 +1902,7 @@ def dialogs():
                 # stays; Return answers the alert, Undo cancels
                 mark = len(r.events())
                 settings(3)
+                tab(1)			# (Look: its text size the field the cursor is in)
                 r.key(ESC)
                 time.sleep(1)
                 r.key(RETURN)
@@ -1880,7 +1915,7 @@ def dialogs():
                 r.key(UNDO)
                 ev = r.wait(r"settings (kept|changed)$", 120)
                 check("dialogs: %s, Settings: a text size out of range refused by an alert, nothing changed" % name,
-                      ref is not None and ref == "settings refused: page 1" and kept,
+                      ref is not None and ref == "settings refused: page 2" and kept,
                       "\n".join(r.events()[mark:]))
                 check("dialogs: %s, Settings: after the alert Undo cancels" % name,
                       kept and ev == "settings kept", "\n".join(r.events()[mark:]))
@@ -3208,24 +3243,26 @@ def translate_settings(log):
             at = r.wait(r"dialog at ", 120)
             dx, dy = (int(v) for v in at.split()[2:4])
             time.sleep(2)
-            # the fourth page's name in the list (8x16 characters: column 3,
-            # line 8, three gaps of 8 above it)
-            r.mouse.click(dx + 4 * 8, dy + 8 * 16 + 3 * 8 + 8)
+            # the fifth page's name in the list, after General, Look,
+            # Gateway and Scripts (8x16 characters: column 3, line 10, four
+            # gaps of 8 above it)
+            r.mouse.click(dx + 4 * 8, dy + 10 * 16 + 4 * 8 + 8)
             time.sleep(2)
             r.shot(0)
             # Translate into: the button at column 31, the page's third row
-            # (line 6, two gaps of 6 and 2)
-            r.mouse.click(dx + 34 * 8, dy + 6 * 16 + 14 + 8)
+            # (line 4: a page starts at row 2, no heading since 3 Dec 2026;
+            # two gaps of 6 and 2)
+            r.mouse.click(dx + 34 * 8, dy + 4 * 16 + 14 + 8)
             time.sleep(4)
             r.shot(1)
             # the pop-up over it (5.7), the chosen row on the button (none
             # chosen: the first, English); its second row, Hebrew, a row of
             # 18 pixels lower
-            r.mouse.click(dx + 34 * 8, dy + 6 * 16 + 14 + 18 + 8)
+            r.mouse.click(dx + 34 * 8, dy + 4 * 16 + 14 + 18 + 8)
             chosen = r.wait(r"translate into ", 60)
             time.sleep(2)
             # Languages...: two rows down; Esc closes it, nothing sent
-            r.mouse.click(dx + 34 * 8, dy + 8 * 16 + 14 + 12 + 8)
+            r.mouse.click(dx + 34 * 8, dy + 6 * 16 + 14 + 12 + 8)
             time.sleep(5)
             r.shot(2)
             r.key(ESC)
