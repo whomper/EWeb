@@ -844,23 +844,8 @@ short wind_calc(short type, short kind, short x, short y, short w, short h,
    messages, the same as the last one delivered, the button up, within
    40 ms of the call (common/tests/arrowed). A held button's repeats come
    with it down and are kept. Not on MagiC or MiNT, nor on EmuTOS, which
-   do otherwise.
-   EmuTOS 1.4's AES sends WM_ARROWED again at once while the button is
-   held, every 15 ms or so with no delay, and once more as it is let go: a
-   click of 20 ms gave three, of 120 ms sixteen (Hatari, Falcon-4:16 and
-   ST:mono; common/tests/arrowed). There a press is given its first
-   message, then nothing for EMU_DELAY ms, then at most one each EMU_EVERY
-   ms while it is held, as TOS's own repeat (decided 3 Dec 2026: one click,
-   one step, guidelines 5.1). A message for the same window and part within
-   EMU_GAP ms of the last one seen belongs to the same press; one waiting
-   when the call came, for the last window and part, with the button up,
-   is a press the program was too busy to see end, and goes too. */
+   do otherwise */
 static short arr_win = -1, arr_what;
-#define EMU_DELAY 250
-#define EMU_EVERY 60
-#define EMU_GAP 100
-static short emu_win = -1, emu_what;
-static u32 emu_first, emu_passed, emu_seen;
 
 /* A multitasking AES (XaAES, in the hub's rig, 4 Nov 2026) holds a double
    click's presses back and hands the pair to no one who asked for one click
@@ -888,34 +873,6 @@ static int is_emutos(void)
 		e = os_magic == 0x45544F53L;
 	}
 	return e;
-}
-
-static int emu_arrows(void)
-{
-	static short k = -1;
-	if (k < 0)
-		k = is_emutos() && !get_cookie(0x4D616758L) && !get_cookie(0x4D694E54L);	/* MagX, MiNT */
-	return k;
-}
-
-/* EmuTOS: 1 when this WM_ARROWED is one of the AES's early or fast repeats, to be dropped */
-static int emu_repeat(const short *msg, short button, u32 called)
-{
-	u32 now = tos_ms();
-	int target = msg[3] == emu_win && msg[4] == emu_what;
-	int same = target && now - emu_seen < EMU_GAP;
-	emu_seen = now;
-	if (target && !(button & 1) && now - called < 40)
-		return 1;	/* waiting already, the button up: a press over (the program was busy) */
-	if (same && (now - emu_first < EMU_DELAY || now - emu_passed < EMU_EVERY))
-		return 1;
-	if (!same) {
-		emu_win = msg[3];
-		emu_what = msg[4];
-		emu_first = now;
-	}
-	emu_passed = now;
-	return 0;
 }
 
 static int arrow_echoes(void)
@@ -1049,7 +1006,7 @@ short evnt_multi_(short flags, short clicks, short mask, short state,
 {
 	for (;;) {
 		short last = arr_win, which;	/* only the very next event can be its echo */
-		u32 called = last >= 0 || emu_arrows() ? tos_ms() : 0, t0 = called;
+		u32 t0 = last >= 0 ? tos_ms() : 0;
 		/* A wait for the left button's press, asked as 0x101 or as the plain 1, 1, 1 that filepick's, EFTP's
 		   and the guidelines' 5.8 window loops ask: XaAES drops a double click whole for either (the hub's
 		   rig, 9 Nov 2026). Asked for two as 0x102, the plain 1, 1, 1's state 1 makes it hand back the
@@ -1066,11 +1023,6 @@ short evnt_multi_(short flags, short clicks, short mask, short state,
 			kq_fix(ev);
 		if (two && (which & MU_BUTTON))
 			aes_double = ev->breturn >= 2;
-		if ((which & MU_MESAG) && msg[0] == WM_ARROWED && emu_arrows() && emu_repeat(msg, ev->mbutton, called)) {
-			if (which & ~MU_MESAG)
-				return ev->which = (short) (which & ~MU_MESAG);
-			continue;
-		}
 		if (!(which & MU_MESAG) || msg[0] != WM_ARROWED || !arrow_echoes())
 			return which;
 		if (msg[3] == last && msg[4] == arr_what && !(ev->mbutton & 1) && tos_ms() - t0 < 40) {
