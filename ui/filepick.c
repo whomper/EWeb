@@ -43,6 +43,16 @@ static char s_path[FP_PATH], s_mask[FP_NAMEW + 1], t_mask[FP_NAMEW + 1], v_mask[
 /* save mode (filepick_save): the Name field holds the name to save as, one
    row is chosen at a time, All and None are hidden */
 static int saving;
+/* folder mode (filepick_folder): the default button takes the folder shown; files are shown greyed (or hidden:
+   FP_FOLDER_FILES) and can't be chosen, one folder row at a time, All and None hidden. Built with -DFP_FOLDERS
+   (and -DFP_PLACES for a place); without it CHOOSING is 0, its branches fold away and the dialog's bytes are as
+   they were */
+#ifdef FP_FOLDERS
+static int choosing;
+#define CHOOSING choosing
+#else
+#define CHOOSING 0
+#endif
 
 /* the place beside the drives (filepick.h), the app's: 0, the dialog as before */
 #ifdef FP_PLACES
@@ -176,11 +186,11 @@ static void build(void)
 	/* a white well with a frame: ten rows and its edges */
 	obj(O_LIST, G_BOX, 0, 0, 0x00FF1100L, 1, 8, 40, (short)(2 << 8 | 10));
 	obj(O_INFO, G_STRING, 0, 0, (long)s_info, 1, (short)(4 << 8 | 18), 40, 1);
-	obj(O_ALL, G_BUTTON, SELECTABLE | EXIT | (saving ? HIDETREE : 0), 0, (long)"All", 1, (short)(4 << 8 | 20), 5, 1);
-	obj(O_NONE, G_BUTTON, SELECTABLE | EXIT | (saving ? HIDETREE : 0), 0, (long)"None", 7, (short)(4 << 8 | 20), 6, 1);
+	obj(O_ALL, G_BUTTON, SELECTABLE | EXIT | (saving || CHOOSING ? HIDETREE : 0), 0, (long)"All", 1, (short)(4 << 8 | 20), 5, 1);
+	obj(O_NONE, G_BUTTON, SELECTABLE | EXIT | (saving || CHOOSING ? HIDETREE : 0), 0, (long)"None", 7, (short)(4 << 8 | 20), 6, 1);
 	/* Cancel then OK, 10 wide, at W - 24 and W - 12 (5.10, D26) */
 	obj(O_CANCEL, G_BUTTON, SELECTABLE | EXIT, 0, (long)"Cancel", 18, (short)(4 << 8 | 20), 10, 1);
-	obj(O_ADD, G_BUTTON, SELECTABLE | EXIT | DEFAULT, 0, (long)spec->ok, 30, (short)(4 << 8 | 20), 10, 1);
+	obj(O_ADD, G_BUTTON, SELECTABLE | EXIT | DEFAULT, 0, (long)(CHOOSING ? FP_CHOOSE_OK : spec->ok), 30, (short)(4 << 8 | 20), 10, 1);
 #ifdef FP_PLACES
 	/* the place's Find button, hidden elsewhere */
 	obj(O_FIND, G_BUTTON, SELECTABLE | EXIT | HIDETREE, 0, (long)"", 34, 6, 7, 1);
@@ -413,6 +423,10 @@ static void info(void)
 		snprintf(s_info, sizeof(s_info), "%d file%s", files, files == 1 ? "" : "s");
 	if (saving)
 		snprintf(s_info, sizeof(s_info), "%d file%s of this type here", files, files == 1 ? "" : "s");
+	if (CHOOSING) {
+		int dirs_here = dl.nview - files;
+		snprintf(s_info, sizeof(s_info), "%d folder%s here", dirs_here, dirs_here == 1 ? "" : "s");
+	}
 #ifdef FP_PLACES
 	if (IN_PLACE)
 		place_info(files);
@@ -526,6 +540,8 @@ static void row_at(int r, GRECT *clip)
 		fill(&t, 0);
 	if (!e)
 		return;
+	if (CHOOSING && !e->dir)
+		fl |= TX_DIM;		/* (a file: shown, not chosen) */
 #ifdef FP_PLACES
 	if (IN_PLACE && !e->dir) {
 		place_row(e, x, y, lr.x + w - 4, fl);
@@ -953,13 +969,16 @@ static void select_to(int r, int shift)
 {
 	if (r < 0 || r >= dl.nview)
 		return;
-	if (saving)
+	if (saving || CHOOSING)
 		shift = 0;
 	snap();
 	fp_cur = r;
 	if (shift && anchor >= 0)
 		dl_select_range(&dl, anchor, fp_cur);
-	else {
+	else if (CHOOSING && !dl_at(&dl, fp_cur)->dir) {
+		dl_select_all(&dl, 0);	/* (the keys' place on a file: nothing chosen) */
+		anchor = fp_cur;
+	} else {
 		dl_select_only(&dl, fp_cur);
 		anchor = fp_cur;
 	}
@@ -989,8 +1008,10 @@ static int list_press(short mx, short my, short ks)
 	if (r < 0)
 		return 0;
 	dbl = press_double((short)r, mx, my);
+	if (CHOOSING && !dl_at(&dl, r)->dir)
+		return 0;		/* (a file can't be chosen here) */
 	snap();
-	if (saving)
+	if (saving || CHOOSING)
 		ks = 0;
 	if (ks & 3) {
 		dl_toggle(&dl, r);
@@ -1019,7 +1040,7 @@ static int list_press(short mx, short my, short ks)
 		}
 		return 0;
 	case PRESS_DRAG: {
-		if (saving)
+		if (saving || CHOOSING)
 			return 0;
 		/* the rows it passes, from where it began; the list moves on
 		   at its edges */
@@ -1139,7 +1160,7 @@ static void field_set_mode(void)
 #ifdef FP_PLACES
 	mode_now = IN_PLACE;
 #endif
-	tree[O_ALL].ob_flags = SELECTABLE | EXIT | (saving || IN_PLACE ? HIDETREE : 0);
+	tree[O_ALL].ob_flags = SELECTABLE | EXIT | (saving || CHOOSING || IN_PLACE ? HIDETREE : 0);
 	tree[O_NONE].ob_flags = tree[O_ALL].ob_flags;
 #ifdef FP_PLACES
 	tree[O_FIND].ob_flags = SELECTABLE | EXIT | (IN_PLACE && !saving ? 0 : HIDETREE);
@@ -1395,7 +1416,11 @@ static int run(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], vo
 	field_idx = &idx;
 	idle_fn = idle;
 	dl_init(&dl);
-	dl_types(&dl, sp->types, sp->ntypes);
+	if (CHOOSING && !FP_FOLDER_FILES) {
+		static const DL_TYPE none[] = { { "Folders", "\x7f" } };	/* (no file has it: the folders alone) */
+		dl_types(&dl, none, 1);
+	} else
+		dl_types(&dl, sp->types, sp->ntypes);
 	build();
 	ted_path.te_txtlen = FP_PATH;
 	finding = 0;
@@ -1465,14 +1490,19 @@ static int run(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], vo
 					do_find();
 				else
 #endif
-				if (saving ? c && c->dir && c->sel && list_keys :
+				if (CHOOSING) {
+					if (c && c->dir && c->sel)
+						open_row(fp_cur);	/* (a folder chosen: opened; Return again takes it) */
+					else
+						done = 2;
+				} else if (saving ? c && c->dir && c->sel && list_keys :
 				    c && c->dir && (!k || (k == 1 && c->sel)))
 					open_row(fp_cur);
 				else
 					done = 2;
 			} else if (scan == 0x61)			/* Undo */
 				done = 1;
-			else if (!saving && !IN_PLACE && key_ctrl(e.kstate, e.kreturn) && (a == 1 || (a | 0x20) == 'a')) {	/* ^A */
+			else if (!saving && !CHOOSING && !IN_PLACE && key_ctrl(e.kstate, e.kreturn) && (a == 1 || (a | 0x20) == 'a')) {	/* ^A */
 				dl_select_all(&dl, 1);
 				draw_list();
 				show_info();
@@ -1594,6 +1624,15 @@ static int run(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], vo
 #ifdef FP_PLACES
 	mode_now = -1;
 #endif
+	if (CHOOSING) {
+		/* the folder shown (in the place with its prefix: "LIB:\\Manuals\\") */
+		snprintf(dir, FP_PATH, "%s", dir_now);
+		dl_free(&dl);
+		if (done != 2 || snprintf(path, pathlen, "%s", dir_now) >= pathlen)
+			return 0;
+		dl_recent_front(recent[0], FP_PATH, FP_RECENT, dir_now);
+		return 1;
+	}
 	if (saving) {
 		snprintf(dir, FP_PATH, "%s", dir_now);
 		dl_free(&dl);
@@ -1693,3 +1732,43 @@ int filepick_save(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH],
 	}
 	return r;
 }
+
+#ifdef FP_FOLDERS
+/* the system's selector for a folder (filepick_system): the folder of what was chosen, or of the path line
+   when only a folder was given */
+static int folder_system(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], char *path, int pathlen)
+{
+#define p fs.sys.path
+#define folder fs.sys.folder
+#define name fs.sys.name
+	short button = 0;
+	if (dir[0])
+		snprintf(p, sizeof(p), "%s*.*", dir);
+	else
+		snprintf(p, sizeof(p), "%c:\\*.*", (char)('A' + Dgetdrv()));
+	name[0] = 0;
+	fsel_exinput(p, name, &button, sp->title);
+	fsel_settle();
+	if (!button || !dl_folder_of(p, folder, sizeof(folder)) || snprintf(path, pathlen, "%s", folder) >= pathlen)
+		return 0;
+	snprintf(dir, FP_PATH, "%s", folder);
+	dl_recent_front(recent[0], FP_PATH, FP_RECENT, folder);
+	return 1;
+#undef p
+#undef folder
+#undef name
+}
+
+int filepick_folder(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], char *path, int pathlen,
+		    void (*idle)(void))
+{
+	int r;
+	if (filepick_system)
+		return folder_system(sp, dir, recent, path, pathlen);
+	saving = 0;
+	choosing = 1;
+	r = run(sp, dir, recent, 0, idle, path, pathlen);
+	choosing = 0;
+	return r;
+}
+#endif
