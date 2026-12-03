@@ -1,0 +1,13 @@
+page 608 x 204, background ffffff, 10 items, 2 links, title "grid line names, pictures in fr and auto columns"
+fill 6,6 596x16 #eeeeee
+text 6,19 177x17 #000000 cond13 link 0 "From bleed-start to bleed-end."
+fill 48,22 512x122 #ffffee
+image 48,22 159x122 guessed link 1 "A long caption of the picture, as the site writes it in its alt text, longer than the column it is in" file://./tests/layout/img/missing.jpg
+fill 48,22 159x122 #00000000 link 1
+text 220,35 306x17 #000000 cond13 link 0 "The headline beside the picture, in the article's other"
+text 220,51 84x17 #000000 cond13 link 0 "eight columns."
+image 6,150 96x48 link 2 "two" file://./tests/layout/img/two.png
+fill 6,150 96x48 #00000000 link 2
+text 112,163 245x17 #000000 cond13 link 0 "Headline beside a picture in auto columns."
+link 1 file://./tests/layout/gridnames.html#a
+link 2 file://./tests/layout/gridnames.html#b

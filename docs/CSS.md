@@ -121,10 +121,13 @@ Falcons, and a divide that costs 40 to 80 cycles.
   grid (since 21 Oct 2026: `grid-template-columns` and `-rows` as track
   lists with `fr`, `minmax()`, `fit-content()` and `repeat()`, `auto-fill`
   and `auto-fit` too; `grid-template-areas`; `grid-auto-columns`, `-rows`
-  and `-flow`; the line longhands with numbers, `span` and areas' names;
+  and `-flow`; the line longhands with numbers, `span`, areas' names and
+  line names (since 3 Dec 2026: `[a b]` in the track lists kept with their
+  lines, each copy of a `repeat(N, ...)` its own, none in an auto repeat; a
+  name placing an item at `name-start` or `name-end`, else at the line
+  `name`; not `span name` nor `name N`: themarker.com's frame);
   `justify-items` and `justify-self`; the shorthands `grid-row`,
-  `grid-column`, `grid-area` and `grid-template` (rows / columns); line
-  names are read past), `gap`, `overflow`, `opacity`, `content`, and their
+  `grid-column`, `grid-area` and `grid-template` (rows / columns)), `gap`, `overflow`, `opacity`, `content`, and their
   shorthands. Since 22 Oct 2026, for translucency (`DESIGN.md`):
   `pointer-events`; `background-clip` (with `-webkit-background-clip` and
   the `background` shorthand's box); and of what EWeb doesn't draw, what
