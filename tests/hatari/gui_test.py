@@ -2069,7 +2069,7 @@ def screens():
                 r.key(COMMA, (CTRL,))
                 ev = r.wait(r"settings shown", 60)
                 time.sleep(2)  # (drawn and waiting for keys)
-                r.key(TAB)
+                # (the search address is General's first field, where the dialog starts: decided 3 Dec 2026)
                 for _ in range(45):	# (DuckDuckGo Lite's address, 38, since 1.29)
                     r.key(BACKSPACE)
                 long_search = "http://search.example.com/the/words/typed/in/the/address/go/here/s"
@@ -2360,7 +2360,7 @@ def st():
                 # the key's character)
                 r.key(COMMA, (CTRL,))
                 ev = r.wait(r"settings shown", 120)
-                r.key(TAB)
+                # (the search address is General's first field, where the dialog starts: decided 3 Dec 2026)
                 for _ in range(30):
                     r.key(BACKSPACE)
                 long_search = "http://search.example.com/the/words/typed/in/the/address/go/here/s"
