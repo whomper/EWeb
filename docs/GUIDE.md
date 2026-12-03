@@ -931,11 +931,11 @@ system has one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
 
 **Gateway**
 
-- *Direct connection: TLS on this Atari (68020 or better):* secure pages
-  made on the Atari itself (as Options > Direct connection). It needs
+- *Direct connection:* secure pages made on the Atari itself (as
+  Options > Direct connection), with TLS on a 68020 or better. It needs
   `CACERT.PEM` next to `EWEB.PRG`, and a Falcon or a TT; the ST edition
-  has no TLS of its own, so its tick is named *Direct connection* alone,
-  and its secure pages always come through the Gateway.
+  has no TLS of its own, so its secure pages always come through the
+  Gateway.
 - *Check certificates on the DSP:* the DSP does the secure connections'
   arithmetic (a Falcon's).
 - *Through the Gateway:* the Gateway's *Address* and *Port* (8280). Pages

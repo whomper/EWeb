@@ -1338,7 +1338,7 @@ def browse():
         def import_file():
             n0 = len(r.events())
             r.mouse.move(16 + 8 * len(" EWeb  Fi"), 5)	# the File menu, dropped
-            r.mouse.click(16 + 8 * len(" EWeb  File"), 19 + 4 * 16 + 8)	# Import cookies...
+            r.mouse.click(16 + 8 * len(" EWeb  File"), 19 + 3 * 16 + 8)	# Import cookies...
             ev = r.wait(r"geom ", 60)
             time.sleep(2)
             r.type("IMP*")			# (the mask: IMPORT.TXT alone)

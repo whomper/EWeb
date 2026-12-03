@@ -207,10 +207,9 @@ static void page_gateway(SETTINGS *s, short x, short y, void *user)
 {
 	(void) y, (void) user;
 	CODE_PAD((uintptr_t) s == 1, CP_DIALOGS_PAGE_SECURE);
-	/* (the same tick as Options > Direct connection: D9; an edition with
-	   no TLS of its own names it alone) */
-	set_tick(s, x, set_y(s, 0), tls_available ? "Direct connection: TLS on this Atari (68020 or better)" :
-		 "Direct connection", &s_on[T_FALCON]);
+	/* (the same tick as Options > Direct connection: D9; its words alone,
+	   as the 3 Dec 2026 standard has them, in the page's 44 columns) */
+	set_tick(s, x, set_y(s, 0), "Direct connection", &s_on[T_FALCON]);
 	set_tick(s, x + 3, set_y(s, 1), "Check certificates on the DSP", &s_on[T_DSP]);
 	set_text(s, x, set_y(s, 2), "Through the Gateway:");
 	set_text(s, x + 3, set_y(s, 3), "Address");
