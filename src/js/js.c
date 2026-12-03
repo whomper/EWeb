@@ -5329,6 +5329,28 @@ int js_page(doc *d, const char *url, const char *base, const js_host *h)
 	if ((j = calloc(1, sizeof *j)) == NULL)
 		return JS_NO_MEMORY;
 	j->d = d;
+	/* the page's own scripts (those in it, not fetched) over the budget
+	   by themselves: over it before anything is fetched or run, QuickJS
+	   not even started (iamexpat.nl's article, 3 Dec 2026: 2.4 MB of
+	   Next.js's data in 252 scripts, which came to the budget only after
+	   90 s of fetching and running) */
+	for (n = d->root; n != NULL; n = next_in(n, d->root, !is_html(n, T_TEMPLATE)))
+		if (is_html(n, T_SCRIPT) && dn_attr(n, "src") == NULL) {
+			const char *type = dn_attr(n, "type");
+			const dnode *c;
+			if (type != NULL && !classic(type))
+				continue;
+			for (c = n->first; c != NULL; c = c->next)
+				if (c->type == DN_TEXT)
+					j->bytes += (long) c->len;
+		}
+	if (j->bytes > JS_MAX_SOURCE) {
+		j->over = 1;
+		d->js = j;
+		d->js_free = js_drop;
+		return JS_TOO_MUCH;
+	}
+	j->bytes = 0;
 	j->h = *h;
 	str_copy(j->url, url, sizeof j->url);
 	str_copy(j->base, base, sizeof j->base);

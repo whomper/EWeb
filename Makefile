@@ -1720,6 +1720,7 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	python3 tests/js/run.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/js/kept.py build/asan/ewrender binary/EWEB.FNT build/host/aerajsc
 	python3 tests/js/needs.py build/asan/ewrender binary/EWEB.FNT
+	python3 tests/js/inline.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/svgcss.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/deep32.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/planes.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender

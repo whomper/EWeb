@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 AERA | Erez Yaary -->
+<!-- A "</script>" inside a script's string (html.c's js_string; iamexpat.nl's
+     article, 3 Dec 2026: Next.js's data held an Instagram embed's
+     <script src=...></script>, and the rest of the data was shown above the
+     page): the script goes on to its own end, while a "</script>" in code,
+     after a regular expression or a comment with a quote, or after a string
+     left open on an earlier line, still ends it. -->
+<!-- expect: "after one" -->
+<!-- expect: "after two" -->
+<!-- expect: "after three" -->
+<!-- expect: "after four" -->
+<!-- expect: "all four ran" -->
+<!-- absent: mainEntity -->
+<html><head><title>a script's end tag in its string</title>
+<script>var one = "{\"html\":\"<p>a post</p>\\n<script src=\\\"//example.com/embed.js\\\"></script>\\n\",\"mainEntity\":1}";</script>
+</head><body>
+<p>after one</p>
+<script>var two = /"/g; var two2 = 'it' + "s";</script>
+<p>after two</p>
+<script>var three = 3; // it's a comment
+</script>
+<p>after three</p>
+<script>var four = 4; /* "a
+comment */ var four2 = "x";</script>
+<p>after four</p>
+<script>
+if (typeof one === "string" && one.indexOf("mainEntity") > 0 && two.source === '"' && three === 3 && four === 4)
+	document.body.appendChild(document.createTextNode("all four ran"));
+else
+	document.body.appendChild(document.createTextNode("FAIL: a script was cut"));
+</script>
+</body></html>
