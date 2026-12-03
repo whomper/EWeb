@@ -38,8 +38,9 @@ MAX_ID = 39              # ClaudeST keeps item ids up to this many characters
 MOVED_CHAT = ("claude.ai has moved this chat to its new chat system, and ClaudeST "
               "could not open its new part. It shows what it can, but can't add to it: "
               "to keep going, start a new chat, or continue this one on claude.ai.")
-HISTORY_MESSAGES = 14    # how much of a long chat to send to the Atari (a third
-                         # of 40, decided 26 Nov 2026: no one scrolls back further)
+HISTORY_MESSAGES = 7     # how much of a long chat to send to the Atari (a third
+                         # of 40, decided 26 Nov 2026: no one scrolls back further;
+                         # halved, decided 3 Dec 2026)
 
 
 # ---------------------------------------------------------------------------
@@ -502,8 +503,9 @@ class Session:
             if len(msgs) > HISTORY_MESSAGES:
                 self.message("I", "%d earlier messages are not shown." % (len(msgs) - HISTORY_MESSAGES))
                 msgs = msgs[-HISTORY_MESSAGES:]
-            for role, body in msgs:
-                self.message(role, body)
+            if not self.history(msgs):
+                self.online()           # another asked for: the Atari's line is served now
+                return
             if getattr(self.be, "code_partial", False):
                 self.message("I", "This session is too long to read to its end at once: "
                              "later messages are not shown yet. Open it again to read on "
@@ -535,8 +537,9 @@ class Session:
         if len(msgs) > HISTORY_MESSAGES:
             self.message("I", "%d earlier messages are not shown." % (len(msgs) - HISTORY_MESSAGES))
             msgs = msgs[-HISTORY_MESSAGES:]
-        for role, body in msgs:
-            self.message(role, body)
+        if not self.history(msgs):
+            self.online()
+            return
         if self.readonly:
             self.message("I", MOVED_CHAT)
         self.online()
@@ -645,6 +648,18 @@ class Session:
             self.send_list("PROJECT", name, chats, back=True)
         self._usage_at = -1e9           # a reply uses some of the session
         self.online()
+
+    def history(self, msgs):
+        """a chat's or session's messages to the Atari; False, the rest
+        left unsent, once it asks for something else (another chat clicked
+        while this one came in, 2 Dec 2026: a slow link held the bridge in
+        this loop until all of it had gone, the Atari drawing it under the
+        new chat's title)"""
+        for role, body in msgs:
+            if self.atari_wants():
+                return False
+            self.message(role, body)
+        return True
 
     def follow(self, run, fmt=None):
         """RUN(on_delta), a Code session's reply followed as it comes; the
