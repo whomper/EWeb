@@ -32,29 +32,32 @@ const MBAR_TITLE *acc_bar;	/* main.c's menu bar's table and tree, for the toolba
 MBAR *acc_mbar;
 
 /* EWEB.INF's lines the accessory needs before its heap is taken (TTLEAVE=,
-   HEAPKB=, FOLDER=): the file read once into a buffer of its own, nothing
-   malloc'd (the guidelines' 2.1) */
-static char acc_inf[8192];
-static int acc_inf_read;
+   HEAPKB=, FOLDER=): the file read once into acc_boot's buffer, on its
+   stack, nothing malloc'd (the guidelines' 2.1). Not in the BSS: 8 KB
+   that EWEB.PRG never used were what the news page lacked on a 4 MB
+   Falcon under NVDI in 1.35's candidate (a face without its glyphs) */
+#define ACC_INF 8192
 
-static void acc_peek(const char *key, char *out, int size)
+static void acc_read_inf(char *inf)
 {
 	char path[64];
+	int h;
+	inf[0] = 0;
+	snprintf(path, sizeof path, "%c:\\eweb.inf", 'A' + boot_drive());	/* (main.c's inf_path) */
+	if ((h = pf_open(path, PF_READ)) >= 0) {
+		long n = pf_read(h, inf, ACC_INF - 1);
+		pf_close(h);
+		inf[n > 0 ? n : 0] = 0;
+	}
+}
+
+static void acc_peek(const char *inf, const char *key, char *out, int size)
+{
 	const char *t, *k;
 	int kl = (int) strlen(key);
 	out[0] = 0;
-	if (!acc_inf_read) {
-		int h;
-		acc_inf_read = 1;
-		snprintf(path, sizeof path, "%c:\\eweb.inf", 'A' + boot_drive());	/* (main.c's inf_path) */
-		if ((h = pf_open(path, PF_READ)) >= 0) {
-			long n = pf_read(h, acc_inf, sizeof acc_inf - 1);
-			pf_close(h);
-			acc_inf[n > 0 ? n : 0] = 0;
-		}
-	}
-	for (t = acc_inf; (k = strstr(t, key)) != NULL; t = k + kl)
-		if (k == acc_inf || k[-1] == '\n') {
+	for (t = inf; (k = strstr(t, key)) != NULL; t = k + kl)
+		if (k == inf || k[-1] == '\n') {
 			int n = (int) strcspn(k + kl, "\r\n");
 			str_copy(out, k + kl, n + 1 < size ? n + 1 : size);
 			return;
@@ -80,20 +83,21 @@ static void acc_no_room(void)
    the ST RAM the screen needs (ui/stpool.c) */
 void acc_boot(short *work_out)
 {
-	char v[200];
+	char v[200], inf[ACC_INF];
 	long tt, st, kb, pool, screen;
 	int leave = 50;
 	menu_register(ap_id, "  E-Web");	/* the family's Desk entry: E- and what it is (29 Nov 2026) */
-	acc_peek("NATFEATS=", v, sizeof v);
+	acc_read_inf(inf);
+	acc_peek(inf, "NATFEATS=", v, sizeof v);
 	nf_on = atoi(v) != 0;	/* (the rigs': settings_load reads it again) */
 	if (acc_no_ttram()) {
 		log_event("accessory: no TT RAM, nothing taken");
 		acc_no_room();
 	}
-	acc_peek("TTLEAVE=", v, sizeof v);
+	acc_peek(inf, "TTLEAVE=", v, sizeof v);
 	if (v[0])
 		leave = atoi(v) < 0 ? 0 : atoi(v) > 90 ? 90 : atoi(v);
-	acc_peek("HEAPKB=", v, sizeof v);
+	acc_peek(inf, "HEAPKB=", v, sizeof v);
 	kb = atol(v);
 	tt = (long) Mxalloc(-1L, 1);
 	if (kb <= 0)
@@ -113,7 +117,7 @@ void acc_boot(short *work_out)
 	/* no file left open across an event call (2.2) */
 	dc_keep_shut = 1;
 	br_save_shut = 1;
-	acc_peek("FOLDER=", opt.workdir, sizeof opt.workdir);
+	acc_peek(inf, "FOLDER=", opt.workdir, sizeof opt.workdir);
 	str_trim(opt.workdir);
 	{
 		int n = (int) strlen(opt.workdir);
