@@ -270,6 +270,7 @@ static const MBAR_ITEM m_view[] = {
 static MBAR_ITEM m_bm[3 + BM_MENU + 1];
 static char bm_text[BM_MENU][40];
 static unsigned bm_seen;
+static int bm_shown;		/* (the bookmarks in the menu: as many as fit, bm_items) */
 #ifndef EW_ST
 /* Window: EWeb's open windows, the oldest first, by their pages' titles,
    the one in front ticked; choosing one brings it to the front (the owner,
@@ -329,7 +330,8 @@ static MBAR mb;
    their addresses) in the system font's characters, cut to fit */
 static void bm_items(void)
 {
-	int i, n = 0;
+	int i, n = 0, width = 22;	/* ("  Show bookmarks  ^B ") */
+	CODE_PAD(loading < -30000, CP_MAIN_BM_ITEMS);
 	m_bm[n].text = "Add bookmark";
 	m_bm[n].key = "^D";
 	m_bm[n++].cmd = C_BMADD;
@@ -339,20 +341,34 @@ static void bm_items(void)
 	for (i = 0; i < bm_n && i < BM_MENU; i++) {
 		char t[160];
 		const char *u = bm_list[i].url, *s = strstr(u, "://");
+		atari_text(bm_list[i].title[0] ? bm_list[i].title : s ? s + 3 : u, t, sizeof t);
+		if (strlen(t) > 30)
+			strcpy(t + 27, "...");
+		/* the AES saves what is under a drop-down in a quarter of the
+		   screen's memory: a bigger one bombs as it drops down (a
+		   bookmark file from Safari, 4 Dec 2026). So the menu lists the
+		   bookmarks that fit, measured as common's mbar_build makes the
+		   box ("  Text  "), with its edges and the words it is saved in;
+		   Show bookmarks has them all */
+		{
+			int w = (int)strlen(t) + 4 > width ? (int)strlen(t) + 4 : width;
+			long need = ((long)w * gl_wchar + 32) * ((long)(n + 1 + (i == 0)) * gl_hchar + 4);
+			if (need > (long)scr_w * scr_h / 4)
+				break;
+			width = w;
+		}
 		if (i == 0) {
 			m_bm[n].text = "-";
 			m_bm[n].key = 0;
 			m_bm[n++].cmd = 0;
 		}
-		atari_text(bm_list[i].title[0] ? bm_list[i].title : s ? s + 3 : u, t, sizeof t);
-		if (strlen(t) > 30)
-			strcpy(t + 27, "...");
 		str_copy(bm_text[i], t, sizeof bm_text[i]);
 		m_bm[n].text = bm_text[i];
 		m_bm[n].key = 0;
 		m_bm[n++].cmd = C_BM + i;
 	}
 	memset(&m_bm[n], 0, sizeof m_bm[n]);
+	bm_shown = i;
 	bm_seen = bm_changes;
 }
 
@@ -648,7 +664,7 @@ void menu_update(void)
 	enable(C_BMSHOW, !loading);
 	{
 		int i;
-		for (i = 0; i < bm_n && i < BM_MENU; i++)
+		for (i = 0; i < bm_shown; i++)
 			enable(C_BM + i, !loading);
 	}
 	enable(C_SETTINGS, !loading);
@@ -3247,7 +3263,7 @@ void command(int cmd)
 	}
 	case C_BMSHOW: go("about:bookmarks"); break;
 	default:
-		if (cmd >= C_BM && cmd < C_BM + BM_MENU && cmd - C_BM < bm_n)
+		if (cmd >= C_BM && cmd < C_BM + BM_MENU && cmd - C_BM < bm_shown)
 			go(bm_list[cmd - C_BM].url);
 #ifndef EW_ST
 		else if (cmd >= C_WIN && cmd < C_WIN + win_n && win_listed[cmd - C_WIN] != NULL &&

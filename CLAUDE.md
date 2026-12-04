@@ -274,9 +274,11 @@ AERA Orchestrator stay complete, with the evidence.
   (`fuzz_cookie`, which imports its input too), `make itest` (`/site/cookie/`), `make hatarifiles`.
 - **Bookmarks** are `src/browse/bookmark.c` (`BOOKMARK.HTM` next to `EWEB.PRG`, Netscape's bookmark
   file; read once a start for the Bookmarks menu, one safe save at each change), listed on
-  `about:bookmarks` (`src/browse`). After changing them: `make test` (`tests/browse/bmtest.c`),
-  `make hatarigui`, `make hatarifiles`. **The history** is `src/browse/history.c` (`HISTORY.TXT`
-  next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first
+  `about:bookmarks` (`src/browse`). The menu lists as many as fit in the AES's buffer for what is
+  under a drop-down, a quarter of the screen (`bm_items` in `ui/main.c`; a bigger one bombed, a
+  user's Safari bookmarks, 4 Dec 2026). After changing them: `make test` (`tests/browse/bmtest.c`),
+  `make hatarigui`, `make hatarifiles`, and `tests/hatari/bmmenu.py` after changing the menu.
+  **The history** is `src/browse/history.c` (`HISTORY.TXT` next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first
   marked; written once at quit; the newest
   1000), listed on `about:history`; **visited links** are `src/browse/visited.c` (each link joined
   by `url_join_quick` where it can, else parsed; colours only, `src/css`; none on a page whose
