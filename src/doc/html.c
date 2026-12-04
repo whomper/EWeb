@@ -760,100 +760,10 @@ static long end_tag(P *p, const uint8_t *s0, const uint8_t **sp, int text_state)
 	return (long) (x - s) + 2;
 }
 
-/* "script" in any case at x (the page ends with a 0) */
-static int is_script6(const uint8_t *x)
-{
-	static const char w[] = "script";
-	int i;
-	for (i = 0; i < 6; i++)
-		if ((x[i] | 0x20) != (uint8_t) w[i])
-			return 0;
-	return 1;
-}
-
-/* 1 when a script's "</script" at lt is inside one of its strings ('...' or
-   "...", which end with their line) and the page has another "</script"
-   after it: the author's slip, the end of its script still to come.
-   iamexpat.nl's article (3 Dec 2026): Next.js's data for a page puts the
-   article's HTML in a string, and an Instagram embed's
-   <script src=...></script> in it ended the script there, the rest of the
-   data shown above the page. The HTML Standard ends it (13.2.5.15-17);
-   Chromium does, then the site's scripts write the page again, which
-   EWeb's don't. Each byte of the script is read once (js_at), only in a
-   script that has an end tag in it. */
-static int js_string(P *p, const uint8_t *lt)
-{
-	const uint8_t *s = p->js_at, *x;
-	uint8_t q = p->js_q, prev = p->js_prev, c;
-
-	if (s == NULL || s > lt)
-		return 0;
-	while (s < lt) {
-		c = *s++;
-		switch (q) {
-		case 0:
-			if (c == '"' || c == '\'' || c == '`') {
-				q = c;
-			} else if (c == '/') {
-				if (*s == '/' && s < lt) {
-					q = '/';
-					s++;
-				} else if (*s == '*' && s < lt) {
-					q = '*';
-					s++;
-				} else if (!prev || strchr("(,=:[!&|?{};+-*%<>~^", prev)) {
-					q = 'r';
-				} else {
-					prev = c;
-				}
-			} else if (c > ' ') {
-				prev = c;
-			}
-			break;
-		case '"':
-		case '\'':
-		case '`':
-			if (c == '\\' && s < lt)
-				s++;
-			else if (c == q)
-				q = 0, prev = 'a';
-			else if ((c == '\n' || c == '\r') && q != '`')
-				q = 0, prev = 0;
-			break;
-		case '/':
-			if (c == '\n' || c == '\r')
-				q = 0;
-			break;
-		case '*':
-			if (c == '*' && *s == '/' && s < lt)
-				q = 0, s++;
-			break;
-		case 'r':
-		case 'c':
-			if (c == '\\' && s < lt)
-				s++;
-			else if (c == '\n' || c == '\r')
-				q = 0, prev = 0;
-			else if (q == 'r' && c == '[')
-				q = 'c';
-			else if (q == 'c' && c == ']')
-				q = 'r';
-			else if (q == 'r' && c == '/')
-				q = 0, prev = 'a';
-			break;
-		}
-	}
-	p->js_at = s;
-	p->js_q = q;
-	p->js_prev = prev;
-	if (q != '"' && q != '\'')
-		return 0;
-	/* another "</script" to end it */
-	for (x = lt + 2; (x = memchr(x, '<', (size_t) (p->e - x))) != NULL; x++)
-		if (x[1] == '/' && p->e - x >= 8 && is_script6(x + 2))
-			return 1;
-	return 0;
-}
+/* (at the file's end: a function added in the middle moves every one
+   after it, which no pad between objects puts back) */
+static int is_script6(const uint8_t *x);
+static int js_string(P *p, const uint8_t *lt) __attribute__((noinline));
 
 /* the next token, in p->t (a function of its own, so that its loops
    keep their pointers in registers) */
@@ -996,8 +906,7 @@ static __attribute__((noinline)) int tok(P *p)
 		TEXT(s - 1, 1);
 	}
 	case S_SCRIPT_LT:
-		if (*s == '/' && p->nlast == 6 && is_script6(s + 1) &&
-		    js_string(p, s - 1)) {
+		if (*s == '/' && js_string(p, s - 1)) {
 			p->state = S_SCRIPT;
 			TEXT(s - 1, 1);
 		}
@@ -5350,3 +5259,98 @@ dnode *html_element(doc *d, const char *name, size_t len)
 	return n;
 }
 #endif
+
+/* "script" in any case at x (the page ends with a 0) */
+static int is_script6(const uint8_t *x)
+{
+	static const char w[] = "script";
+	int i;
+	for (i = 0; i < 6; i++)
+		if ((x[i] | 0x20) != (uint8_t) w[i])
+			return 0;
+	return 1;
+}
+
+/* 1 when a script's "</script" at lt (an end tag for it) is inside one of its strings ('...' or
+   "...", which end with their line) and the page has another "</script"
+   after it: the author's slip, the end of its script still to come.
+   iamexpat.nl's article (3 Dec 2026): Next.js's data for a page puts the
+   article's HTML in a string, and an Instagram embed's
+   <script src=...></script> in it ended the script there, the rest of the
+   data shown above the page. The HTML Standard ends it (13.2.5.15-17);
+   Chromium does, then the site's scripts write the page again, which
+   EWeb's don't. Each byte of the script is read once (js_at), only in a
+   script that has an end tag in it. */
+static int js_string(P *p, const uint8_t *lt)
+{
+	const uint8_t *s = p->js_at, *x;
+	uint8_t q = p->js_q, prev = p->js_prev, c;
+
+	if (p->nlast != 6 || !is_script6(lt + 2) || s == NULL || s > lt)
+		return 0;
+	while (s < lt) {
+		c = *s++;
+		switch (q) {
+		case 0:
+			if (c == '"' || c == '\'' || c == '`') {
+				q = c;
+			} else if (c == '/') {
+				if (*s == '/' && s < lt) {
+					q = '/';
+					s++;
+				} else if (*s == '*' && s < lt) {
+					q = '*';
+					s++;
+				} else if (!prev || strchr("(,=:[!&|?{};+-*%<>~^", prev)) {
+					q = 'r';
+				} else {
+					prev = c;
+				}
+			} else if (c > ' ') {
+				prev = c;
+			}
+			break;
+		case '"':
+		case '\'':
+		case '`':
+			if (c == '\\' && s < lt)
+				s++;
+			else if (c == q)
+				q = 0, prev = 'a';
+			else if ((c == '\n' || c == '\r') && q != '`')
+				q = 0, prev = 0;
+			break;
+		case '/':
+			if (c == '\n' || c == '\r')
+				q = 0;
+			break;
+		case '*':
+			if (c == '*' && *s == '/' && s < lt)
+				q = 0, s++;
+			break;
+		case 'r':
+		case 'c':
+			if (c == '\\' && s < lt)
+				s++;
+			else if (c == '\n' || c == '\r')
+				q = 0, prev = 0;
+			else if (q == 'r' && c == '[')
+				q = 'c';
+			else if (q == 'c' && c == ']')
+				q = 'r';
+			else if (q == 'r' && c == '/')
+				q = 0, prev = 'a';
+			break;
+		}
+	}
+	p->js_at = s;
+	p->js_q = q;
+	p->js_prev = prev;
+	if (q != '"' && q != '\'')
+		return 0;
+	/* another "</script" to end it */
+	for (x = lt + 2; (x = memchr(x, '<', (size_t) (p->e - x))) != NULL; x++)
+		if (x[1] == '/' && p->e - x >= 8 && is_script6(x + 2))
+			return 1;
+	return 0;
+}

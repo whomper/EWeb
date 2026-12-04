@@ -1393,154 +1393,10 @@ static int icloud_share(const FETCH *f, share *sh)
 	return 1;
 }
 
-/* a Box shared link (app.box.com/s/NAME, or a company's own
-   NAME.app.box.com/s/... and /v/VANITY, a folder in it .../folder/ID):
-   its page is a script's, but it comes with the folder's list as JSON,
-   Box.postStreamData: the shared item ("sharedName", "itemType") and the
-   folder's items, each "typedID" (d_ a folder, f_ a file), "name" and
-   "itemSize", 20 a page ("pageCount": ?page=N the next). A folder opens
-   as a folder (this page again), a file downloads from Box's
-   box_download_shared_file. Its Download all is a script's (a zip Box
-   makes through its API), so there is none here */
-static int box_url(const char *url)
-{
-	const char *h, *p;
-	if (strncmp(url, "https://", 8) != 0)
-		return 0;
-	h = url + 8;
-	if ((p = strchr(h, '/')) == NULL || p - h < 11 || memcmp(p - 11, "app.box.com", 11) != 0 ||
-	    (p - h > 11 && p[-12] != '.'))
-		return 0;
-	return !strncmp(p, "/s/", 3) || !strncmp(p, "/v/", 3);
-}
-
-/* a size Box gives in bytes (digits at p) as the page shows it: past 2 GB
-   in GB or TB (a 68030's long holds no more) */
-static void box_size(char *out, int size, const char *p)
-{
-	unsigned long long v = 0;
-	if (*p < '0' || *p > '9')
-		return;
-	for (; *p >= '0' && *p <= '9'; p++)
-		v = v * 10 + (unsigned) (*p - '0');
-	if (v < 0x7fffffffULL)
-		share_size(out, size, (long) v);
-	else if (v < 1024ULL << 30)
-		snprintf(out, size, "%lu GB", (unsigned long) ((v + (512UL << 20)) >> 30));
-	else
-		snprintf(out, size, "%lu.%lu TB", (unsigned long) (v >> 40), (unsigned long) (((v >> 30) & 1023) * 10 / 1024));
-}
-
-static void box_items(const char *data, long len, const char *base, const char *shared, share *sh)
-{
-	const char *p, *e = data + len, *end, *v;
-	if ((p = find_text(data, len, "\"items\":[")) == NULL)
-		return;
-	p += 8;
-	if ((end = json_end(p)) == NULL || end > e)
-		return;
-	while (sh->n < SHARE_MAX && (p = find_text(p, (long) (end - p), "{\"typedID\":\"")) != NULL) {
-		share_item *it = &sh->it[sh->n];
-		const char *o = p, *oe = json_end(p);
-		char tid[40];
-		const char *sz = NULL;
-		if (oe == NULL || oe > end)
-			break;
-		p = oe;
-		if (json_str(o + 11, tid, sizeof tid) == NULL || (tid[0] != 'd' && tid[0] != 'f') || tid[1] != '_')
-			continue;
-		if ((v = find_text(o, (long) (oe - o), "\"name\":\"")) == NULL ||
-		    json_str(v + 7, it->name, sizeof it->name) == NULL || !it->name[0])
-			continue;
-		if ((v = find_text(o, (long) (oe - o), "\"itemSize\":")) != NULL)
-			sz = v + 11;
-		if (sz != NULL)
-			box_size(it->size, sizeof it->size, sz);
-		if (tid[0] == 'd') {
-			it->folder = 1;
-			snprintf(it->url, sizeof it->url, "%s/folder/%s", base, tid + 2);
-		} else {
-			const char *h = base + 8, *s = strchr(h, '/');
-			share_type(it->type, sizeof it->type, it->name);
-			snprintf(it->url, sizeof it->url,
-				 "https://%.*s/index.php?rm=box_download_shared_file&shared_name=%s&file_id=%s",
-				 (int) (s - h), h, shared, tid);
-		}
-		sh->n++;
-	}
-}
-
-static int box_share(browser *b, const FETCH *f, share *sh)
-{
-	char base[512], shared[96], kind[16], page[640];
-	const char *d, *v, *e, *s;
-	long pages = 1, i;
-	size_t n;
-	if (!box_url(f->url) || f->status != 200 || f->data == NULL ||
-	    (d = find_text(f->data, f->len, "Box.postStreamData = ")) == NULL)
-		return 0;
-	e = f->data + f->len;
-	shared[0] = kind[0] = 0;
-	if ((v = find_text(d, (long) (e - d), "\"sharedName\":\"")) != NULL)
-		json_str(v + 13, shared, sizeof shared);
-	if ((v = find_text(d, (long) (e - d), "\"itemType\":\"")) != NULL)
-		json_str(v + 11, kind, sizeof kind);
-	if (!shared[0])
-		return 0;
-	/* the link without its query: /s/NAME or /v/NAME and /folder/ID */
-	n = strcspn(f->url, "?#");
-	if (n >= sizeof base)
-		return 0;
-	memcpy(base, f->url, n);
-	base[n] = 0;
-	sh->service = "Box";
-	s = strchr(base + 8, '/');
-	snprintf(sh->host, sizeof sh->host, "%.*s", (int) (s - base - 8), base + 8);
-	str_copy(sh->page, f->url, sizeof sh->page);
-	if ((v = find_text(d, (long) (e - d), "\"currentFolderName\":\"")) != NULL)
-		json_str(v + 20, sh->title, sizeof sh->title);
-	if (!strcmp(kind, "file")) {
-		/* a file's own link: its name from the page's JSON ("name" of
-		   the shared file), the file from its item's ID */
-		share_item *it = &sh->it[0];
-		long id = (v = find_text(d, (long) (e - d), "\"itemID\":")) != NULL ? strtol(v + 9, NULL, 10) : 0;
-		if (id <= 0)
-			return 0;
-		if ((v = find_text(d, (long) (e - d), "\"name\":\"")) != NULL)
-			json_str(v + 7, it->name, sizeof it->name);
-		if (!it->name[0])
-			str_copy(it->name, "The file", sizeof it->name);
-		str_copy(sh->title, it->name, sizeof sh->title);
-		share_type(it->type, sizeof it->type, it->name);
-		if ((v = find_text(d, (long) (e - d), "\"itemSize\":")) != NULL)
-			box_size(it->size, sizeof it->size, v + 11);
-		snprintf(it->url, sizeof it->url,
-			 "https://%s/index.php?rm=box_download_shared_file&shared_name=%s&file_id=f_%ld", sh->host,
-			 shared, id);
-		sh->n = 1;
-		return 1;
-	}
-	/* (a folder in the link: its address's /folder/ID kept for its
-	   folders' own, which go one deeper from the link's root) */
-	if ((s = strstr(base + 8, "/folder/")) != NULL)
-		base[s - base] = 0;
-	box_items(f->data, f->len, base, shared, sh);
-	if ((v = find_text(d, (long) (e - d), "\"pageCount\":")) != NULL)
-		pages = strtol(v + 12, NULL, 10);
-	for (i = 2; i <= pages && i <= 10 && sh->n < SHARE_MAX; i++) {
-		FETCH *g = malloc(sizeof *g);
-		if (g == NULL)
-			break;
-		snprintf(page, sizeof page, "%.*s?page=%ld", (int) n, f->url, i);
-		if (fetch(b, page, f->url, 0, "text/html,*/*;q=0.1", 4L << 20, 1, NULL, g) && g->status == 200 &&
-		    g->data != NULL)
-			box_items(g->data, g->len, base, shared, sh);
-		free(g->data);
-		free(g);
-	}
-	sh->empty = "Nothing to show: the folder is empty.";
-	return 1;
-}
+/* Box's shared links: at the file's end (a function added in the middle
+   moves every one after it, which no pad between objects puts back) */
+static int box_url(const char *url) __attribute__((noinline));
+static int box_share(browser *b, const FETCH *f, share *sh) __attribute__((noinline));
 
 /* a page's <meta property="og:NAME" content="..."> into out ("" if it
    has none) */
@@ -7576,3 +7432,160 @@ int br_save_url(browser *b, const char *url, const char *given, char *path, int 
 	}
 	return BRS_SAVED;
 }
+
+#ifndef EW_ST
+/* a Box shared link (app.box.com/s/NAME, or a company's own
+   NAME.app.box.com/s/... and /v/VANITY, a folder in it .../folder/ID):
+   its page is a script's, but it comes with the folder's list as JSON,
+   Box.postStreamData: the shared item ("sharedName", "itemType") and the
+   folder's items, each "typedID" (d_ a folder, f_ a file), "name" and
+   "itemSize", 20 a page ("pageCount": ?page=N the next). A folder opens
+   as a folder (this page again), a file downloads from Box's
+   box_download_shared_file. Its Download all is a script's (a zip Box
+   makes through its API), so there is none here */
+static int box_url(const char *url)
+{
+	const char *h, *p;
+	if (strncmp(url, "https://", 8) != 0)
+		return 0;
+	h = url + 8;
+	if ((p = strchr(h, '/')) == NULL || p - h < 11 || memcmp(p - 11, "app.box.com", 11) != 0 ||
+	    (p - h > 11 && p[-12] != '.'))
+		return 0;
+	return !strncmp(p, "/s/", 3) || !strncmp(p, "/v/", 3);
+}
+
+/* a size Box gives in bytes (digits at p) as the page shows it: past 2 GB
+   in GB or TB (a 68030's long holds no more) */
+static void box_size(char *out, int size, const char *p)
+{
+	unsigned long long v = 0;
+	if (*p < '0' || *p > '9')
+		return;
+	for (; *p >= '0' && *p <= '9'; p++)
+		v = v * 10 + (unsigned) (*p - '0');
+	if (v < 1024)
+		snprintf(out, size, "%lu bytes", (unsigned long) v);
+	else if (v < 1024UL * 1024)
+		snprintf(out, size, "%lu KB", (unsigned long) ((v + 512) >> 10));
+	else if (v < 100UL * 1024 * 1024)
+		snprintf(out, size, "%lu.%lu MB", (unsigned long) (v >> 20), (unsigned long) ((v & 0xfffff) * 10 >> 20));
+	else if (v < 0x7fffffffULL)
+		snprintf(out, size, "%lu MB", (unsigned long) ((v + (512UL << 10)) >> 20));
+	else if (v < 1024ULL << 30)
+		snprintf(out, size, "%lu GB", (unsigned long) ((v + (512UL << 20)) >> 30));
+	else
+		snprintf(out, size, "%lu.%lu TB", (unsigned long) (v >> 40), (unsigned long) (((v >> 30) & 1023) * 10 / 1024));
+}
+
+static void box_items(const char *data, long len, const char *base, const char *shared, share *sh)
+{
+	const char *p, *e = data + len, *end, *v;
+	if ((p = find_text(data, len, "\"items\":[")) == NULL)
+		return;
+	p += 8;
+	if ((end = bc_json_end(p)) == NULL || end > e)
+		return;
+	while (sh->n < SHARE_MAX && (p = find_text(p, (long) (end - p), "{\"typedID\":\"")) != NULL) {
+		share_item *it = &sh->it[sh->n];
+		const char *o = p, *oe = bc_json_end(p);
+		char tid[40];
+		const char *sz = NULL;
+		if (oe == NULL || oe > end)
+			break;
+		p = oe;
+		if (bc_json_str(o + 11, tid, sizeof tid) == NULL || (tid[0] != 'd' && tid[0] != 'f') || tid[1] != '_')
+			continue;
+		if ((v = find_text(o, (long) (oe - o), "\"name\":\"")) == NULL ||
+		    bc_json_str(v + 7, it->name, sizeof it->name) == NULL || !it->name[0])
+			continue;
+		if ((v = find_text(o, (long) (oe - o), "\"itemSize\":")) != NULL)
+			sz = v + 11;
+		if (sz != NULL)
+			box_size(it->size, sizeof it->size, sz);
+		if (tid[0] == 'd') {
+			it->folder = 1;
+			snprintf(it->url, sizeof it->url, "%s/folder/%s", base, tid + 2);
+		} else {
+			const char *h = base + 8, *s = strchr(h, '/');
+			share_type(it->type, sizeof it->type, it->name);
+			snprintf(it->url, sizeof it->url,
+				 "https://%.*s/index.php?rm=box_download_shared_file&shared_name=%s&file_id=%s",
+				 (int) (s - h), h, shared, tid);
+		}
+		sh->n++;
+	}
+}
+
+static int box_share(browser *b, const FETCH *f, share *sh)
+{
+	char base[512], shared[96], kind[16], page[640];
+	const char *d, *v, *e, *s;
+	long pages = 1, i;
+	size_t n;
+	if (!box_url(f->url) || f->status != 200 || f->data == NULL ||
+	    (d = find_text(f->data, f->len, "Box.postStreamData = ")) == NULL)
+		return 0;
+	e = f->data + f->len;
+	shared[0] = kind[0] = 0;
+	if ((v = find_text(d, (long) (e - d), "\"sharedName\":\"")) != NULL)
+		bc_json_str(v + 13, shared, sizeof shared);
+	if ((v = find_text(d, (long) (e - d), "\"itemType\":\"")) != NULL)
+		bc_json_str(v + 11, kind, sizeof kind);
+	if (!shared[0])
+		return 0;
+	/* the link without its query: /s/NAME or /v/NAME and /folder/ID */
+	n = strcspn(f->url, "?#");
+	if (n >= sizeof base)
+		return 0;
+	memcpy(base, f->url, n);
+	base[n] = 0;
+	sh->service = "Box";
+	s = strchr(base + 8, '/');
+	snprintf(sh->host, sizeof sh->host, "%.*s", (int) (s - base - 8), base + 8);
+	str_copy(sh->page, f->url, sizeof sh->page);
+	if ((v = find_text(d, (long) (e - d), "\"currentFolderName\":\"")) != NULL)
+		bc_json_str(v + 20, sh->title, sizeof sh->title);
+	if (!strcmp(kind, "file")) {
+		/* a file's own link: its name from the page's JSON ("name" of
+		   the shared file), the file from its item's ID */
+		share_item *it = &sh->it[0];
+		long id = (v = find_text(d, (long) (e - d), "\"itemID\":")) != NULL ? strtol(v + 9, NULL, 10) : 0;
+		if (id <= 0)
+			return 0;
+		if ((v = find_text(d, (long) (e - d), "\"name\":\"")) != NULL)
+			bc_json_str(v + 7, it->name, sizeof it->name);
+		if (!it->name[0])
+			str_copy(it->name, "The file", sizeof it->name);
+		str_copy(sh->title, it->name, sizeof sh->title);
+		share_type(it->type, sizeof it->type, it->name);
+		if ((v = find_text(d, (long) (e - d), "\"itemSize\":")) != NULL)
+			box_size(it->size, sizeof it->size, v + 11);
+		snprintf(it->url, sizeof it->url,
+			 "https://%s/index.php?rm=box_download_shared_file&shared_name=%s&file_id=f_%ld", sh->host,
+			 shared, id);
+		sh->n = 1;
+		return 1;
+	}
+	/* (a folder in the link: its address's /folder/ID kept for its
+	   folders' own, which go one deeper from the link's root) */
+	if ((s = strstr(base + 8, "/folder/")) != NULL)
+		base[s - base] = 0;
+	box_items(f->data, f->len, base, shared, sh);
+	if ((v = find_text(d, (long) (e - d), "\"pageCount\":")) != NULL)
+		pages = strtol(v + 12, NULL, 10);
+	for (i = 2; i <= pages && i <= 10 && sh->n < SHARE_MAX; i++) {
+		FETCH *g = malloc(sizeof *g);
+		if (g == NULL)
+			break;
+		snprintf(page, sizeof page, "%.*s?page=%ld", (int) n, f->url, i);
+		if (fetch(b, page, f->url, 0, "text/html,*/*;q=0.1", 4L << 20, 1, NULL, g) && g->status == 200 &&
+		    g->data != NULL)
+			box_items(g->data, g->len, base, shared, sh);
+		free(g->data);
+		free(g);
+	}
+	sh->empty = "Nothing to show: the folder is empty.";
+	return 1;
+}
+#endif

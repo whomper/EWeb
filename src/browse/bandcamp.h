@@ -63,8 +63,8 @@ bc_album *au_one(const char *url, const char *title);
 
 /* a JSON string at p (its opening quote) into out, UTF-8, \u escapes undone;
    the place after it, or NULL (Box's shared folders use it too) */
-const char *json_str(const char *p, char *out, int size);
+const char *bc_json_str(const char *p, char *out, int size);
 /* the end of the JSON object or array at p, strings passed over, or NULL */
-const char *json_end(const char *p);
+const char *bc_json_end(const char *p);
 
 #endif
