@@ -14,7 +14,9 @@ ui/win.c), each case RUNS times:
             each picture after 6 s): one line each (while the page itself
             is fetched the arrows are not taken, ui/win.c's WM_ARROWED:
             that page is about to go);
-  held      the down arrow held 1.5 s: several lines;
+  held      the down arrow held 1.5 s: more than a click's one line (on
+            the 8 MHz ST two or three, each line's scroll a few hundred ms;
+            1.36 there: 3, 2, 2);
   track     one click on the track under the slider: one page.
 
 EWEB.PRG on the stock Falcon (Falcon-4:16, TOS 4.04 where it is here) and
@@ -179,7 +181,7 @@ def run(spec):
             press(r, down[0], down[1], 1500)
             time.sleep(3)
             s = steps(r, mark)
-            check(len(s) >= 3 and all(e.startswith("arrowed 3 ") for e in s),
+            check(len(s) >= 2 and all(e.startswith("arrowed 3 ") for e in s),
                   "%s run %d: the down arrow held 1.5 s, several lines (%d)" % (spec, n, len(s)), str(s[:4]))
             r.shot("%d-held" % n)
             r.key("Home")
