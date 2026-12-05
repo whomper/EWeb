@@ -1210,6 +1210,12 @@ def browse():
             m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
             if m:
                 area = tuple(int(m.group(i)) for i in range(1, 5))
+                # (the grid made again with the icon that came at rest, its
+                # picture decoded: the pointer moved only after, as Hatari's
+                # pointer, moved meanwhile, came to rest off the host's and
+                # the clicks below missed, twice, 5 Dec 2026)
+                r.wait(r"pictures about:bookmarks ", 15)
+                time.sleep(1)
                 r.mouse.move(8 * len(" EWeb  File  Edit  View  Book"), 5)	# the Bookmarks menu, dropped
                 r.shot(12)
                 # a click on the page's empty part closes it (TOS 4 holds a
