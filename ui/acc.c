@@ -23,6 +23,7 @@
 #include "stpool.h"
 #include "dcache.h"
 #include "browse.h"
+#include "font.h"
 #include "mbar.h"
 #include "popup.h"
 
@@ -117,6 +118,7 @@ void acc_boot(short *work_out)
 	/* no file left open across an event call (2.2) */
 	dc_keep_shut = 1;
 	br_save_shut = 1;
+	font_keep_shut = 1;
 	acc_peek(inf, "FOLDER=", opt.workdir, sizeof opt.workdir);
 	str_trim(opt.workdir);
 	{

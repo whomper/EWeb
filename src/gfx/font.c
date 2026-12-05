@@ -19,6 +19,10 @@
 #include "inflate.h"
 
 static int fh = -1;			/* EWEB.FNT, open while the fonts are */
+#ifndef EW_ST
+int font_keep_shut;			/* (the accessory) */
+static char fpath[256];			/* EWEB.FNT, opened for each read when font_keep_shut */
+#endif
 static uint16_t ncodes, nfaces, nblocks;
 static uint16_t *codes;			/* the first block's, sorted */
 static uint16_t nx, *xcodes;		/* the other blocks' codes, block by block, each
@@ -105,6 +109,26 @@ static int read_at(int h, long off, void *buf, long n)
 	return pf_seek(h, off) == off && pf_read(h, buf, n) == n;
 }
 
+/* EWEB.FNT for a read: the file kept open, or (font_keep_shut, the
+   accessory) opened now and shut after it, as a handle the accessory
+   opened is the program in front's and gone, or another file, once
+   another program is (the guidelines' 2.2; the owner's photo, 5 Dec 2026:
+   the home page's text not drawn, about:bookmarks empty) */
+static int fnt_open(void)
+{
+#ifndef EW_ST
+	return font_keep_shut && fh < 0 && fpath[0] ? pf_open(fpath, PF_READ) : fh;
+#else
+	return fh;
+#endif
+}
+
+static void fnt_done(int h)
+{
+	if (h >= 0 && h != fh)
+		pf_close(h);
+}
+
 
 int font_init(const char *path)
 {
@@ -113,6 +137,10 @@ int font_init(const char *path)
 	int h, i, b, v3, ok = 0;
 
 	font_free();
+#ifndef EW_ST
+	strncpy(fpath, path, sizeof fpath - 1);
+	fpath[sizeof fpath - 1] = 0;
+#endif
 	h = pf_open(path, PF_READ);
 	if (h < 0)
 		return 0;
@@ -181,7 +209,10 @@ int font_init(const char *path)
 	ok = 1;
 done:
 	free(dir);
-	fh = h;
+	if (font_keep_shut)
+		pf_close(h);
+	else
+		fh = h;
 	if (!ok)
 		font_free();
 	return ok;
@@ -247,13 +278,17 @@ static uint8_t *read_block(int face, int b)
 	uint32_t off, stored, size;
 	uint8_t *packed, *data;
 	SBUF out;
+	int h, ok;
 	if (b == 0) {
 		off = foff[face];
 		stored = fstored[face];
 		size = fsize[face];
 	} else {
 		uint8_t e[12];
-		if (fh < 0 || !read_at(fh, fdir + fper * face + 4 + 12 * b, e, 12))
+		h = fnt_open();
+		ok = h >= 0 && read_at(h, fdir + fper * face + 4 + 12 * b, e, 12);
+		fnt_done(h);
+		if (!ok)
 			return NULL;
 		off = be32(e);
 		stored = be32(e + 4);
@@ -263,8 +298,10 @@ static uint8_t *read_block(int face, int b)
 	packed = malloc(stored ? stored : 1);
 	/* the block's room at its exact size: no doubling while it unpacks */
 	data = malloc(size ? size : 1);
-	if (packed && data && fh >= 0 && read_at(fh, off, packed, stored) && (long) size >= 4 + 10L * bcount[b] &&
-	    unpack_block(packed, (long) stored, data, (long) size)) {
+	h = packed && data ? fnt_open() : -1;
+	ok = h >= 0 && read_at(h, off, packed, stored);
+	fnt_done(h);
+	if (ok && (long) size >= 4 + 10L * bcount[b] && unpack_block(packed, (long) stored, data, (long) size)) {
 		free(packed);
 		return data;
 	}

@@ -41,6 +41,12 @@ typedef struct ew_font {
 
 /* reads the file's table of faces: 0 if it can't */
 int font_init(const char *path);
+/* 1 (the accessory): EWEB.FNT never left open, opened for each read */
+#ifndef EW_ST
+extern int font_keep_shut;
+#else
+#define font_keep_shut 0	/* (no accessory in the frozen ST edition) */
+#endif
 void font_free(void);
 void font_drop(void);		/* the glyphs given back, read again when used */
 /* called between the pieces of a face as it is unpacked (a turn for GEM

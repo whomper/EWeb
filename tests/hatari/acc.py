@@ -205,6 +205,13 @@ def cursor(png):
     return list(Image.open(png).convert("RGB").crop((x - 8, y - 8, x + 24, y + 24)).getdata())
 
 
+def inked(png, box=(12, 82, 600, 430)):
+    """the page's dark pixels (its text) in a screenshot of the window"""
+    from PIL import Image
+    im = Image.open(png).convert("L").crop(box)
+    return sum(1 for v in im.tobytes() if v < 100)
+
+
 def desk_entry(r):
     r.mouse.click(*DESK)
     time.sleep(0.8)
@@ -349,8 +356,10 @@ def vastart(apterm=False):
     try:
         check(told(r"VASEND sent", 240), "%s: the program found EWeb and sent VA_START" % desc)
         shown = r.wait(r"shown file:///C:/%s" % re.escape(page), 120)
-        r.shot(1)
+        time.sleep(3)		# (drawn after it is shown)
+        ink = inked(r.shot(1))
         check(shown is not None, "%s: VA_START opens the window on its address" % desc)
+        check(ink > 200, "%s: its text drawn (%d dark pixels)" % (desc, ink))
         if apterm:
             check(told(r"VASEND sent AP_TERM", 10) and r.wait(r"accessory closed", 5) is None and
                   not any(e.startswith("quit step") for e in r.events()),
@@ -365,8 +374,13 @@ def vastart(apterm=False):
         time.sleep(10)		# the desktop back
         desk_entry(r)
         again = r.wait(r"shown file:///C:/sample\.htm", 120)
-        r.shot(2)
+        time.sleep(3)
+        ink = inked(r.shot(2))
         check(again is not None, "%s: the Desk entry opens it after the program ended (its memory its own)" % desc)
+        # (EWEB.FNT opened while the program was in front was the
+        # program's, gone with it: 1.36 drew no text after, and read
+        # another file's bytes as glyphs; the owner's photo, 5 Dec 2026)
+        check(ink > 200, "%s: its text drawn after the program ended (%d dark pixels)" % (desc, ink))
     finally:
         r.end()
 
