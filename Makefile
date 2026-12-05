@@ -344,6 +344,19 @@ PAD_clip := 256
 PAD_RO_clip := 256
 PAD_DATA_clip := 256
 PAD_BSS_clip := 252
+# (after common's panebar.o: its 56 bytes more in 320fb1c, arrow_held
+# watching the button through the repeat's pause, taken back)
+PAD_panebar := 200
+# (after gem_emu.o, last: its 32 bytes more in 320fb1c, the clock read only
+# where its rule uses it, taken back, so that libgcc and the data after
+# it stay where they were)
+PAD_tail := 224
+PAD_RO_tail := 256
+PAD_DATA_tail := 256
+PAD_BSS_tail := 256
+PAD_RO_panebar := 256
+PAD_DATA_panebar := 256
+PAD_BSS_panebar := 256
 PAD_settings := 56
 PAD_RO_settings := 256
 PAD_DATA_settings := 256
@@ -524,7 +537,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bmicon bookmark,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bmicon bookmark panebar tail,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -981,12 +994,13 @@ FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o 
 # dropped, TOS's held arrows kept; the scroll fix, 1.37), last of all, so that
 # nothing moves after it; pad_end makes the text before the data a whole
 # number of 256s again
-FP_OBJ     += build/tos/gem/common/gem_emu.o
+FP_OBJ     += build/tos/gem/common/gem_emu.o build/tos/rt/pad_tail.o
 GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad_main3.o build/tos/rt/pad_main.o build/tos/rt/pad_main2.o,$(subst \
               build/tos/gem/win.o,build/tos/gem/win.o build/tos/rt/pad_win.o,$(subst \
               build/tos/gem/dialogs.o,build/tos/gem/dialogs.o build/tos/rt/pad_dialogs.o,$(subst \
               build/tos/gem/common/av.o,build/tos/gem/common/av.o build/tos/rt/pad_av.o,$(subst \
               build/tos/gem/common/clip.o,build/tos/gem/common/clip.o build/tos/rt/pad_clip.o,$(subst \
+              build/tos/gem/common/panebar.o,build/tos/gem/common/panebar.o build/tos/rt/pad_panebar.o,$(subst \
               build/tos/gem/common/settings.o,build/tos/gem/common/settings.o build/tos/rt/pad_settings.o build/tos/rt/pad_settings2.o,$(subst \
               build/tos/gem/common/aboutbox.o,build/tos/gem/common/aboutbox.o build/tos/rt/pad_aboutbox.o build/tos/rt/pad_aboutbox2.o,$(subst \
               build/tos/gem/common/alert.o,build/tos/gem/common/alert.o build/tos/rt/pad_alert.o build/tos/rt/pad_alert2.o,$(subst \
@@ -997,7 +1011,7 @@ GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad
               build/tos/gem/common/progbar.o,build/tos/gem/common/progbar.o build/tos/rt/pad_progbar.o,$(subst \
               build/tos/gem/common/field.o,build/tos/gem/common/field.o build/tos/rt/pad_field.o,$(subst \
               build/tos/gem/common/gem.o,build/tos/gem/common/gem.o build/tos/rt/pad_gem.o,$(subst \
-              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ)))))))))))))))))
+              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ))))))))))))))))))
 GEM_RT_PAD = $(subst build/tos/rt/nf.o,build/tos/rt/nf.o build/tos/rt/pad_nf.o,$(subst \
              build/tos/rt/libc.o,build/tos/rt/libc.o build/tos/rt/pad_libc.o build/tos/rt/pad_libc2.o build/tos/rt/pad_libc3.o build/tos/rt/pad_libc4.o,$(subst \
              build/tos/rt/tos.o,build/tos/rt/tos.o build/tos/rt/pad_tos.o,$(GEM_RT))))
