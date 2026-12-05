@@ -351,12 +351,12 @@ PAD_panebar := 200
 # where its rule uses it, taken back, so that libgcc and the data after
 # it stay where they were)
 PAD_tail := 224
-PAD_RO_tail := 256
-PAD_DATA_tail := 256
-PAD_BSS_tail := 256
-PAD_RO_panebar := 256
-PAD_DATA_panebar := 256
-PAD_BSS_panebar := 256
+PAD_RO_tail := 0
+PAD_DATA_tail := 0
+PAD_BSS_tail := 0
+PAD_RO_panebar := 0
+PAD_DATA_panebar := 0
+PAD_BSS_panebar := 0
 PAD_settings := 56
 PAD_RO_settings := 256
 PAD_DATA_settings := 256
@@ -448,12 +448,12 @@ PAD_end := 44
 # (after bmicon.o, 1.37's: the read-only data, data and BSS after it at 1.36's places)
 PAD_bmicon := 40
 PAD_RO_bmicon := 228
-PAD_DATA_bmicon := 256
+PAD_DATA_bmicon := 0
 PAD_BSS_bmicon := 216
 # (after bookmark.o, 1.37's: its folders' BSS)
 PAD_bookmark := 0
-PAD_RO_bookmark := 256
-PAD_DATA_bookmark := 256
+PAD_RO_bookmark := 0
+PAD_DATA_bookmark := 0
 PAD_BSS_bookmark := 248
 PAD_bandcamp := 196
 PAD_RO_doc2 := 256
