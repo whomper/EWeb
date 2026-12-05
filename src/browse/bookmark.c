@@ -4,14 +4,12 @@
  * bookmark.c - EWeb's bookmarks (bookmark.h): Netscape's bookmark file,
  * read and written.
  */
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "bookmark.h"
 #include "plat.h"
 #include "util.h"
-#include "codepad.h"
 
 BM *bm_list;
 int bm_n;
@@ -23,7 +21,6 @@ static char bm_path[256];
 
 void bm_free(void)
 {
-	CODE_PAD(bm_n < -30000, CP_BOOKMARK_BM_FREE);
 	int i;
 	for (i = 0; i < bm_n; i++) {
 		free(bm_list[i].url);
@@ -180,7 +177,6 @@ static char *text_of(const char *s, const char *end)
    time it has one); 0 out of memory */
 static int add(const char *url, long ulen, const char *t, const char *tend, const char *folder)
 {
-	CODE_PAD((uintptr_t) url == 1, CP_BOOKMARK_ADD);
 	int f;
 	char *u, *title;
 	if (bm_n == bm_cap) {
@@ -233,7 +229,6 @@ static void group(void)
 /* a tag named name at p ("<name" then a space, '>' or '/') */
 static int tag_at(const char *p, const char *end, const char *name)
 {
-	CODE_PAD((uintptr_t) p == 1, CP_BOOKMARK_TAG_AT);
 	size_t n = strlen(name);
 	return p < end && *p == '<' && starts(p + 1, end, name) && p + 1 + (long) n < end &&
 	       (space((unsigned char) p[1 + n]) || p[1 + n] == '>' || p[1 + n] == '/');
@@ -241,7 +236,6 @@ static int tag_at(const char *p, const char *end, const char *name)
 
 int bm_parse(const char *data, long len)
 {
-	CODE_PAD((uintptr_t) data == 1, CP_BOOKMARK_BM_PARSE);
 	const char *p = data, *end = data + len;
 	char *names[BM_DEPTH], *pending = NULL;
 	int depth = 0, ok = 1, i;
@@ -384,7 +378,6 @@ static void esc(SBUF *s, const char *t)
 
 char *bm_write(long *len)
 {
-	CODE_PAD((uintptr_t) len == 1, CP_BOOKMARK_BM_WRITE);
 	SBUF s;
 	int i, f;
 	sb_init(&s);
@@ -459,7 +452,6 @@ int bm_find(const char *url)
 
 int bm_add(const char *url, const char *title)
 {
-	CODE_PAD((uintptr_t) url == 1, CP_BOOKMARK_BM_ADD);
 	int n = bm_n, f = 0, at, i;
 	if (bm_find(url) >= 0)
 		return -1;
@@ -501,7 +493,6 @@ int bm_add(const char *url, const char *title)
 
 int bm_remove(int i)
 {
-	CODE_PAD(i < -30000, CP_BOOKMARK_BM_REMOVE);
 	BM gone;
 	if (i < 0 || i >= bm_n)
 		return 0;

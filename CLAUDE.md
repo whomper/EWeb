@@ -278,12 +278,6 @@ AERA Orchestrator stay complete, with the evidence.
   under a drop-down, a quarter of the screen (`bm_items` in `ui/main.c`; a bigger one bombed, a
   user's Safari bookmarks, 4 Dec 2026). After changing them: `make test` (`tests/browse/bmtest.c`),
   `make hatarigui`, `make hatarifiles`, and `tests/hatari/bmmenu.py` after changing the menu.
-  `about:bookmarks` is a grid (decided 5 Dec 2026; DESIGN.md, A grid of tiles): `bookmarks_page` in
-  `src/browse/browse.c`, a section a folder (`bm_folders`), each site's icon from `src/browse/bmicon.c`
-  (`BMICONS\` next to `EWEB.PRG`, its list `icons.txt`) fetched at rest by `br_icons_step`, driven by
-  `icons_step` in `ui/main.c` (`bgicons`: no throbber, the user's events stop it); not in the ST
-  edition or the accessory. After changing them: `make test` (`bmtest`), ewrender `--icons DIR
-  --fetch-icons`, `make hatarigui`, `make hatarifiles`.
   **The history** is `src/browse/history.c` (`HISTORY.TXT` next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first
   marked; written once at quit; the newest
   1000), listed on `about:history`; **visited links** are `src/browse/visited.c` (each link joined

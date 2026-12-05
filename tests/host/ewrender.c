@@ -59,10 +59,6 @@
  * selector puts it, once its answer has begun, and the selector takes
  * MS ms (the answer waits unread meanwhile). -m FILE keeps the bookmarks in
  * FILE (as BOOKMARK.HTM); -A adds the page shown at the end to them.
- * --icons DIR keeps the bookmarks' sites' icons in DIR (as BMICONS\,
- * src/browse/bmicon.c) for about:bookmarks' grid; --fetch-icons first
- * fetches those missing, as EWEB.PRG does behind the scenes, each site's
- * outcome printed ("icon:"), the list written at the end.
  * -V FILE keeps the history in FILE (as HISTORY.TXT: read when needed,
  * written at the end); the links to the pages in it are visited.
  * -G WORDS finds them on the page (Edit > Find; again for more: the next
@@ -141,7 +137,6 @@
 #include <sys/resource.h>
 
 #include "bookmark.h"
-#include "bmicon.h"
 #include "history.h"
 #include "browse.h"
 #include "canvas.h"
@@ -1101,7 +1096,7 @@ int main(int argc, char **argv)
 	int32_t width = 608, zoom = 819, top = 0, height = -1, text = 100, sbar = 0, sbar_h = 0;
 	const char *search = NULL, *boxes[8];
 	int nboxes = 0;
-	int dump = 0, show_tree = 0, verbose = 0, band = 0, parts = 0, nopics = 0, fetch_icons = 0, snapshot = 0, pens = -1, penlist = 0, i, r;
+	int dump = 0, show_tree = 0, verbose = 0, band = 0, parts = 0, nopics = 0, snapshot = 0, pens = -1, penlist = 0, i, r;
 	int colours = 0, own_pal = 0, deep = 0, planes = 0, wide_sans = 0, soft = -1;
 	static PIC_PAL pal;
 	const char *next = NULL, *prev = NULL, *xl_arg = NULL, *gw_to = NULL;
@@ -1163,10 +1158,6 @@ int main(int argc, char **argv)
 			parts = 1;
 		else if (!strcmp(argv[i], "-E"))
 			penlist = 1;	/* each picture's pens for 16 colours, summed */
-		else if (!strcmp(argv[i], "--icons") && i + 1 < argc)
-			bmi_dir(argv[++i]);
-		else if (!strcmp(argv[i], "--fetch-icons"))
-			fetch_icons = 1;
 		else if (!strcmp(argv[i], "--deep"))
 			deep = 1;	/* 32 bits a pixel */
 		else if (!strcmp(argv[i], "--wide-sans"))
@@ -1352,23 +1343,6 @@ int main(int argc, char **argv)
 	b.ask = asked;
 	b.extra_css = extra.s;
 	b.pictures = !nopics;
-#ifndef EW_ST
-	if (fetch_icons) {
-		/* the bookmarks' icons, as EWEB.PRG fetches them behind the
-		   scenes: a request a step, until there are none to look for */
-		int steps = 0, k;
-		while (br_icons_due() && steps++ < 400 && (k = br_icons_step(&b)) != 0)
-			if (k < 0)
-				break;
-		for (k = 0; k < bm_n; k++) {
-			char icon[400];
-			printf("icon: %s %s\n", bm_list[k].url, bmi_url(bm_list[k].url, icon, sizeof icon) ? "got" : "none");
-		}
-		bmi_save();
-	}
-#else
-	(void) fetch_icons;
-#endif
 	b.snapshot = snapshot;
 	b.search = search;
 	b.pens = pens;

@@ -280,9 +280,9 @@ build/tos/rt/connpad.o: atari/connpad.S
 PAD_main := 166
 PAD_RO_main := 194
 PAD_BSS_main := 38
-PAD_browse := 32
-PAD_RO_browse := 156
-PAD_BSS_browse := 228
+PAD_browse := 64
+PAD_RO_browse := 188
+PAD_BSS_browse := 236
 PAD_font := 144
 PAD_BSS_font := 52
 PAD_doc := 130
@@ -329,14 +329,14 @@ PAD_BSS_tos := 256
 PAD_main2 := 114
 PAD_RO_main2 := 244
 PAD_DATA_main2 := 256
-PAD_BSS_main2 := 232
+PAD_BSS_main2 := 256
 PAD_dialogs := 0
 PAD_RO_dialogs := 244
-PAD_DATA_dialogs := 252
+PAD_DATA_dialogs := 256
 PAD_BSS_dialogs := 254
 PAD_av := 30
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
-PAD_charset := 204
+PAD_charset := 128
 PAD_RO_av := 256
 PAD_DATA_av := 256
 PAD_BSS_av := 256
@@ -363,7 +363,7 @@ PAD_DATA_settings := 256
 PAD_BSS_settings := 256
 PAD_gem := 88
 PAD_RO_gem := 256
-PAD_DATA_gem := 248
+PAD_DATA_gem := 256
 PAD_BSS_gem := 256
 PAD_conn := 232
 PAD_RO_conn := 256
@@ -444,13 +444,8 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 6
 PAD_BSS_acc := 4
-PAD_end := 44
-# (after bmicon.o, 1.37's: the read-only data, data and BSS after it at 1.36's places)
-PAD_bmicon := 40
-PAD_RO_bmicon := 228
-PAD_DATA_bmicon := 0
-PAD_BSS_bmicon := 216
-# (after bookmark.o, 1.37's: its folders' BSS)
+PAD_end := 0
+# (after bookmark.o, 1.37's: its folders kept when the file is written)
 PAD_bookmark := 0
 PAD_RO_bookmark := 0
 PAD_DATA_bookmark := 0
@@ -475,7 +470,7 @@ PAD_STR_onstack := 53
 # (and three more once common's c0fa029 put libc.o back as 1.21's and changed
 # the About box: profpad's sizes again, after the pads before them)
 PAD_libc4 := 48
-PAD_RO_libc4 := 240
+PAD_RO_libc4 := 256
 PAD_DATA_libc4 := 256
 PAD_BSS_libc4 := 8
 PAD_aboutbox2 := 206
@@ -537,7 +532,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bmicon bookmark panebar tail,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bookmark panebar tail,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -629,8 +624,8 @@ build/asan/cookietest: tests/net/cookietest.c $(HOSTNET_SRC) $(NET_HDRS) build/h
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) $(NET_INC) \
 		-o $@ $(filter %.c,$^) build/host/libbearssl.a
 # the bookmarks (src/browse/bookmark.c)
-build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookmark.h src/browse/bmicon.c \
-		src/browse/bmicon.h common/src/util.c common/src/futil.c tests/host/plat_posix.c
+build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookmark.h common/src/util.c \
+		common/src/futil.c tests/host/plat_posix.c
 	@mkdir -p $(@D)
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
 		-Icommon/src -o $@ $(filter %.c,$^)
@@ -1027,12 +1022,11 @@ st_RT_PAD = $(subst build/st/rt/libc.o,build/st/rt/libc.o build/st/rt/pad_libc.o
 STNET_OBJ_PAD = $(subst build/st/net/net_tos.o,build/st/net/net_tos.o build/st/rt/pad_net.o,$(STNET_OBJ))
 tos_EWB_PAD = $(subst build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/tos/rt/pad_font.o,$(subst \
               build/tos/ewb/browse/browse.o,build/tos/ewb/browse/browse.o build/tos/rt/pad_browse.o,$(subst \
-              build/tos/ewb/browse/bmicon.o,build/tos/ewb/browse/bmicon.o build/tos/rt/pad_bmicon.o,$(subst \
               build/tos/ewb/browse/bookmark.o,build/tos/ewb/browse/bookmark.o build/tos/rt/pad_bookmark.o,$(subst \
               build/tos/ewb/doc/doc.o,build/tos/ewb/doc/doc.o build/tos/rt/pad_doc.o build/tos/rt/pad_doc2.o,$(subst \
               build/tos/ewb/doc/html.o,build/tos/ewb/doc/html.o build/tos/rt/pad_html.o,$(subst \
               build/tos/ewb/layout/layout.o,build/tos/ewb/layout/layout.o build/tos/rt/pad_layout.o build/tos/rt/pad_layout2.o,$(filter-out \
-              build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o,$(tos_EWB))))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o
+              build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o,$(tos_EWB)))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o
 tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_sheet.o,$(subst \
              build/tos/ec/select.o,build/tos/ec/select.o build/tos/rt/pad_select.o,$(subst \
              build/tos/ec/core.o,build/tos/ec/core.o build/tos/rt/pad_core.o,$(tos_EC))))
@@ -1761,7 +1755,6 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	python3 tests/layout/details.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/layout/frames.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/browse/trim.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
-	python3 tests/browse/grid.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/browse/xlate.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/visited.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/layout/find.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender

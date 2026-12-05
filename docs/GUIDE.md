@@ -63,7 +63,6 @@ SIGS.DAT      secure sites: certificate checks remembered
 COOKIES.TXT   cookies kept from one day to the next (EWeb writes it)
 EWEB.KEY      the key their values are encrypted with (EWeb writes it)
 BOOKMARK.HTM  your bookmarks (EWeb writes it)
-BMICONS\      the icons of your bookmarks' sites (EWeb writes them)
 CACHE\        the disk cache: EWEB00.PAK... and their lists, EWEB.IDX (EWeb writes them)
 CRASH.LOG     what happened, if EWeb ever crashes
 ```
@@ -276,25 +275,14 @@ aren't in its file, so they don't come.
 ## Bookmarks
 
 **Bookmarks > Add bookmark** (**^D**) keeps the page shown, at the end
-of the first folder; the Bookmarks menu lists as many as fit, and **Show
-bookmarks** (**^B**) shows them all as tiles, as Safari's Favorites: each
-site's icon over its name, a heading for each folder. Click a tile to open
-it; its menu (the right button) has **Remove the bookmark**, and **Edit**
-at the top puts a Remove under every tile (**Done** ends it).
-
-A site's icon is fetched behind the scenes once EWeb has been left alone
-for a couple of seconds, one site at a time; whatever you do stops it at
-once, and it goes on later. The requests go as pages do: straight to
-each bookmarked site, or through the Pi when Settings > Gateway says so;
-they carry no cookies. Until a site's icon has come, its tile shows
-the site's first letter on a colour of its own. The icons are kept in
-`BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
-month). The ST edition shows the bookmarks as a list.
+of the first folder; the Bookmarks menu lists as many as fit, and **Show bookmarks** (**^B**)
+shows them all as a page, each with its site and a Remove link.
 
 They are kept in `BOOKMARK.HTM` next to `EWEB.PRG`, at once, in the
 bookmark file other browsers import and export: put one exported from
-Safari, Firefox, Chrome or another browser there and EWeb lists its links
-in their folders, or open EWeb's in another browser.
+Safari, Firefox, Chrome or another browser there and EWeb lists its
+links, each folder's together, and keeps its folders when it writes the
+file; or open EWeb's in another browser.
 
 ## History
 

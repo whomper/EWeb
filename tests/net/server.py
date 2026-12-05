@@ -680,7 +680,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     secure_port = 0
     ecdsa_port = 0
-    work = ""
 
     def log_message(self, fmt, *args):
         pass
@@ -722,19 +721,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(200, HEBREW, "text/html; charset=windows-1255")
         elif p == "/site/":
             self.send(200, SITE)
-        elif p == "/apple-touch-icon.png":
-            # (a bookmark's tile: about:bookmarks; WORK/slowicon there: this
-            # once held 10 s, WORK/icon-asked saying it was asked, as EWeb
-            # fetches it behind the scenes and the user's key stops it)
-            slow = os.path.join(self.work, "slowicon")
-            if self.work and os.path.exists(slow):
-                os.remove(slow)
-                open(os.path.join(self.work, "icon-asked"), "w").close()
-                time.sleep(10)
-            try:
-                self.send(200, PICS["logo.png"][0], "image/png")
-            except OSError:
-                pass		# (EWeb gave up on it)
         elif p == "/site/style.css":
             self.send(200, SITE_CSS, "text/css")
         elif p == "/site/big.html":
@@ -1251,7 +1237,6 @@ def main():
     os.makedirs(a.work, exist_ok=True)
     make_certs(a.work)
     Handler.secure_port = a.https
-    Handler.work = a.work
     Handler.ecdsa_port = a.ecdsa
     serve(a.http)
     serve(a.https, tls_context(a.work, "host.pem", "host.key"))
