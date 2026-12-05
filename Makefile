@@ -595,8 +595,8 @@ build/asan/cookietest: tests/net/cookietest.c $(HOSTNET_SRC) $(NET_HDRS) build/h
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) $(NET_INC) \
 		-o $@ $(filter %.c,$^) build/host/libbearssl.a
 # the bookmarks (src/browse/bookmark.c)
-build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookmark.h common/src/util.c \
-		common/src/futil.c tests/host/plat_posix.c
+build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookmark.h src/browse/bmicon.c \
+		src/browse/bmicon.h common/src/util.c common/src/futil.c tests/host/plat_posix.c
 	@mkdir -p $(@D)
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
 		-Icommon/src -o $@ $(filter %.c,$^)
@@ -1715,6 +1715,7 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	python3 tests/layout/details.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/layout/frames.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/browse/trim.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
+	python3 tests/browse/grid.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/browse/xlate.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/visited.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/layout/find.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender

@@ -1191,12 +1191,26 @@ def browse():
                 # dropped menu until one)
                 r.mouse.click(area[0] + area[2] // 2, area[1] + area[3] - 20)
                 time.sleep(0.5)
-                pt = link_point("about:bookmarks", area, int(m.group(5)), "Remove",
-                                ("-m", os.path.join(hd, "bookmark.htm")))
+                # (the grid: Edit puts a Remove under each tile; the ST
+                # edition's list has a Remove beside each already)
+                page = "about:bookmarks"
+                pt = link_point(page, area, int(m.group(5)), "Edit", ("-m", os.path.join(hd, "bookmark.htm")))
+                if pt is not None:
+                    # (the grid may be shown again first: the site's icon
+                    # came at rest, made again with it)
+                    r.mouse.click(*pt)
+                    ev = r.wait(r"shown about:bookmarks .* links 3 ", 60)
+                    # (the log has no query, 7.3: the page with a Remove
+                    # under the tile has a link more, Done and Remove for Edit)
+                    check("bookmarks: Edit", ev is not None and ev.startswith("shown about:bookmarks ") and
+                          " links 3 " in ev, str(r.events()))
+                    m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "") or m
+                    page = "about:bookmarks?edit"
+                pt = link_point(page, area, int(m.group(5)), "Remove", ("-m", os.path.join(hd, "bookmark.htm")))
                 r.shot(13)
                 if check("bookmarks: Remove found on the page", pt is not None):
                     r.mouse.click(*pt)
-                    ev = r.wait(r"shown ", 60)
+                    ev = r.wait(r"shown about:bookmarks .* links 0 ", 60)
                     check("bookmarks: Remove takes it away", ev is not None and
                           ev.startswith("shown about:bookmarks ") and
                           "HREF" not in (saved("bookmark.htm") or b"HREF").decode("utf-8", "replace"),
@@ -1383,6 +1397,17 @@ def browse():
         check("history: HISTORY.TXT written at quit, the pages in it",
               "\t%sfiles.html\tFiles\n" % site in hist and "\t%senc/w1255.html\t" % site in hist and
               "about:" not in hist, hist[-600:])
+        # the bookmarks' icons: the bookmarked site's fetched at rest,
+        # behind the scenes, kept in BMICONS\ with its list (at quit)
+        try:
+            icons = open(os.path.join(hd, "bmicons", "icons.txt")).read()
+        except OSError:
+            icons = ""
+        got = re.search(r"^%s\tY\t(\w+\.png)\t" % re.escape(site.split("/site/")[0]), icons, re.M)
+        kept = os.path.join(hd, "bmicons", got.group(1)) if got else ""
+        check("bookmarks: the site's icon fetched behind the scenes, kept",
+              got is not None and os.path.isfile(kept) and
+              os.path.getsize(kept) == len(server.PICS["logo.png"][0]), icons)
     finally:
         r.end()
         if xvfb is not None:

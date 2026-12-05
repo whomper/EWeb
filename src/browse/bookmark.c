@@ -13,6 +13,8 @@
 
 BM *bm_list;
 int bm_n;
+char **bm_folders;
+int bm_nfolders;
 unsigned bm_changes;
 static int bm_cap;
 static char bm_path[256];
@@ -27,7 +29,32 @@ void bm_free(void)
 	free(bm_list);
 	bm_list = NULL;
 	bm_n = bm_cap = 0;
+	for (i = 0; i < bm_nfolders; i++)
+		free(bm_folders[i]);
+	free(bm_folders);
+	bm_folders = NULL;
+	bm_nfolders = 0;
 	bm_changes++;
+}
+
+/* the folder named name (UTF-8), made if it isn't there; -1 out of
+   memory */
+static int folder_of(const char *name)
+{
+	int i;
+	char **l, *n;
+	for (i = 0; i < bm_nfolders; i++)
+		if (strcmp(bm_folders[i], name) == 0)
+			return i;
+	l = realloc(bm_folders, (size_t) (bm_nfolders + 1) * sizeof *l);
+	if (l == NULL)
+		return -1;
+	bm_folders = l;
+	if ((n = malloc(strlen(name) + 1)) == NULL)
+		return -1;
+	strcpy(n, name);
+	bm_folders[bm_nfolders] = n;
+	return bm_nfolders++;
 }
 
 static int lower(int c)
@@ -146,8 +173,11 @@ static char *text_of(const char *s, const char *end)
 	return sb_steal(&b);
 }
 
-static int add(const char *url, long ulen, const char *t, const char *tend)
+/* a bookmark at the end, in the folder named folder (made, the first
+   time it has one); 0 out of memory */
+static int add(const char *url, long ulen, const char *t, const char *tend, const char *folder)
 {
+	int f;
 	char *u, *title;
 	if (bm_n == bm_cap) {
 		int cap = bm_cap ? bm_cap * 2 : 32;
@@ -166,21 +196,100 @@ static int add(const char *url, long ulen, const char *t, const char *tend)
 		free(title);
 		return u != NULL && title != NULL;	/* none: left out */
 	}
+	if ((f = folder_of(folder)) < 0) {
+		free(u);
+		free(title);
+		return 0;
+	}
 	bm_list[bm_n].url = u;
 	bm_list[bm_n].title = title;
+	bm_list[bm_n].folder = f;
 	bm_n++;
 	bm_changes++;
 	return 1;
 }
 
+/* each folder's bookmarks together, in the order they came: the
+   folders' order (a folder's are counted from its first bookmark) */
+static void group(void)
+{
+	int i, j;
+	for (i = 1; i < bm_n; i++) {
+		BM x = bm_list[i];
+		for (j = i; j > 0 && bm_list[j - 1].folder > x.folder; j--)
+			bm_list[j] = bm_list[j - 1];
+		bm_list[j] = x;
+	}
+}
+
+/* the folders a bookmark is in, outermost first: each <DT><H3>'s name,
+   for the <DL> after it */
+#define BM_DEPTH 16
+
+/* a tag named name at p ("<name" then a space, '>' or '/') */
+static int tag_at(const char *p, const char *end, const char *name)
+{
+	size_t n = strlen(name);
+	return p < end && *p == '<' && starts(p + 1, end, name) && p + 1 + (long) n < end &&
+	       (space((unsigned char) p[1 + n]) || p[1 + n] == '>' || p[1 + n] == '/');
+}
+
 int bm_parse(const char *data, long len)
 {
 	const char *p = data, *end = data + len;
+	char *names[BM_DEPTH], *pending = NULL;
+	int depth = 0, ok = 1, i;
 	bm_free();
 	while (p < end) {
 		const char *href = NULL, *t;
 		long hlen = 0;
-		if (*p != '<' || !starts(p + 1, end, "a") || p + 2 >= end || !space((unsigned char) p[2])) {
+		if (*p != '<') {
+			p++;
+			continue;
+		}
+		if (tag_at(p, end, "h3")) {
+			/* a folder's name, for the list after it */
+			while (p < end && *p != '>')
+				p++;
+			t = ++p;
+			while (p < end && !(*p == '<' && starts(p + 1, end, "/h3")))
+				p++;
+			free(pending);
+			if ((pending = text_of(t, p)) == NULL) {
+				ok = 0;
+				break;
+			}
+			continue;
+		}
+		if (tag_at(p, end, "dl")) {
+			/* a list: the folder just named, else its parent's */
+			char *n = pending;
+			pending = NULL;
+			if (n == NULL && depth > 0 && depth <= BM_DEPTH) {
+				if ((n = malloc(strlen(names[depth - 1]) + 1)) != NULL)
+					strcpy(n, names[depth - 1]);
+			} else if (n == NULL && (n = malloc(1)) != NULL) {
+				n[0] = 0;
+			}
+			if (n == NULL) {
+				ok = 0;
+				break;
+			}
+			if (depth < BM_DEPTH)
+				names[depth] = n;
+			else
+				free(n);
+			depth++;
+			p += 3;
+			continue;
+		}
+		if (starts(p + 1, end, "/dl") && p + 4 < end && (space((unsigned char) p[4]) || p[4] == '>')) {
+			if (depth > 0 && --depth < BM_DEPTH)
+				free(names[depth]);
+			p += 4;
+			continue;
+		}
+		if (!starts(p + 1, end, "a") || p + 2 >= end || !space((unsigned char) p[2])) {
 			p++;
 			continue;
 		}
@@ -237,9 +346,20 @@ int bm_parse(const char *data, long len)
 		t = ++p;
 		while (p < end && !(*p == '<' && starts(p + 1, end, "/a")))
 			p++;
-		if (href != NULL && !add(href, hlen, t, p))
-			return 0;
+		if (href != NULL) {
+			if (!add(href, hlen, t, p, depth > 0 && depth <= BM_DEPTH ? names[depth - 1] :
+				 depth > BM_DEPTH ? names[BM_DEPTH - 1] : "")) {
+				ok = 0;
+				break;
+			}
+		}
 	}
+	free(pending);
+	for (i = 0; i < depth && i < BM_DEPTH; i++)
+		free(names[i]);
+	if (!ok)
+		return 0;
+	group();
 	return 1;
 }
 
@@ -259,19 +379,34 @@ static void esc(SBUF *s, const char *t)
 char *bm_write(long *len)
 {
 	SBUF s;
-	int i;
+	int i, f;
 	sb_init(&s);
 	sb_adds(&s, "<!DOCTYPE NETSCAPE-Bookmark-file-1>\r\n"
 		"<!-- EWeb's bookmarks: read and written by EWEB.PRG, and by other browsers'"
 		" bookmark import and export. -->\r\n"
 		"<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\r\n"
 		"<TITLE>Bookmarks</TITLE>\r\n<H1>Bookmarks</H1>\r\n<DL><p>\r\n");
-	for (i = 0; i < bm_n; i++) {
-		sb_adds(&s, "    <DT><A HREF=\"");
-		esc(&s, bm_list[i].url);
-		sb_adds(&s, "\">");
-		esc(&s, bm_list[i].title);
-		sb_adds(&s, "</A>\r\n");
+	for (f = 0; f < bm_nfolders; f++) {
+		/* each folder that has bookmarks, its list after its name;
+		   those outside any folder in the file's own list */
+		int named = bm_folders[f][0] != 0, any = 0;
+		for (i = 0; i < bm_n; i++) {
+			if (bm_list[i].folder != f)
+				continue;
+			if (named && !any) {
+				sb_adds(&s, "    <DT><H3>");
+				esc(&s, bm_folders[f]);
+				sb_adds(&s, "</H3>\r\n    <DL><p>\r\n");
+			}
+			any = 1;
+			sb_adds(&s, named ? "        <DT><A HREF=\"" : "    <DT><A HREF=\"");
+			esc(&s, bm_list[i].url);
+			sb_adds(&s, "\">");
+			esc(&s, bm_list[i].title);
+			sb_adds(&s, "</A>\r\n");
+		}
+		if (named && any)
+			sb_adds(&s, "    </DL><p>\r\n");
 	}
 	sb_adds(&s, "</DL><p>\r\n");
 	*len = s.len;
@@ -317,7 +452,7 @@ int bm_find(const char *url)
 
 int bm_add(const char *url, const char *title)
 {
-	int n = bm_n;
+	int n = bm_n, f = 0, at, i;
 	if (bm_find(url) >= 0)
 		return -1;
 	/* through the file's own escaping: what is kept is what is read */
@@ -328,16 +463,29 @@ int bm_add(const char *url, const char *title)
 		sb_init(&t);
 		esc(&u, url);
 		esc(&t, title);
-		ok = u.s != NULL && add(u.s, u.len, t.s ? t.s : "", t.s ? t.s + t.len : "");
+		ok = u.s != NULL && add(u.s, u.len, t.s ? t.s : "", t.s ? t.s + t.len : "",
+				       bm_nfolders > 0 ? bm_folders[0] : "");
 		sb_free(&u);
 		sb_free(&t);
 		if (!ok || bm_n == n)
 			return 0;
 	}
+	/* at the end of the first folder's */
+	for (at = 0; at < n && bm_list[at].folder == f; at++)
+		;
+	{
+		BM x = bm_list[n];
+		for (i = n; i > at; i--)
+			bm_list[i] = bm_list[i - 1];
+		bm_list[at] = x;
+	}
 	if (!save()) {
+		BM x = bm_list[at];
+		for (i = at; i < n; i++)
+			bm_list[i] = bm_list[i + 1];
 		bm_n--;
-		free(bm_list[bm_n].url);
-		free(bm_list[bm_n].title);
+		free(x.url);
+		free(x.title);
 		return 0;
 	}
 	return 1;

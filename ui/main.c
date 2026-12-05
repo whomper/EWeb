@@ -22,6 +22,9 @@
 #include "aboutbox.h"
 #include "av.h"
 #include "bookmark.h"
+#ifndef EW_ST
+#include "bmicon.h"
+#endif
 #include "history.h"
 #include "clip.h"
 #include "conn.h"
@@ -183,6 +186,11 @@ static const char *translate_to(void)
 	return NULL;
 }
 static int pics;		/* the page's pictures are coming: the window scrolls meanwhile */
+#ifndef EW_ST
+static int bgicons;		/* a bookmark's icon is coming, behind the scenes (icons_step) */
+static unsigned long user_t;	/* the user's last key, click or message */
+#define ICONS_REST 2000		/* (ms at rest before the icons are looked for) */
+#endif
 static int xlating;		/* a piece of the page is with the Gateway to translate (pics too) */
 /* what came while a picture did and isn't the window's own (a menu, a
    click, a key that isn't scrolling): done in turn when the picture has
@@ -1621,6 +1629,27 @@ static void idle(void)
 #ifndef EW_ST
 	if (dl_box_up()) {
 		dl_idle();
+		return;
+	}
+	if (bgicons) {
+		/* a bookmark's icon, behind the scenes: no throbber, nothing
+		   said; what the user does stops it at once and is done after
+		   it (the request is made again at the next rest) */
+		gap_stage("icons");
+		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER, 1, 1, 1, pf_idle_quick ? 0 : 5, msg,
+				    &ev);
+		gap_event(which & MU_KEYBD ? "key" : which & MU_BUTTON ? "click" : which & MU_MESAG ? "message" :
+			  "icons");
+		if ((which & MU_MESAG) && notify_message(msg))
+			which &= ~MU_MESAG;
+		if ((which & MU_MESAG) && msg[0] == WM_REDRAW)
+			win_message(msg);	/* (a window uncovered: drawn, the icon goes on) */
+		else if (which & MU_MESAG)
+			put_off(MU_MESAG, msg, &ev);
+		if (which & MU_KEYBD)
+			put_off(MU_KEYBD, msg, &ev);
+		if (which & MU_BUTTON)
+			put_off(MU_BUTTON, msg, &ev);
 		return;
 	}
 #endif
@@ -3594,6 +3623,35 @@ static int translate_due(void)
 	return !cur->iconified && br.xl != NULL && br_translate_pending(&br, 0, 0, 0);
 }
 
+#ifndef EW_ST
+/* the bookmarks' icons, one request a turn at rest (bmicon.h; the owner,
+   5 Dec 2026: fetched behind the scenes, not in the way of browsing);
+   the bookmarks' page shown is made again once they are in */
+static void icons_step(void)
+{
+	static int came;
+	bgicons = 1;
+	conn_stop = 0;
+	br_icons_step(&br);
+	bgicons = 0;
+	conn_stop = 0;
+	came += bmi_came();
+	if (came > 0 && !br_icons_due()) {
+		ewin *was = cur;
+		ewin *w;
+		came = 0;
+		for (w = wins; w != NULL; w = w->next) {
+			win_use(w);
+			if (!loading && br.cur >= 0 && !strncmp(br.url, "about:bookmarks", 15)) {
+				loading_on();
+				loaded(br_reload(&br));
+			}
+		}
+		win_use(was);
+	}
+}
+#endif
+
 /* the next of the page's pictures: fetched and decoded, then drawn */
 static void pictures(void)
 {
@@ -4071,6 +4129,13 @@ static int app_run(void)
 		path_join(bm, sizeof bm, opt.workdir, "bookmark.htm");
 		bm_file(bm);
 		bm_items();
+#ifndef EW_ST
+		/* their sites' icons, for about:bookmarks' grid: looked for
+		   at rest (icons_step; not in the accessory, a guest) */
+		path_join(bm, sizeof bm, opt.workdir, "bmicons");
+		bmi_dir(is_acc ? "" : bm);
+		user_t = pf_ms();
+#endif
 		/* the pages shown: read when a page's links are first marked */
 		path_join(bm, sizeof bm, opt.workdir, "history.txt");
 		hg_file(bm);
@@ -4207,6 +4272,10 @@ acc_session:
 		long due = loading || cur->iconified ? -1 : br_js_due(&br);
 		long rdue = refresh_due();
 		int rib, drew, wr, ahead = 0;
+#ifndef EW_ST
+		int icons = 0;
+		short iwait = 0;
+#endif
 		short wait;
 		if (rdue >= 0 && (due < 0 || rdue < due))
 			due = rdue;	/* the page's refresh comes before its scripts' next timer */
@@ -4228,6 +4297,14 @@ acc_session:
 		/* the page around the window kept off the screen, made at rest
 		   (before the cache's writing: a scroll waits on it) */
 		ahead = !more && !loading && !win_due() && win_ahead();
+		/* the bookmarks' icons, once the user has been still a moment
+		   (not while anything else is under way) */
+		icons = !more && !loading && !wr && !ahead && !win_due() && !cur->iconified && !nlater &&
+			!translate_job_on && live_n == 0 && br_icons_due();
+		if (icons) {
+			unsigned long still = pf_ms() - user_t;
+			iwait = still >= ICONS_REST ? 1 : (short) (ICONS_REST - still);
+		}
 #endif
 		/* (a page's draw in pieces: the next at once, the AES only asked
 		   for what is waiting: a 1 ms wait was a timer tick of the AES's,
@@ -4259,11 +4336,17 @@ acc_session:
 		/* EWeb's own 256 colours on: whose window is on top looked at
 		   twice a second too (an accessory's window opened from the Desk
 		   menu sends EWeb nothing: 5.2, below) */
+		if (icons && !(more || due >= 0 || rib || wait <= 1 || tipped || live_n > 0)) {
+			wait = iwait;
+		} else if (icons && iwait < wait) {
+			wait = iwait;
+		}
 		lendpoll = scr_lending();
 		if (lendpoll && (!(more || due >= 0 || rib || wait <= 1 || tipped || live_n > 0) || wait > LEND_POLL))
 			wait = LEND_POLL;
 		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_M1 |
-				    (more || due >= 0 || rib || wait <= 1 || tipped || live_n > 0 || lendpoll ? MU_TIMER : 0),
+				    (more || due >= 0 || rib || wait <= 1 || tipped || live_n > 0 || lendpoll || icons ?
+				     MU_TIMER : 0),
 #else
 		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_M1 |
 				    (more || due >= 0 || rib || wait <= 1 || tipped ? MU_TIMER : 0),
@@ -4279,6 +4362,10 @@ acc_session:
 			graf_mkstate(&hover_x, &hover_y, &k, &k);
 		}
 		tip_tick(which, hover_x, hover_y, win_tip);
+#endif
+#ifndef EW_ST
+		if (which & (MU_MESAG | MU_KEYBD | MU_BUTTON))
+			user_t = pf_ms();
 #endif
 		handle(which & ~MU_TIMER, msg, &ev, &hover_x, &hover_y);
 #ifndef EW_ST
@@ -4361,6 +4448,20 @@ acc_session:
 #endif
 		if ((which & MU_TIMER) && !quit && !drew && wr && !win_due() && !loading)
 			dc_write_step();
+#ifndef EW_ST
+		else if ((which & MU_TIMER) && !quit && !drew && icons && pf_ms() - user_t >= ICONS_REST) {
+			icons_step();
+			if (nlater > 0) {
+				/* what the user did meanwhile, now */
+				int n = nlater, i;
+				static LATER_EV now[LATER];
+				memcpy(now, later, n * sizeof later[0]);
+				nlater = 0;
+				for (i = 0; i < n && !quit; i++)
+					handle(now[i].which, now[i].msg, &now[i].ev, &hover_x, &hover_y);
+			}
+		}
+#endif
 		if ((which & MU_TIMER) && !quit && !drew && more) {
 			/* the screen's text translated before the pictures, the
 			   rest of it after them */
@@ -4447,6 +4548,9 @@ acc_session:
 		if (whg)
 			QUIT_STEP("Saving the history...", whg);
 		hg_save();	/* the pages shown, once, if they changed */
+#ifndef EW_ST
+		bmi_save();	/* the bookmarks' icons looked for, if that changed */
+#endif
 		quit_step("history written");
 		th = pf_ms();
 		/* the bar moving as the cache's writes go on, not only between

@@ -14,10 +14,17 @@
 typedef struct {
 	char *url;
 	char *title;		/* UTF-8, "" for none */
+	int folder;		/* its folder: bm_folders' */
 } BM;
 
+/* the bookmarks, each folder's together, the folders in the order the
+   file first has them (Safari's Favorites first in its export) */
 extern BM *bm_list;
 extern int bm_n;
+/* the folders' names (UTF-8; "" the file's own list, outside any
+   folder), the innermost folder's for one inside another */
+extern char **bm_folders;
+extern int bm_nfolders;
 extern unsigned bm_changes;	/* counts every change (a menu of them is made again) */
 
 /* where the bookmarks are kept: read from there now (none there: none) */
@@ -29,7 +36,7 @@ int bm_parse(const char *data, long len);
 char *bm_write(long *len);
 /* the one for url, or -1 */
 int bm_find(const char *url);
-/* at the end and saved: 1; -1 already there; 0 out of memory or the
+/* at the end of the first folder and saved: 1; -1 already there; 0 out of memory or the
    disk wouldn't take it (then it isn't added) */
 int bm_add(const char *url, const char *title);
 /* gone and saved: 1; 0 the disk wouldn't take it (then it stays) */

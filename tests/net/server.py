@@ -721,6 +721,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(200, HEBREW, "text/html; charset=windows-1255")
         elif p == "/site/":
             self.send(200, SITE)
+        elif p == "/apple-touch-icon.png":
+            self.send(200, PICS["logo.png"][0], "image/png")	# (a bookmark's tile: about:bookmarks)
         elif p == "/site/style.css":
             self.send(200, SITE_CSS, "text/css")
         elif p == "/site/big.html":
