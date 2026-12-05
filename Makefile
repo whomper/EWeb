@@ -484,6 +484,8 @@ PAD_main3 := 0
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
 PAD_BSS_main3 := 36
+# (EWEBST.PRG: main.o's text, bm_items's fit of the Bookmarks menu, 1.36)
+PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)
 PAD_stwin := 0
 PAD_BSS_stwin := 254
@@ -495,7 +497,7 @@ build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
 		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
-ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss
+ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
@@ -1063,7 +1065,7 @@ ST_HOT := build/st/ewb/layout/layout.o build/st/ewb/layout/find.o build/st/ewb/d
           build/st/gem/screen.o build/st/pic/pic.o build/st/pic/png.o build/st/rt/libc.o
 $(ST_HOT): ST_O2 := -O2
 STGEM_OBJ  := $(subst build/tos/,build/st/,$(GEM_OBJ))
-STGEM_OBJ_PAD = $(subst build/st/gem/win.o,build/st/gem/win.o build/st/rt/pad_stwin.o,$(STGEM_OBJ))
+STGEM_OBJ_PAD = $(subst build/st/gem/main.o,build/st/gem/main.o build/st/rt/pad_stmain.o,$(subst build/st/gem/win.o,build/st/gem/win.o build/st/rt/pad_stwin.o,$(STGEM_OBJ)))
 # (-DDLG_CPU: common's dialogs drawn partly by the CPU, for the 68000 only:
 # EWEB.PRG runs on a 68030 and leaves it out)
 STGEM_CFLAGS = $(STNET_CFLAGS) -DEW_GEM -DEW_STACK=$(ST_STACK) -DNO_ICON256 -DDLG_CPU $(EWB_INC) $(NSINC)
