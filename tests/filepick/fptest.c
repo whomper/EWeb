@@ -45,13 +45,16 @@ static void idle(void)
 
 #ifndef FP_OLD
 /* A stand-in place (filepick.h's FP_PLACE: the Library's, as EPDF gives it), for place.py: C:\\FPPLACE.TXT there.
-   It answers from its fifth poll ("late" in the file: never; "now": at once); its folders are \\ (a folder Manuals, two
+   It answers from its fifth poll ("late" in the file: never, connecting all the time; "gone": never, given up;
+   "now": at once); its folders are \\ (a folder Manuals, two
    documents) and \\Manuals\\ (a folder Hardware, four documents, one with a name past ASCII); a search finds
    60, 50 at a time. Each call to the console: "FPT list DIR", "FPT find DIR WORDS FROM" */
-static int polls, late, now;
+static int polls, late, gone, now;
 static int st_ready(void)
 {
-	return !late && (now || ++polls >= 5);
+	if (gone)
+		return -1;
+	return late ? 0 : now || ++polls >= 5 ? 1 : 0;
 }
 static unsigned short when(int y, int m, int d)
 {
@@ -112,7 +115,7 @@ static const char *st_propose(void)
 }
 static const FP_PLACE stand_in = { "Library", "Lib", "LIB:", "Find", "%ld found, best first. Esc: back to %s",
 				   "/\\:*?\"<>|", "[1][A name in the Library can't|have / \\ : * ? \" < or >.][  OK  ]",
-				   st_ready, st_list, st_find, st_shown, st_note, st_propose };
+				   st_ready, st_list, st_find, st_shown, st_note, st_propose, "Library (connecting...)" };
 static const DL_TYPE pdfs[] = { { "PDF files", "PDF" }, { "All files", "" } };
 static const FP_SPEC pspec = { "Open", "Open", "No folder opened from yet", "FPT", pdfs, 2 };
 static const FP_SPEC psave = { "Save as", "Save", "No folder saved in yet", "FPT", pdfs, 2 };
@@ -198,10 +201,16 @@ int main(void)
 			char t[8] = "";
 			Fread((short)h, 4, t);
 			Fclose((short)h);
-			late = !strncmp(t, "late", 4);
+			late = !strncmp(t, "late", 4) || !strncmp(t, "lone", 4) || !strncmp(t, "gone", 4);
+			gone = !strncmp(t, "gone", 4);
 			now = !strncmp(t, "now", 3);	/* (answering already: a save that opens in it) */
 			filepick_place = &stand_in;
 			strcpy(recent[1], "LIB:\\Manuals\\");
+			if (!strncmp(t, "lone", 4)) {	/* (no drive's folder among the recent: the dialog
+							   opens on the drive's root, from a literal "") */
+				strcpy(recent[0], recent[1]);
+				recent[1][0] = 0;
+			}
 			if (Fopen("C:\\FPFOLDER.TXT", 0) >= 0) {
 				strcpy(dir, "LIB:\\Manuals\\");
 				folder_mode(dir, recent);
@@ -224,6 +233,12 @@ int main(void)
 			nf_debug(b);
 			snprintf(b, sizeof(b), "FPT dir %s; recent %s\n", dir, recent[0]);
 			nf_debug(b);
+			{	/* the program's empty strings, one merged literal: never written (EPDF 2.55's
+				   took the folder of a dialog that opened as the Library waited) */
+				const char *volatile e = "";
+				snprintf(b, sizeof(b), "FPT empty %s\n", e[0] ? "written" : "kept");
+				nf_debug(b);
+			}
 			appl_exit();
 			return 0;
 		}

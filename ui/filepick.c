@@ -561,7 +561,14 @@ static void row_at(int r, GRECT *clip)
 		f.h = fh;
 		frame(&f, c);
 		line_col(f.x + 2, f.y - 2, f.x + 5, f.y - 2, c);
-		name_at(x + 2 * gl_wchar + 4, y, e->name, lr.x + w - 4 - 8 * gl_wchar, fl);
+#ifdef FP_PLACES
+		if (IN_PLACE && PLACE->shown) {	/* (the place's own names: UTF-8 for the Library, as its documents') */
+			char nm[DL_NAME];
+			PLACE->shown(e->name, nm, sizeof(nm));
+			name_at(x + 2 * gl_wchar + 4, y, nm, lr.x + w - 4 - 8 * gl_wchar, fl);
+		} else
+#endif
+			name_at(x + 2 * gl_wchar + 4, y, e->name, lr.x + w - 4 - 8 * gl_wchar, fl);
 	} else {
 		dl_size_text(e->size, sz);
 		name_at(x + 2 * gl_wchar + 4, y, e->name, lr.x + w - 4 - (short)(9 + strlen(sz)) * gl_wchar, fl);
@@ -823,7 +830,7 @@ static void pop_drive(void)
 {
 #define lab fs.drive
 	const char *p[28];
-	char drv[26], tk[24];
+	char drv[26], tk[40];
 	long map = Drvmap();
 	short n = 0, k, sel = 0, nd;
 	int i;
@@ -837,12 +844,19 @@ static void pop_drive(void)
 			drv[n++] = (char)('A' + i);
 		}
 	nd = n;
-	if (PLACE && PLACE->ready() > 0) {	/* the place, below a line, once it answers */
-		p[n++] = "~----------";
-		snprintf(tk, sizeof(tk), "%s%s", IN_PLACE ? "\x08" : "", PLACE->name);
-		if (IN_PLACE)
-			sel = n;
-		p[n++] = tk;
+	if (PLACE) {
+		int r = PLACE->ready();
+		if (r > 0) {		/* the place, below a line, once it answers */
+			p[n++] = "~----------";
+			snprintf(tk, sizeof(tk), "%s%s", IN_PLACE ? "\x08" : "", PLACE->name);
+			if (IN_PLACE)
+				sel = n;
+			p[n++] = tk;
+		} else if (!r && PLACE->waiting) {	/* still connecting: its words, greyed */
+			p[n++] = "~----------";
+			snprintf(tk, sizeof(tk), "~%s", PLACE->waiting);
+			p[n++] = tk;
+		}
 	}
 	k = pop_over(O_DRIVE, p, n, sel);
 	if (k > nd) {
@@ -870,18 +884,28 @@ static void pop_folders(char recent[FP_RECENT][FP_PATH])
 	int ok = PLACE && PLACE->ready() > 0;
 	for (i = 0; i < FP_RECENT && recent[i][0]; i++) {
 		size_t len = strlen(recent[i]);
-		const char *tick = "";
+		const char *tick = "", *r = recent[i];
+#ifdef FP_PLACES
+		char rshown[FP_PATH];
+#endif
 		if (recent[i][1] != ':' && !(ok && place_dir(recent[i])))
 			continue;		/* (the place's, while it isn't there) */
+#ifdef FP_PLACES
+		if (recent[i][1] != ':' && PLACE->shown) {	/* (a place's folder: its names as the list shows them) */
+			PLACE->shown(recent[i], rshown, sizeof(rshown));
+			r = rshown;
+			len = strlen(r);
+		}
+#endif
 		at[n] = (short)i;
 		if (!strcmp(recent[i], dir_now)) {	/* the folder shown is the ticked one */
 			tick = "\x08";
 			sel = n;
 		}
 		if (len <= 38)
-			snprintf(lab[n], sizeof(lab[n]), "%s%s", tick, recent[i]);
+			snprintf(lab[n], sizeof(lab[n]), "%s%s", tick, r);
 		else
-			snprintf(lab[n], sizeof(lab[n]), "%s...%s", tick, recent[i] + len - 35);
+			snprintf(lab[n], sizeof(lab[n]), "%s...%s", tick, r + len - 35);
 		p[n] = lab[n];
 		n++;
 	}
@@ -1411,6 +1435,7 @@ static int run(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], vo
 {
 	short x, y, w, h, idx = 0, m[8];
 	int done = 0, added = 0, i;
+	const char *start;
 	AEVENT e;
 	spec = sp;
 	field_idx = &idx;
@@ -1424,17 +1449,21 @@ static int run(const FP_SPEC *sp, char *dir, char recent[FP_RECENT][FP_PATH], vo
 	build();
 	ted_path.te_txtlen = FP_PATH;
 	finding = 0;
+	start = dir;
 	if (place_dir(dir) && PLACE->ready() <= 0) {
-		/* the place isn't there: the newest folder of a drive, else the drive's root */
-		dir = "";
+		/* the place isn't there: the newest folder of a drive, else the
+		   drive's root. Only start moves: dir is written back at the end,
+		   and a literal "" or a recent entry must never be (EPDF 2.55's
+		   empty strings held the dialog's folder after it, 4 Dec 2026) */
+		start = "";
 		for (i = 0; i < FP_RECENT && recent[i][0]; i++)
 			if (recent[i][1] == ':') {
-				dir = recent[i];
+				start = recent[i];
 				break;
 			}
 	}
-	if (dir[0] && (dir[1] == ':' || place_dir(dir)))
-		snprintf(dir_now, sizeof(dir_now), "%s", dir);
+	if (start[0] && (start[1] == ':' || place_dir(start)))
+		snprintf(dir_now, sizeof(dir_now), "%s", start);
 	else
 		snprintf(dir_now, sizeof(dir_now), "%c:\\", (char)('A' + Dgetdrv()));
 	read_folder();

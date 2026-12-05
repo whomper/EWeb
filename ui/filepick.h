@@ -91,7 +91,8 @@ int filepick_folder(const FP_SPEC *spec, char *dir, char recent[FP_RECENT][FP_PA
 
 /* A place beside the drives (the Library, decided 1 Dec 2026; its screens 2 Dec 2026), given by the app: the
    dialog has no network code. With filepick_place 0 (the default) the dialog is as before, to the pixel.
-   The place is the drive pop-up's last entry, below a line, once ready() says it answers; its folders are
+   The place is the drive pop-up's last entry, below a line, once ready() says it answers (greyed with
+   the place's waiting words while it connects); its folders are
    dir and recent[] entries that begin with prefix ("LIB:\\Manuals\\"), and the paths given back too
    ("LIB:\\Manuals\\Atari ST Internals.pdf"), the app fetching or storing them itself. In the place: one
    document at a time (All and None hidden), pages in place of size, By name and By date alone, the Name
@@ -111,8 +112,9 @@ typedef struct {
 				   to %s" */
 	const char *bad;	/* the characters a name can't have, and the alert that says so */
 	const char *bad_alert;
-	/* 1 once it answers, 0 not (yet): called every idle turn and before the drive pop-up opens, it
-	   must never wait (a connect is the place's own turns) */
+	/* 1 once it answers, 0 while it is connecting, -1 when it isn't there (none set up, or it gave up:
+	   the place's own timeout): called every idle turn and before the drive pop-up opens, it must never
+	   wait (a connect is the place's own turns) */
 	int (*ready)(void);
 	/* the folder after the prefix ('\\' at both ends) into d by dl_add and dl_add_doc: 0, or -1 when it
 	   failed (the place's own alert said why; the dialog goes back to a drive) */
@@ -124,6 +126,9 @@ typedef struct {
 	void (*shown)(const char *name, char *out, int n);
 	const char *(*save_note)(void);	/* save mode: the line under the list */
 	const char *(*propose)(void);	/* save mode: the name proposed in the place (0: the one given) */
+	/* the drive pop-up's entry while ready() is 0, greyed below the line: "Library (connecting...)"
+	   (decided 4 Dec 2026); 0: nothing shown till it answers, as before */
+	const char *waiting;
 } FP_PLACE;
 extern const FP_PLACE *filepick_place;
 
