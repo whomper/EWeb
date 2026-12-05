@@ -289,7 +289,7 @@ PAD_doc := 130
 PAD_layout := 104
 PAD_core := 36
 PAD_BSS_core := 252
-PAD_select := 168
+PAD_select := 72
 PAD_RO_select := 85
 PAD_BSS_select := 252
 PAD_sheet := 208
@@ -521,6 +521,8 @@ PAD_RO_stbr := 256
 PAD_BSS_stbr := 256
 PAD_RO_stemu := 256
 PAD_BSS_stemu := 256
+# (EWEBST.PRG: after select.o, ec_select's scratch in three blocks, 1.37)
+PAD_stsel := 158
 build/tos/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
@@ -529,7 +531,7 @@ build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
 		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
-ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss -Wl,-u,pad_stpb
+ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss -Wl,-u,pad_stpb -Wl,-u,pad_stsel
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
@@ -1163,7 +1165,8 @@ ST_EMU_OBJ := build/st/rt/pad_stemu.o build/st/gem/common/gem_emu.o
 # (EWEBST.PRG: after bookmark.o, its folders kept when the file is written, and browse.o, 1.37)
 st_EWB_PAD = $(subst build/st/ewb/browse/bookmark.o,build/st/ewb/browse/bookmark.o build/st/rt/pad_stbm.o,$(subst \
              build/st/ewb/browse/browse.o,build/st/ewb/browse/browse.o build/st/rt/pad_stbr.o,$(st_EWB)))
-build/st/ewebst.elf: $(st_RT_PAD) $(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o \
+st_EC_PAD = $(subst build/st/ec/select.o,build/st/ec/select.o build/st/rt/pad_stsel.o,$(st_EC))
+build/st/ewebst.elf: $(st_RT_PAD) $(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC_PAD) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o \
 		$(ST_DEEP_OBJ) $(ST_EMU_OBJ)
 	$(M68KCC) $(ST_LDFLAGS) $(ST_PAD_LD) -Wl,-Map,$@.map -o $@ $(filter %.o,$^) -lgcc
 binary/EWEBST.PRG: build/st/ewebst.elf common/tools/elf2tos.py
@@ -1207,7 +1210,7 @@ build/prof/eweb.elf: build/tos/eweb.elf build/prof/tos/gem.o build/prof/tos/main
 		build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o build/tos/gem/common/cpucheck.o $(DEEP_OBJ) $(FP_OBJ)))) -lgcc
 build/prof/ewebst.elf: build/st/ewebst.elf build/prof/st/gem.o build/prof/st/main.o common/tools/profpad.py common/atari/codepad.S
 	$(PROFPAD_ST) $(M68KCC) $(ST_LDFLAGS) $(ST_PAD_LD) $(patsubst build/st/gem/main.o,build/prof/st/main.o,$(patsubst build/st/gem/common/gem.o,build/prof/st/gem.o,$(filter %.o,$(st_RT_PAD) \
-		$(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o $(ST_DEEP_OBJ) $(ST_EMU_OBJ)))) -lgcc
+		$(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC_PAD) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o $(ST_DEEP_OBJ) $(ST_EMU_OBJ)))) -lgcc
 build/prof/EWEB.PRG: build/prof/eweb.elf common/tools/elf2tos.py
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $< $@
 build/prof/EWEBST.PRG: build/prof/ewebst.elf common/tools/elf2tos.py

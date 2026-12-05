@@ -485,7 +485,7 @@ static int counts(int only, int p)
 	return only == SV_VISITED ? colour_prop(p) : only == SV_LINK ? !colour_prop(p) : 0;
 }
 
-/* ec_select's while it runs (scratch, below): 62 KB with the cache's
+/* ec_select's while it runs (below): 62 KB with the cache's
    that were in the BSS, given to the layout on a stock 4 MB Falcon */
 static hit *hits;
 static int nhits;
@@ -1893,7 +1893,6 @@ int (*ec_poll)(void);
 int ec_select(ec_ctx *c, ec_node *root)
 {
 	ec_arena *pm = c->pmem;
-	char *scratch;
 	/* (one called in a GEM turn of this one's, another window's: its
 	   own, and this one's again after) */
 	hit *was_hits = hits;
@@ -1906,13 +1905,22 @@ int ec_select(ec_ctx *c, ec_node *root)
 	c->smem.nomem = 0;
 	c->stopped = 0;
 	/* the hits, the cache and its keys, taken while it runs (not in the
-	   BSS: a stock 4 MB Falcon under NVDI lays the page out in them) */
-	scratch = calloc(1, MAX_HITS * sizeof *hits + CACHE_SIZE * sizeof *cache + 2 * MAX_HITS * sizeof *keybuf);
-	if (scratch == NULL)
+	   BSS: a stock 4 MB Falcon under NVDI lays the page out in them), each
+	   a block of its own: 62 KB in one wasn't there in a heap cut up by
+	   the page kept for Back (Back to the sample page from the news page
+	   under NVDI made room first, 5 Dec 2026), its three pieces were */
+	hits = calloc(MAX_HITS, sizeof *hits);
+	cache = calloc(CACHE_SIZE, sizeof *cache);
+	keybuf = calloc(2 * MAX_HITS, sizeof *keybuf);
+	if (hits == NULL || cache == NULL || keybuf == NULL) {
+		free(hits);
+		free(cache);
+		free(keybuf);
+		hits = was_hits;
+		cache = was_cache;
+		keybuf = was_keys;
 		return -1;
-	hits = (hit *) scratch;
-	cache = (centry *) (hits + MAX_HITS);
-	keybuf = (uintptr_t *) (cache + CACHE_SIZE);
+	}
 	memset(icache, 0, sizeof icache);
 	/* (not in the BSS: EWEB.PRG's start on a stock Falcon) */
 	uniq = calloc(UNIQ_SIZE, sizeof *uniq);
@@ -1942,7 +1950,9 @@ int ec_select(ec_ctx *c, ec_node *root)
 	free(gu);
 	gu = was_gu;
 #endif
-	free(scratch);
+	free(hits);
+	free(cache);
+	free(keybuf);
 	hits = was_hits;
 	cache = was_cache;
 	keybuf = was_keys;
