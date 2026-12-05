@@ -9,8 +9,11 @@ ui/win.c), each case RUNS times:
 
   click     one click on the down arrow (held 100 ms): one line;
   clicks    five separate short clicks: one line each;
-  loading   three short clicks while a page loads (its throbber's timer):
-            one line each;
+  loading   three short clicks while a page's pictures come (the page
+            shown, the throbber's timer running: a server here that sends
+            each picture after 6 s): one line each (while the page itself
+            is fetched the arrows are not taken, ui/win.c's WM_ARROWED:
+            that page is about to go);
   held      the down arrow held 1.5 s: several lines;
   track     one click on the track under the slider: one page.
 
@@ -20,7 +23,7 @@ WORK/MACHINE/shots.
 
     make && python3 tests/hatari/arrows.py WORK [--runs N] [--prg DIR] [MACHINE...]
 """
-import os, re, shutil, sys, time
+import http.server, os, re, struct, sys, threading, time, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -44,6 +47,46 @@ PRG = opt("--prg", os.path.join(ROOT, "binary"))
 work = os.path.abspath(args[0])
 specs = args[1:] or ["Falcon-4:16", "ST:mono"]
 failed = 0
+PORT = 18295
+WAIT = 6
+
+
+def png(w, h, rgb):
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress((b"\0" + bytes(rgb) * w) * h)) + chunk(b"IEND", b""))
+
+
+PAGE = (b"<!DOCTYPE html><title>Pictures</title><h1>Pictures that come slowly</h1>" +
+        b"<p><img src=a.png width=64 height=64 alt=a> <img src=b.png width=64 height=64 alt=b>" +
+        b"".join(b"<p>Line %d of a page long enough to scroll while its pictures come." % i
+                 for i in range(200)))
+
+
+class Slow(http.server.BaseHTTPRequestHandler):
+    """/pics.html at once, its pictures each after WAIT seconds"""
+    def do_GET(self):
+        if self.path.endswith(".png"):
+            time.sleep(WAIT)
+            body, kind = png(64, 64, (200, 90, 30)), "image/png"
+        else:
+            body, kind = PAGE, "text/html"
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except OSError:
+            pass
+
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Slow)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 
 def check(ok, what, more=""):
@@ -88,9 +131,7 @@ def run(spec):
     r.put(os.path.join(ROOT, "binary", "EWEB.FNT"), "EWEB")
     for f in ("NEWS.HTM", "NEWS.CSS"):
         r.put(os.path.join(ROOT, "build", "news", f))
-    # (a copy of the news page under another name: a page that isn't kept,
-    # loaded from the start while the arrows are clicked)
-    shutil.copy(os.path.join(ROOT, "build", "news", "NEWS.HTM"), os.path.join(r.hd, "NEWS2.HTM"))
+    r.extra += r.m.network()
     r.write(os.path.join("EWEB", "eweb.inf"), "HOME=file:///C:/NEWS.HTM\nNATFEATS=1\n")
     print(r.describe(), name, flush=True)
     try:
@@ -108,6 +149,13 @@ def run(spec):
         time.sleep(3)
         r.shot("0-news")
         for n in range(1, RUNS + 1):
+            if n > 1:
+                r.key("ctrl+l")
+                time.sleep(1)
+                r.type("file:///C:/NEWS.HTM")
+                mark = len(events(r))
+                r.key("Return")
+                wait(r, r"shown file:///C:/NEWS.HTM", mark, 300)
             r.key("Home")
             time.sleep(3)
             mark = len(events(r))
@@ -139,23 +187,26 @@ def run(spec):
             s = steps(r, mark)
             check(len(s) == 1 and s[0].startswith("arrowed 1 "),
                   "%s run %d: one click on the track, one page" % (spec, n), str(s))
-            # a page that loads a while (the throbber's timer meanwhile):
-            # three short clicks, a line each
+            # a page whose pictures come slowly (the page shown, the
+            # throbber's timer meanwhile): three short clicks, a line each
             r.key("ctrl+l")
             time.sleep(1)
-            r.type("file:///C:/NEWS%s.HTM" % ("2" if n % 2 else ""))
+            r.type("http://127.0.0.1:%d/pics.html" % PORT)
             mark = len(events(r))
             r.key("Return")
-            time.sleep(1.5 if st else 0.8)
-            loading = not any(e.startswith("shown ") for e in events(r)[mark:])
+            shown = wait(r, r"shown http://127\.0\.0\.1:%d/pics\.html" % PORT, mark, 120)
+            time.sleep(1)
             for _ in range(3):
                 press(r, down[0], down[1], 100)
-                time.sleep(0.6)
-            done = wait(r, r"shown file:///C:/NEWS", mark, 300)
-            time.sleep(3)
+                time.sleep(0.8)
+            coming = not any(e.startswith("pictures ") for e in events(r)[mark:])
+            done = wait(r, r"pictures http://127\.0\.0\.1:%d/pics\.html" % PORT, mark, 120)
+            time.sleep(2)
             s = steps(r, mark)
-            check(loading and done is not None and len(s) == 3 and all(e.startswith("arrowed 3 ") for e in s),
-                  "%s run %d: three clicks while a page loads, a line each" % (spec, n), "loading %s, %s" % (loading, s))
+            check(shown is not None and coming and done is not None and len(s) == 3 and
+                  all(e.startswith("arrowed 3 ") for e in s),
+                  "%s run %d: three clicks while the pictures come, a line each" % (spec, n),
+                  "shown %s, pictures still coming %s, came %s, %s" % (shown is not None, coming, done is not None, s))
         r.shot("9-end")
     except (RuntimeError, SystemExit) as e:
         check(False, "%s: %s" % (spec, e))
@@ -165,5 +216,6 @@ def run(spec):
 
 for s in specs:
     run(s)
+srv.shutdown()
 print("arrows: %d failed" % failed)
 sys.exit(1 if failed else 0)
