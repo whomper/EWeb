@@ -59,19 +59,22 @@ def png(w, h, rgb):
 
 
 PAGE = (b"<!DOCTYPE html><title>Pictures</title><h1>Pictures that come slowly</h1>" +
-        b"<p><img src=a.png width=64 height=64 alt=a> <img src=b.png width=64 height=64 alt=b>" +
+        b"<p><img src=a%d.png width=64 height=64 alt=a> <img src=b%d.png width=64 height=64 alt=b>" +
         b"".join(b"<p>Line %d of a page long enough to scroll while its pictures come." % i
                  for i in range(200)))
 
 
 class Slow(http.server.BaseHTTPRequestHandler):
-    """/pics.html at once, its pictures each after WAIT seconds"""
+    """/picsN.html at once, its pictures each after WAIT seconds"""
     def do_GET(self):
         if self.path.endswith(".png"):
             time.sleep(WAIT)
             body, kind = png(64, 64, (200, 90, 30)), "image/png"
         else:
-            body, kind = PAGE, "text/html"
+            # (pics2.html's are a2.png and b2.png: each run's its own,
+            # none kept from the run before)
+            n = int(re.sub(r"\D", "", self.path) or 0)
+            body, kind = PAGE % (n, n), "text/html"
         self.send_response(200)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
@@ -191,16 +194,16 @@ def run(spec):
             # throbber's timer meanwhile): three short clicks, a line each
             r.key("ctrl+l")
             time.sleep(1)
-            r.type("http://127.0.0.1:%d/pics.html" % PORT)
+            r.type("http://127.0.0.1:%d/pics%d.html" % (PORT, n))
             mark = len(events(r))
             r.key("Return")
-            shown = wait(r, r"shown http://127\.0\.0\.1:%d/pics\.html" % PORT, mark, 120)
+            shown = wait(r, r"shown http://127\.0\.0\.1:%d/pics%d\.html" % (PORT, n), mark, 120)
             time.sleep(1)
             for _ in range(3):
                 press(r, down[0], down[1], 100)
                 time.sleep(0.8)
             coming = not any(e.startswith("pictures ") for e in events(r)[mark:])
-            done = wait(r, r"pictures http://127\.0\.0\.1:%d/pics\.html" % PORT, mark, 120)
+            done = wait(r, r"pictures http://127\.0\.0\.1:%d/pics%d\.html" % (PORT, n), mark, 120)
             time.sleep(2)
             s = steps(r, mark)
             check(shown is not None and coming and done is not None and len(s) == 3 and
