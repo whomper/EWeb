@@ -284,7 +284,7 @@ PAD_browse := 64
 PAD_RO_browse := 188
 PAD_BSS_browse := 236
 PAD_font := 144
-PAD_BSS_font := 52
+PAD_BSS_font := 48
 PAD_doc := 130
 PAD_layout := 104
 PAD_core := 36
@@ -350,7 +350,7 @@ PAD_panebar := 200
 # (after gem_emu.o, last: its 32 bytes more in 320fb1c, the clock read only
 # where its rule uses it, taken back, so that libgcc and the data after
 # it stay where they were)
-PAD_tail := 224
+PAD_tail := 12
 PAD_RO_tail := 0
 PAD_DATA_tail := 0
 PAD_BSS_tail := 0
@@ -442,11 +442,11 @@ PAD_DATA_settings2 := 256
 PAD_BSS_settings2 := 252
 PAD_doc2 := 112
 PAD_html := 208
-PAD_acc := 6
+PAD_acc := 0
 PAD_BSS_acc := 4
 PAD_end := 0
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
-PAD_bookmark := 0
+PAD_bookmark := 208
 PAD_RO_bookmark := 0
 PAD_DATA_bookmark := 0
 PAD_BSS_bookmark := 248
@@ -470,7 +470,7 @@ PAD_STR_onstack := 53
 # (and three more once common's c0fa029 put libc.o back as 1.21's and changed
 # the About box: profpad's sizes again, after the pads before them)
 PAD_libc4 := 48
-PAD_RO_libc4 := 256
+PAD_RO_libc4 := 212
 PAD_DATA_libc4 := 256
 PAD_BSS_libc4 := 8
 PAD_aboutbox2 := 206
@@ -506,12 +506,14 @@ PAD_BSS_main3 := 36
 PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)
 PAD_stwin := 0
-PAD_BSS_stwin := 250
+PAD_BSS_stwin := 254
+# (EWEBST.PRG: after common's panebar.o, its 30 bytes more in 320fb1c, 1.37)
+PAD_stpb := 226
 # (EWEBST.PRG: before gem_emu.o, linked last, 1.37)
-PAD_stemu := 252
+PAD_stemu := 244
 # (EWEBST.PRG: after bookmark.o, 1.37)
 PAD_stbm := 246
-PAD_RO_stbm := 192
+PAD_RO_stbm := 212
 PAD_BSS_stbm := 248
 PAD_stbr := 238
 PAD_RO_stbr := 256
@@ -526,7 +528,7 @@ build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
 		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
-ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss
+ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss -Wl,-u,pad_stpb
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
@@ -1101,7 +1103,7 @@ ST_HOT := build/st/ewb/layout/layout.o build/st/ewb/layout/find.o build/st/ewb/d
           build/st/gem/screen.o build/st/pic/pic.o build/st/pic/png.o build/st/rt/libc.o
 $(ST_HOT): ST_O2 := -O2
 STGEM_OBJ  := $(subst build/tos/,build/st/,$(GEM_OBJ))
-STGEM_OBJ_PAD = $(subst build/st/gem/main.o,build/st/gem/main.o build/st/rt/pad_stmain.o,$(subst build/st/gem/win.o,build/st/gem/win.o build/st/rt/pad_stwin.o,$(STGEM_OBJ)))
+STGEM_OBJ_PAD = $(subst build/st/gem/common/panebar.o,build/st/gem/common/panebar.o build/st/rt/pad_stpb.o,$(subst build/st/gem/main.o,build/st/gem/main.o build/st/rt/pad_stmain.o,$(subst build/st/gem/win.o,build/st/gem/win.o build/st/rt/pad_stwin.o,$(STGEM_OBJ))))
 # (-DDLG_CPU: common's dialogs drawn partly by the CPU, for the 68000 only:
 # EWEB.PRG runs on a 68030 and leaves it out)
 STGEM_CFLAGS = $(STNET_CFLAGS) -DEW_GEM -DEW_STACK=$(ST_STACK) -DNO_ICON256 -DDLG_CPU $(EWB_INC) $(NSINC)
