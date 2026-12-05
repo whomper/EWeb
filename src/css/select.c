@@ -1893,6 +1893,9 @@ int (*ec_poll)(void);
 int ec_select(ec_ctx *c, ec_node *root)
 {
 	ec_arena *pm = c->pmem;
+#ifdef EW_ST
+	char *scratch;
+#endif
 	/* (one called in a GEM turn of this one's, another window's: its
 	   own, and this one's again after) */
 	hit *was_hits = hits;
@@ -1909,6 +1912,7 @@ int ec_select(ec_ctx *c, ec_node *root)
 	   a block of its own: 62 KB in one wasn't there in a heap cut up by
 	   the page kept for Back (Back to the sample page from the news page
 	   under NVDI made room first, 5 Dec 2026), its three pieces were */
+#ifndef EW_ST
 	hits = calloc(MAX_HITS, sizeof *hits);
 	cache = calloc(CACHE_SIZE, sizeof *cache);
 	keybuf = calloc(2 * MAX_HITS, sizeof *keybuf);
@@ -1921,6 +1925,16 @@ int ec_select(ec_ctx *c, ec_node *root)
 		keybuf = was_keys;
 		return -1;
 	}
+#else
+	/* (the ST edition's in one, as before: its home page drew 20 ms
+	   slower on an 8 MHz ST with three) */
+	scratch = calloc(1, MAX_HITS * sizeof *hits + CACHE_SIZE * sizeof *cache + 2 * MAX_HITS * sizeof *keybuf);
+	if (scratch == NULL)
+		return -1;
+	hits = (hit *) scratch;
+	cache = (centry *) (hits + MAX_HITS);
+	keybuf = (uintptr_t *) (cache + CACHE_SIZE);
+#endif
 	memset(icache, 0, sizeof icache);
 	/* (not in the BSS: EWEB.PRG's start on a stock Falcon) */
 	uniq = calloc(UNIQ_SIZE, sizeof *uniq);
@@ -1950,9 +1964,13 @@ int ec_select(ec_ctx *c, ec_node *root)
 	free(gu);
 	gu = was_gu;
 #endif
+#ifndef EW_ST
 	free(hits);
 	free(cache);
 	free(keybuf);
+#else
+	free(scratch);
+#endif
 	hits = was_hits;
 	cache = was_cache;
 	keybuf = was_keys;
