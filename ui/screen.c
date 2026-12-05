@@ -64,6 +64,11 @@ static PIC_PAL pic_pal;			/* the same colours, for the pictures' pens */
 static long band_w;			/* pixels, a multiple of 16 */
 static short rows;			/* rows the buffers hold: the screen's, or BAND */
 static unsigned char *chunky;		/* rows, a byte a pixel (planar modes) */
+/* (EWEB.PRG: chunky starts a 68030 cache line, 16 bytes, where to_planes
+   reads each 16 pixels in one line's fill, its block's address kept just
+   before it; malloc's place had the lines split as the heap's blocks fell:
+   1.37's news page on a stock Falcon, the same pixels 1.18 M cycles
+   slower, its data cache hits 166,000 fewer, 5 Dec 2026) */
 static unsigned short *std_buf, *dev_buf;	/* ST RAM */
 static short scr_info[272], scr_have;	/* vq_scrninfo's answer */
 static short saved[256][3];		/* in 256 colours, the pens EWeb set, as they were */
@@ -124,7 +129,12 @@ static int c2p_init(void);
 
 static void free_bufs(void)
 {
+#ifndef EW_ST
+	if (chunky != NULL)
+		free(((void **) (void *) chunky)[-1]);
+#else
 	free(chunky);
+#endif
 	if (std_buf != NULL)
 		st_release(std_buf);
 	if (dev_buf != NULL)
@@ -173,7 +183,14 @@ static int bufs(short n)
 		dev_buf = st_alloc(dev_row(band_w / 16) * n);
 		tc_buf = wide ? malloc(band_w * (deep ? 4 : 2) * n) : dev_buf;
 	} else {
+#ifndef EW_ST
+		void *mem = malloc(band_w * n + 15 + sizeof(void *));
+		chunky = mem != NULL ? (unsigned char *) (((uintptr_t) mem + sizeof(void *) + 15) & ~(uintptr_t) 15) : NULL;
+		if (chunky != NULL)
+			((void **) (void *) chunky)[-1] = mem;
+#else
 		chunky = malloc(band_w * n);
+#endif
 		std_buf = std ? st_alloc(band_w / 8 * planes * n) : NULL;
 		dev_buf = st_alloc(band_w / 8 * planes * n);
 	}
