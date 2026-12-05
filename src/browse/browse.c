@@ -11,6 +11,7 @@
 
 #include "browse.h"
 #include "bookmark.h"
+#include "codepad.h"
 #include "bmicon.h"
 #include "history.h"
 #include "visited.h"
@@ -181,6 +182,7 @@ static int has_scheme(const char *s, const char *scheme)
 /* a scheme before ':' (letters, digits, + - .), not a drive letter */
 static int scheme_len(const char *s)
 {
+	CODE_PAD((uintptr_t) s == 1, CP_BROWSE_SCHEME_LEN);
 	int i = 0;
 	if (!is_alpha(s[0]))
 		return 0;
@@ -280,6 +282,7 @@ static void file_resolve(const char *base, const char *href, char *out, int size
 static int resolve_enc(const char *base, const char *href, char *out, int size, const URL_ENC *enc)
 {
 	URL *u, *bu;
+	CODE_PAD(size < -30000, CP_BROWSE_RESOLVE_ENC);
 	int ok = 0;
 	while (*href == ' ' || *href == '\t' || *href == '\n' || *href == '\r')
 		href++;
@@ -481,6 +484,7 @@ static void tile_label(SBUF *s, int i)
    ?edit: a Remove under each */
 static void bookmarks_page(SBUF *s, int edit)
 {
+	CODE_PAD(s->len < -1, CP_BROWSE_BOOKMARKS_PAGE);
 	/* the letters' colours: a site's always the same one */
 	static const char *const tint[] = { "#5b6ee1", "#d9534f", "#3a9d5d", "#e08a2e", "#8e5bd1", "#2a9bb8",
 					    "#c2477d", "#6b7a3a" };
@@ -557,7 +561,7 @@ static void bookmarks_page(SBUF *s, int edit)
 }
 #else
 /* about:bookmarks: each with its address's host and a Remove link */
-static void bookmarks_page(SBUF *s, int edit)
+static void bookmarks_page(SBUF *s)
 {
 	int i;
 	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>Bookmarks</title>");
@@ -595,6 +599,7 @@ static void bookmarks_page(SBUF *s, int edit)
 
 static void hg_day(long long t, int *y, int *m, int *d)
 {
+	CODE_PAD(t == 1, CP_BROWSE_HG_DAY);
 	/* the days since 1970 as a date (H. Hinnant's civil_from_days) */
 	long long z = (t >= 0 ? t : t - 86399) / 86400 + 719468;
 	long long era = (z >= 0 ? z : z - 146096) / 146097;
@@ -678,7 +683,6 @@ static void history_page(SBUF *s, int pg)
 /* ---------------------------------------------------------------- the home page */
 
 #include "home.h"		/* (build/gen, tools/mkhome.py from home.html) */
-#include "codepad.h"
 
 /* the tip of the day */
 static const char *const tips[] = {
@@ -1669,11 +1673,16 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 
 /* the next request behind the scenes (a bookmark's icon): no cookie sent
    or taken, nothing looked for in the disk cache or kept there */
+#ifndef EW_ST
 static int fetch_bare, no_cookies;
+#else
+#define no_cookies 0	/* (none in the frozen ST edition: no icons fetched) */
+#endif
 
 /* cookie.c's for the HTTP client's requests */
 static void cookie_in(const HTTPREQ *rq, const URL *u, const char *method, const char *value)
 {
+	CODE_PAD((uintptr_t) rq == 1, CP_BROWSE_COOKIE_IN);
 	CKCTX x;
 	if (no_cookies)
 		return;
@@ -1686,6 +1695,7 @@ static void cookie_in(const HTTPREQ *rq, const URL *u, const char *method, const
 
 static void cookie_out(const HTTPREQ *rq, const URL *u, const char *method, SBUF *req)
 {
+	CODE_PAD((uintptr_t) rq == 1, CP_BROWSE_COOKIE_OUT);
 	CKCTX x;
 	SBUF v;
 	if (no_cookies)
@@ -1946,8 +1956,15 @@ static int fetch_nav;	/* the page itself being fetched (not one of its parts) */
 static int fetch_raw(browser *b, const char *url, const char *site, int fresh, const char *accept, long maxbody,
 		     int keep, const FSUBMIT *post, FETCH *f)
 {
+	CODE_PAD((uintptr_t) b == 1, CP_BROWSE_FETCH_RAW);
+#ifndef EW_ST
 	int packed = fetch_packed, record_ok = fetch_record_ok, whole = fetch_whole, bare = fetch_bare;
 	fetch_packed = fetch_record_ok = fetch_whole = fetch_bare = 0;
+#else
+	int packed = fetch_packed, record_ok = fetch_record_ok, whole = fetch_whole;
+	enum { bare = 0 };
+	fetch_packed = fetch_record_ok = fetch_whole = 0;
+#endif
 	memset(f, 0, sizeof *f);
 	str_copy(f->url, url, sizeof f->url);
 	if (!fetch_nav && !b->trackers && br_tracker(url)) {
@@ -2122,9 +2139,13 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 				pv_rs = rs;
 				pv_t0 = t0;
 			}
+#ifndef EW_ST
 			no_cookies = bare;
+#endif
 			ok = http_request(&rq, rs, &body, f->err, sizeof f->err);
+#ifndef EW_ST
 			no_cookies = 0;
+#endif
 			pv_body = NULL;
 			pv_rs = NULL;
 			net_busy--;
@@ -3042,6 +3063,7 @@ static page *frame_page_cb(void *ud, int id, int32_t w, int32_t h)
    resolved against base */
 static page *lay(browser *b, doc *d, const char *base)
 {
+	CODE_PAD((uintptr_t) b == 1, CP_BROWSE_LAY);
 	LAYOUT_OPT o;
 	page *p;
 	font_retry();	/* (a face short of memory at the last page's peak) */
@@ -4437,18 +4459,30 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 			/* ?remove=I-MARK: that one gone, the list shown again in
 			   its place (Back doesn't remove it twice); ?edit: the
 			   grid with a Remove under each (?edit&remove=...) */
+#ifndef EW_ST
 			const char *q = strstr(url, "remove=");
 			int edit = strncmp(url + 15, "?edit", 5) == 0 && (url[20] == 0 || url[20] == '&');
 			if (q != NULL && (q[-1] == '?' || q[-1] == '&')) {
 				char *e;
 				long i = strtol(q + 7, &e, 10);
+#else
+			const char *q = strstr(url, "?remove=");
+			if (q != NULL) {
+				char *e;
+				long i = strtol(q + 8, &e, 10);
+#endif
 				if (*e == '-' && i >= 0 && i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i))
 					bm_remove((int) i);
 				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)
 					mode = NAV_RELOAD;
 			}
+#ifndef EW_ST
 			url = edit ? "about:bookmarks?edit" : "about:bookmarks";
 			bookmarks_page(&src, edit);
+#else
+			url = "about:bookmarks";
+			bookmarks_page(&src);
+#endif
 		} else if (strncmp(url + 6, "history", 7) == 0 && (url[13] == 0 || url[13] == '?')) {
 			const char *q = strstr(url, "?page=");
 			history_page(&src, q != NULL ? atoi(q + 6) : 0);
@@ -5601,6 +5635,7 @@ static void jh_resolve(void *ud, const char *base, const char *href, char *out, 
 
 static void jh_cookie_get(void *ud, const char *url, char *out, int size)
 {
+	CODE_PAD((uintptr_t) ud == 1, CP_BROWSE_JH_COOKIE_GET);
 	URL *u = malloc(sizeof *u);
 	CKCTX x;
 	SBUF v;
@@ -5621,6 +5656,7 @@ static void jh_cookie_get(void *ud, const char *url, char *out, int size)
 
 static void jh_cookie_set(void *ud, const char *url, const char *line)
 {
+	CODE_PAD((uintptr_t) ud == 1, CP_BROWSE_JH_COOKIE_SET);
 	URL *u = malloc(sizeof *u);
 	CKCTX x;
 	(void) ud;
@@ -7728,7 +7764,10 @@ static int box_share(browser *b, const FETCH *f, share *sh)
 static int icons_off;			/* the network gave up this run: no more */
 static int icons_fails;			/* sites not reached in a row */
 static int icon_stage = -1, icon_bm = -1;
-static char icon_origin[96], icon_href[1024];
+/* (icon_origin 248, not the 96 it needs: these, icons_off and icons_fails
+   a whole number of 256 bytes, so the BSS after them is at 1.36's places
+   modulo 256, as the 68030's data cache saw it) */
+static char icon_origin[248], icon_href[1024];
 
 /* the kinds a tile shows */
 static int icon_kind(const char *d, long n)

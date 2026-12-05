@@ -284,7 +284,9 @@ at the top puts a Remove under every tile (**Done** ends it).
 
 A site's icon is fetched behind the scenes once EWeb has been left alone
 for a couple of seconds, one site at a time; whatever you do stops it at
-once, and it goes on later. Until a site's icon has come, its tile shows
+once, and it goes on later. The requests go as pages do: straight to
+each bookmarked site, or through the Pi when Settings > Gateway says so;
+they carry no cookies. Until a site's icon has come, its tile shows
 the site's first letter on a colour of its own. The icons are kept in
 `BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
 month). The ST edition shows the bookmarks as a list.

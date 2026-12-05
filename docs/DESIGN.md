@@ -1510,8 +1510,15 @@ file of its own in `BMICONS\` (its site's hash, 8.3), with `ICONS.TXT` the sites
 when first needed, written at quit when it changed (6.5); a site with none is tried again after a
 month, one not reached at the next start, and after three sites in a row not reached the network
 is taken to be away until then. A grid shown when the last icon comes is made again. Not in the
-accessory (a guest: nothing fetched behind the user's program). `tests/browse/bmtest.c` checks the
-folders, the icons' choice in a page's head, an icon file's PNG and the list; `ewrender --icons DIR
+accessory (a guest: nothing fetched behind the user's program). The requests go where a page's
+would, as Settings > Gateway says: Direct, or through the Pi. A site is found by its origin's hash
+(an index beside the list), and the next bookmark to look for from the first not yet settled, so
+that a big file (a Safari export's hundreds) costs a step at each rest of the event loop and as
+the grid is made, not a pass over the list. EWeb logs each step's longest stretch between event
+calls, and, when the user stopped it, how long the event waited (`icons step`, `icons stopped`):
+`make hatarigui`'s browse group has the server hold the icon 10 s and presses ^B during it, both
+held to a key's 50 ms. `tests/browse/bmtest.c` checks the folders, the icons' choice in a page's
+head, an icon file's PNG, the list and a file of 500 bookmarks on 250 sites; `ewrender --icons DIR
 --fetch-icons` fetches them as EWeb does.
 
 ## The disk cache (19 Oct 2026)

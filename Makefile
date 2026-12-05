@@ -280,9 +280,9 @@ build/tos/rt/connpad.o: atari/connpad.S
 PAD_main := 166
 PAD_RO_main := 194
 PAD_BSS_main := 38
-PAD_browse := 64
-PAD_RO_browse := 188
-PAD_BSS_browse := 236
+PAD_browse := 32
+PAD_RO_browse := 156
+PAD_BSS_browse := 228
 PAD_font := 144
 PAD_BSS_font := 52
 PAD_doc := 130
@@ -329,14 +329,14 @@ PAD_BSS_tos := 256
 PAD_main2 := 114
 PAD_RO_main2 := 244
 PAD_DATA_main2 := 256
-PAD_BSS_main2 := 256
+PAD_BSS_main2 := 232
 PAD_dialogs := 0
 PAD_RO_dialogs := 244
-PAD_DATA_dialogs := 256
+PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
 PAD_av := 30
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
-PAD_charset := 128
+PAD_charset := 204
 PAD_RO_av := 256
 PAD_DATA_av := 256
 PAD_BSS_av := 256
@@ -350,7 +350,7 @@ PAD_DATA_settings := 256
 PAD_BSS_settings := 256
 PAD_gem := 88
 PAD_RO_gem := 256
-PAD_DATA_gem := 256
+PAD_DATA_gem := 248
 PAD_BSS_gem := 256
 PAD_conn := 232
 PAD_RO_conn := 256
@@ -431,7 +431,17 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 6
 PAD_BSS_acc := 4
-PAD_end := 0
+PAD_end := 44
+# (after bmicon.o, 1.37's: the read-only data, data and BSS after it at 1.36's places)
+PAD_bmicon := 40
+PAD_RO_bmicon := 228
+PAD_DATA_bmicon := 256
+PAD_BSS_bmicon := 216
+# (after bookmark.o, 1.37's: its folders' BSS)
+PAD_bookmark := 0
+PAD_RO_bookmark := 256
+PAD_DATA_bookmark := 256
+PAD_BSS_bookmark := 248
 PAD_bandcamp := 196
 PAD_RO_doc2 := 256
 PAD_DATA_doc2 := 256
@@ -452,7 +462,7 @@ PAD_STR_onstack := 53
 # (and three more once common's c0fa029 put libc.o back as 1.21's and changed
 # the About box: profpad's sizes again, after the pads before them)
 PAD_libc4 := 48
-PAD_RO_libc4 := 256
+PAD_RO_libc4 := 240
 PAD_DATA_libc4 := 256
 PAD_BSS_libc4 := 8
 PAD_aboutbox2 := 206
@@ -488,7 +498,18 @@ PAD_BSS_main3 := 36
 PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)
 PAD_stwin := 0
-PAD_BSS_stwin := 254
+PAD_BSS_stwin := 250
+# (EWEBST.PRG: before gem_emu.o, linked last, 1.37)
+PAD_stemu := 252
+# (EWEBST.PRG: after bookmark.o, 1.37)
+PAD_stbm := 246
+PAD_RO_stbm := 192
+PAD_BSS_stbm := 248
+PAD_stbr := 238
+PAD_RO_stbr := 256
+PAD_BSS_stbr := 256
+PAD_RO_stemu := 256
+PAD_BSS_stemu := 256
 build/tos/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
@@ -497,13 +518,13 @@ build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
 		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
-ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain
+ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bmicon bookmark,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -956,6 +977,11 @@ FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o
 FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o build/tos/gem/common/accmem.o build/tos/gem/common/twin.o \
               build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/rt/pad_bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o \
               build/tos/gem/common/winset.o build/tos/rt/pad_end.o
+# common's gem_emu.c (evnt_multi_emu: EmuTOS's repeats of an arrow's click
+# dropped, TOS's held arrows kept; the scroll fix, 1.37), last of all, so that
+# nothing moves after it; pad_end makes the text before the data a whole
+# number of 256s again
+FP_OBJ     += build/tos/gem/common/gem_emu.o
 GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad_main3.o build/tos/rt/pad_main.o build/tos/rt/pad_main2.o,$(subst \
               build/tos/gem/win.o,build/tos/gem/win.o build/tos/rt/pad_win.o,$(subst \
               build/tos/gem/dialogs.o,build/tos/gem/dialogs.o build/tos/rt/pad_dialogs.o,$(subst \
@@ -987,10 +1013,12 @@ st_RT_PAD = $(subst build/st/rt/libc.o,build/st/rt/libc.o build/st/rt/pad_libc.o
 STNET_OBJ_PAD = $(subst build/st/net/net_tos.o,build/st/net/net_tos.o build/st/rt/pad_net.o,$(STNET_OBJ))
 tos_EWB_PAD = $(subst build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/tos/rt/pad_font.o,$(subst \
               build/tos/ewb/browse/browse.o,build/tos/ewb/browse/browse.o build/tos/rt/pad_browse.o,$(subst \
+              build/tos/ewb/browse/bmicon.o,build/tos/ewb/browse/bmicon.o build/tos/rt/pad_bmicon.o,$(subst \
+              build/tos/ewb/browse/bookmark.o,build/tos/ewb/browse/bookmark.o build/tos/rt/pad_bookmark.o,$(subst \
               build/tos/ewb/doc/doc.o,build/tos/ewb/doc/doc.o build/tos/rt/pad_doc.o build/tos/rt/pad_doc2.o,$(subst \
               build/tos/ewb/doc/html.o,build/tos/ewb/doc/html.o build/tos/rt/pad_html.o,$(subst \
               build/tos/ewb/layout/layout.o,build/tos/ewb/layout/layout.o build/tos/rt/pad_layout.o build/tos/rt/pad_layout2.o,$(filter-out \
-              build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o,$(tos_EWB))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o
+              build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o,$(tos_EWB))))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o
 tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_sheet.o,$(subst \
              build/tos/ec/select.o,build/tos/ec/select.o build/tos/rt/pad_select.o,$(subst \
              build/tos/ec/core.o,build/tos/ec/core.o build/tos/rt/pad_core.o,$(tos_EC))))
@@ -1120,8 +1148,12 @@ build/st/gem/common/%.o: common/atari/%.c $(NET_HDRS)
 build/st/gem/common/%.o: common/src/%.c $(NET_HDRS)
 	@mkdir -p $(@D)
 	$(M68KCC) $(STGEM_CFLAGS) $(COMMON_WARN) -c $< -o $@
-build/st/ewebst.elf: $(st_RT_PAD) $(STGEM_OBJ_PAD) $(st_EWB) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o \
-		$(ST_DEEP_OBJ)
+ST_EMU_OBJ := build/st/rt/pad_stemu.o build/st/gem/common/gem_emu.o
+# (EWEBST.PRG: after bookmark.o, its folders kept when the file is written, and browse.o, 1.37)
+st_EWB_PAD = $(subst build/st/ewb/browse/bookmark.o,build/st/ewb/browse/bookmark.o build/st/rt/pad_stbm.o,$(subst \
+             build/st/ewb/browse/browse.o,build/st/ewb/browse/browse.o build/st/rt/pad_stbr.o,$(st_EWB)))
+build/st/ewebst.elf: $(st_RT_PAD) $(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o \
+		$(ST_DEEP_OBJ) $(ST_EMU_OBJ)
 	$(M68KCC) $(ST_LDFLAGS) $(ST_PAD_LD) -Wl,-Map,$@.map -o $@ $(filter %.o,$^) -lgcc
 binary/EWEBST.PRG: build/st/ewebst.elf common/tools/elf2tos.py
 	@mkdir -p binary
@@ -1164,7 +1196,7 @@ build/prof/eweb.elf: build/tos/eweb.elf build/prof/tos/gem.o build/prof/tos/main
 		build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o build/tos/gem/common/cpucheck.o $(DEEP_OBJ) $(FP_OBJ)))) -lgcc
 build/prof/ewebst.elf: build/st/ewebst.elf build/prof/st/gem.o build/prof/st/main.o common/tools/profpad.py common/atari/codepad.S
 	$(PROFPAD_ST) $(M68KCC) $(ST_LDFLAGS) $(ST_PAD_LD) $(patsubst build/st/gem/main.o,build/prof/st/main.o,$(patsubst build/st/gem/common/gem.o,build/prof/st/gem.o,$(filter %.o,$(st_RT_PAD) \
-		$(STGEM_OBJ_PAD) $(st_EWB) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o $(ST_DEEP_OBJ)))) -lgcc
+		$(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o $(ST_DEEP_OBJ) $(ST_EMU_OBJ)))) -lgcc
 build/prof/EWEB.PRG: build/prof/eweb.elf common/tools/elf2tos.py
 	PRGFLAGS=7 python3 common/tools/elf2tos.py $< $@
 build/prof/EWEBST.PRG: build/prof/ewebst.elf common/tools/elf2tos.py

@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 AERA | Erez Yaary
+"""The window's arrows and track as a person uses them (the scroll check
+of 1.37, the Orchestrator's, 5 Dec 2026: common's gem_emu.c, TOS's held
+arrows kept, its and EmuTOS's echoes of one click dropped). On the news
+page (tests/bench/mkpage.py), counting EWeb's "arrowed" lines (WM_ARROWED,
+ui/win.c), each case RUNS times:
+
+  click     one click on the down arrow (held 100 ms): one line;
+  clicks    five separate short clicks: one line each;
+  loading   three short clicks while a page loads (its throbber's timer):
+            one line each;
+  held      the down arrow held 1.5 s: several lines;
+  track     one click on the track under the slider: one page.
+
+EWEB.PRG on the stock Falcon (Falcon-4:16, TOS 4.04 where it is here) and
+EWEBST.PRG on the 1040 ST (ST:mono, TOS 1.04), by default; screenshots in
+WORK/MACHINE/shots.
+
+    make && python3 tests/hatari/arrows.py WORK [--runs N] [--prg DIR] [MACHINE...]
+"""
+import os, re, shutil, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "common", "tests", "speed"))
+import speed  # noqa: E402
+
+args = sys.argv[1:]
+
+
+def opt(name, default):
+    if name in args:
+        i = args.index(name)
+        v = args[i + 1]
+        del args[i:i + 2]
+        return v
+    return default
+
+
+RUNS = int(opt("--runs", "3"))
+PRG = opt("--prg", os.path.join(ROOT, "binary"))
+work = os.path.abspath(args[0])
+specs = args[1:] or ["Falcon-4:16", "ST:mono"]
+failed = 0
+
+
+def check(ok, what, more=""):
+    global failed
+    print("%s %s%s" % ("ok  " if ok else "FAIL", what, "" if ok or not more else "\n      " + more), flush=True)
+    failed += not ok
+    return ok
+
+
+def events(r):
+    return [l.strip()[5:] for l in r.console().splitlines() if l.startswith("EWEB ")]
+
+
+def wait(r, pattern, since, most):
+    for _ in range(int(most / 0.5)):
+        for e in events(r)[since:]:
+            if re.match(pattern, e):
+                return e
+        time.sleep(0.5)
+    return None
+
+
+def press(r, x, y, ms):
+    """the button down at x, y (the Hatari window's) for ms, then up"""
+    g = dict(l.split("=") for l in r.xdo("getwindowgeometry", "--shell", r.win()).split())
+    r.xdo("mousemove", str(int(g["X"]) + x), str(int(g["Y"]) + y))
+    time.sleep(0.4)
+    r.xdo("mousedown", "1")
+    time.sleep(ms / 1000.0)
+    r.xdo("mouseup", "1")
+
+
+def steps(r, mark):
+    return [e for e in events(r)[mark:] if e.startswith("arrowed ")]
+
+
+def run(spec):
+    st = spec.startswith("ST")
+    name = "EWEBST.PRG" if st else "EWEB.PRG"
+    r = speed.Rig(os.path.join(work, spec.replace(":", "_")), spec, display=":95")
+    r.put(os.path.join(PRG, name), "EWEB")
+    r.put(os.path.join(ROOT, "binary", "EWEB.FNT"), "EWEB")
+    for f in ("NEWS.HTM", "NEWS.CSS"):
+        r.put(os.path.join(ROOT, "build", "news", f))
+    # (a copy of the news page under another name: a page that isn't kept,
+    # loaded from the start while the arrows are clicked)
+    shutil.copy(os.path.join(ROOT, "build", "news", "NEWS.HTM"), os.path.join(r.hd, "NEWS2.HTM"))
+    r.write(os.path.join("EWEB", "eweb.inf"), "HOME=file:///C:/NEWS.HTM\nNATFEATS=1\n")
+    print(r.describe(), name, flush=True)
+    try:
+        r.start("C:\\EWEB\\" + name, ready="EWEB shown file:///C:/NEWS.HTM", boot=600 if st else 300)
+        shown = [e for e in events(r) if e.startswith("shown file:///C:/NEWS.HTM")]
+        a = re.search(r" area (\d+) (\d+) (\d+) (\d+) ", shown[-1] if shown else "")
+        if not check(a is not None, "%s: the news page shown" % spec, str(events(r)[-4:])):
+            return
+        ax, ay, aw, ah = (int(v) for v in a.groups())
+        # the down arrow under the bar's end, the track above it (TOS 4's
+        # 3D bar a few pixels wider than TOS 1's)
+        bx = ax + aw + (9 if st else 12)
+        down = (bx, ay + ah + (9 if st else 11))
+        track = (bx, ay + ah - 40)
+        time.sleep(3)
+        r.shot("0-news")
+        for n in range(1, RUNS + 1):
+            r.key("Home")
+            time.sleep(3)
+            mark = len(events(r))
+            press(r, down[0], down[1], 100)
+            time.sleep(3)
+            s = steps(r, mark)
+            check(len(s) == 1 and s[0].startswith("arrowed 3 "),
+                  "%s run %d: one click on the down arrow, one line" % (spec, n), str(s))
+            mark = len(events(r))
+            for _ in range(5):
+                press(r, down[0], down[1], 100)
+                time.sleep(0.8)
+            time.sleep(3)
+            s = steps(r, mark)
+            check(len(s) == 5 and all(e.startswith("arrowed 3 ") for e in s),
+                  "%s run %d: five separate clicks, a line each" % (spec, n), str(s))
+            mark = len(events(r))
+            press(r, down[0], down[1], 1500)
+            time.sleep(3)
+            s = steps(r, mark)
+            check(len(s) >= 3 and all(e.startswith("arrowed 3 ") for e in s),
+                  "%s run %d: the down arrow held 1.5 s, several lines (%d)" % (spec, n, len(s)), str(s[:4]))
+            r.shot("%d-held" % n)
+            r.key("Home")
+            time.sleep(3)
+            mark = len(events(r))
+            press(r, track[0], track[1], 100)
+            time.sleep(3)
+            s = steps(r, mark)
+            check(len(s) == 1 and s[0].startswith("arrowed 1 "),
+                  "%s run %d: one click on the track, one page" % (spec, n), str(s))
+            # a page that loads a while (the throbber's timer meanwhile):
+            # three short clicks, a line each
+            r.key("ctrl+l")
+            time.sleep(1)
+            r.type("file:///C:/NEWS%s.HTM" % ("2" if n % 2 else ""))
+            mark = len(events(r))
+            r.key("Return")
+            time.sleep(1.5 if st else 0.8)
+            loading = not any(e.startswith("shown ") for e in events(r)[mark:])
+            for _ in range(3):
+                press(r, down[0], down[1], 100)
+                time.sleep(0.6)
+            done = wait(r, r"shown file:///C:/NEWS", mark, 300)
+            time.sleep(3)
+            s = steps(r, mark)
+            check(loading and done is not None and len(s) == 3 and all(e.startswith("arrowed 3 ") for e in s),
+                  "%s run %d: three clicks while a page loads, a line each" % (spec, n), "loading %s, %s" % (loading, s))
+        r.shot("9-end")
+    except (RuntimeError, SystemExit) as e:
+        check(False, "%s: %s" % (spec, e))
+    finally:
+        r.stop()
+
+
+for s in specs:
+    run(s)
+print("arrows: %d failed" % failed)
+sys.exit(1 if failed else 0)

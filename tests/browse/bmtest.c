@@ -20,6 +20,7 @@
 #include "bookmark.h"
 #include "pic.h"
 #include "plat.h"
+#include "util.h"
 
 static int fails, checks;
 
@@ -164,6 +165,58 @@ static void icons(const char *path)
 	pf_remove(path);
 }
 
+/* a big file (a Safari export's hundreds): 500 bookmarks on 250 sites,
+   the index grown as their entries come, each looked for once, then all
+   settled; and found again at the next start, from the list */
+static void many(const char *path)
+{
+	SBUF s;
+	char dir[600], o[96], u[700];
+	int i, n = 0, next, ok = 1;
+	sb_init(&s);
+	sb_adds(&s, "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n");
+	for (i = 0; i < 500; i++) {
+		char line[160];
+		snprintf(line, sizeof line, "<DT><A HREF=\"https://site%d.example/page%d.html\">Page %d</A>\n", i % 250,
+			 i, i);
+		sb_adds(&s, line);
+	}
+	sb_adds(&s, "</DL><p>\n");
+	bm_free();
+	want("many: read", bm_parse(s.s, s.len) && bm_n == 500);
+	sb_free(&s);
+	snprintf(dir, sizeof dir, "%s.many", path);
+	bmi_dir(dir);
+	while ((next = bmi_next()) >= 0 && n < 1000) {
+		ok &= bmi_origin(bm_list[next].url, o, sizeof o);
+		/* (every other site none, the rest not reached) */
+		if (n % 2)
+			bmi_none(o);
+		else
+			bmi_failed(o);
+		n++;
+	}
+	want("many: each site looked for once, then none left", ok && next < 0 && n == 250);
+	want("many: none left, asked again", bmi_next() < 0 && bmi_next() < 0);
+	bmi_save();
+	bmi_dir("");
+	bmi_dir(dir);
+	n = 0;
+	while ((next = bmi_next()) >= 0 && n < 1000) {
+		bmi_origin(bm_list[next].url, o, sizeof o);
+		ok &= strncmp(o, "https://site", 12) == 0 && atoi(o + 12) % 2 == 0;
+		bmi_failed(o);
+		n++;
+	}
+	want("many: the next start, from the list: only the sites not reached", ok && n == 125);
+	want("many: no icon for any", !bmi_url("https://site7.example/", u, sizeof u));
+	snprintf(u, sizeof u, "%s/icons.txt", dir);
+	pf_remove(u);
+	rmdir(dir);
+	bmi_dir("");
+	bm_free();
+}
+
 int main(int argc, char **argv)
 {
 	char path[512];
@@ -231,6 +284,7 @@ int main(int argc, char **argv)
 	bm_free();
 	pf_remove(path);
 	icons(path);
+	many(path);
 	printf("bookmarks: %d checks, %d failed\n", checks, fails);
 	return fails != 0;
 }

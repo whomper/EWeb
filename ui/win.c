@@ -3518,6 +3518,7 @@ static void insert_menu(void)
 
 static void context_menu(short mx, short my)
 {
+	CODE_PAD(mx < -30000, CP_WIN_CONTEXT_MENU);
 	int l = link_at(mx, my);
 	if (l >= 0) {
 		static const char *items[] = { "Open the link", "Open it in a new window  Ctrl-click",

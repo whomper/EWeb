@@ -30,6 +30,16 @@ typedef struct {
 static char dir[256];
 static bmi_entry *ent;
 static int nent, cap, loaded, dirty, came;
+/* the entries by their origins' hashes (open addressing, -1 empty, nslot
+   a power of 2 at least twice nent): a site found in a step, not a pass
+   over the list, for each bookmark of a big file (a Safari export's
+   hundreds) as about:bookmarks is made and the next icon looked for */
+static int *slot, nslot;
+/* where bmi_next looks from: the bookmarks before it settled, for
+   bm_changes' count of the list (bmi_next at each rest of the event loop:
+   a step, not the whole list each time) */
+static int from;
+static unsigned from_changes;
 
 void bmi_dir(const char *d)
 {
@@ -37,6 +47,10 @@ void bmi_dir(const char *d)
 	free(ent);
 	ent = NULL;
 	nent = cap = loaded = dirty = came = 0;
+	free(slot);
+	slot = NULL;
+	nslot = 0;
+	from_changes = bm_changes - 1;
 	str_copy(dir, d, sizeof dir);
 }
 
@@ -76,6 +90,8 @@ int bmi_origin(const char *url, char *out, int size)
 	out[o] = 0;
 	return o > n;
 }
+
+static int reindex(void);
 
 static void load(void)
 {
@@ -120,15 +136,56 @@ static void load(void)
 		nent++;
 	}
 	free(d);
+	if (!reindex())
+		nent = 0;	/* (out of memory: the list as if empty, looked at again) */
+}
+
+static unsigned long hash(const char *s)
+{
+	unsigned long h = 2166136261UL;
+	for (; *s; s++)
+		h = ((h ^ (unsigned char) *s) * 16777619UL) & 0xFFFFFFFFUL;
+	return h;
+}
+
+static void slot_add(int i)
+{
+	unsigned long k = hash(ent[i].origin) & (unsigned long) (nslot - 1);
+	while (slot[k] >= 0)
+		k = (k + 1) & (unsigned long) (nslot - 1);
+	slot[k] = i;
+}
+
+/* the index made again for nent entries; 0 out of memory (none then) */
+static int reindex(void)
+{
+	int n = 64, i, *s;
+	while (n < nent * 2)
+		n *= 2;
+	if ((s = realloc(slot, (size_t) n * sizeof *s)) == NULL) {
+		free(slot);
+		slot = NULL;
+		nslot = 0;
+		return 0;
+	}
+	slot = s;
+	nslot = n;
+	for (i = 0; i < n; i++)
+		slot[i] = -1;
+	for (i = 0; i < nent; i++)
+		slot_add(i);
+	return 1;
 }
 
 static bmi_entry *find(const char *origin)
 {
-	int i;
+	unsigned long k;
 	load();
-	for (i = 0; i < nent; i++)
-		if (strcmp(ent[i].origin, origin) == 0)
-			return &ent[i];
+	if (nslot == 0)
+		return NULL;
+	for (k = hash(origin) & (unsigned long) (nslot - 1); slot[k] >= 0; k = (k + 1) & (unsigned long) (nslot - 1))
+		if (strcmp(ent[slot[k]].origin, origin) == 0)
+			return &ent[slot[k]];
 	return NULL;
 }
 
@@ -148,9 +205,12 @@ static bmi_entry *entry(const char *origin)
 		ent = n;
 		cap = c;
 	}
+	if ((nent + 1) * 2 > nslot && !reindex())
+		return NULL;
 	e = &ent[nent++];
 	memset(e, 0, sizeof *e);
 	str_copy(e->origin, origin, sizeof e->origin);
+	slot_add(nent - 1);
 	return e;
 }
 
@@ -179,18 +239,25 @@ int bmi_next(void)
 	if (!dir[0])
 		return -1;
 	load();
-	for (i = 0; i < bm_n; i++) {
+	if (from_changes != bm_changes) {
+		from = 0;
+		from_changes = bm_changes;
+	}
+	for (i = from; i < bm_n; i++) {
 		const bmi_entry *e;
-		if (!bmi_origin(bm_list[i].url, o, sizeof o))
-			continue;
-		if ((e = find(o)) == NULL)
-			return i;
-		if (e->state == 'N') {
-			if (now < 0)
-				now = today();
-			if (now - e->day >= BMI_AGAIN)
+		if (bmi_origin(bm_list[i].url, o, sizeof o)) {
+			if ((e = find(o)) == NULL)
 				return i;
+			if (e->state == 'N') {
+				if (now < 0)
+					now = today();
+				if (now - e->day >= BMI_AGAIN)
+					return i;
+			}
 		}
+		/* (settled: its icon, none for now, or not reached this run) */
+		if (i == from)
+			from++;
 	}
 	return -1;
 }

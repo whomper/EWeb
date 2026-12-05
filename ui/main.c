@@ -188,6 +188,10 @@ static const char *translate_to(void)
 static int pics;		/* the page's pictures are coming: the window scrolls meanwhile */
 #ifndef EW_ST
 static int bgicons;		/* a bookmark's icon is coming, behind the scenes (icons_step) */
+/* (its stretches between event calls, the longest, and when the user's
+   first event came during it: logged, for the rigs, as the guidelines'
+   times for a key or click) */
+static unsigned long ic_at, ic_most, ic_user;
 static unsigned long user_t;	/* the user's last key, click or message */
 #define ICONS_REST 2000		/* (ms at rest before the icons are looked for) */
 #endif
@@ -957,6 +961,7 @@ static void cache_when(void);
 
 static void cache_open(void)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_CACHE_OPEN);
 	char dir[256];
 	long mb = cache_mb();
 	if (mb == 0) {
@@ -1353,6 +1358,7 @@ extern long heap_tt, heap_st;	/* (common's libc.c) what the heap holds from TOS 
    they were, and the RAM TOS has left (the largest block) */
 static long ram_free(void)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_RAM_FREE);
 	long st = (long) Mxalloc(-1L, 0), tt = (long) Mxalloc(-1L, 1);
 	if (st < 0)
 		return (long) Malloc(-1L);
@@ -1429,6 +1435,7 @@ static void ph_bytes_came(void)
 /* the pictures: done of all */
 static void ph_pictures(void)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_PH_PICTURES);
 	int n = br.pic_n > br.pic_done ? br.pic_n : br.pic_done;
 	if (!br_pictures_pending(&br)) {
 		win_progress(ph >= 0 ? ph : BRPH_PICTURES, 1024);
@@ -1636,8 +1643,13 @@ static void idle(void)
 		   said; what the user does stops it at once and is done after
 		   it (the request is made again at the next rest) */
 		gap_stage("icons");
+		if (pf_ms() - ic_at > ic_most)
+			ic_most = pf_ms() - ic_at;
 		which = evnt_multi_(MU_MESAG | MU_KEYBD | MU_BUTTON | MU_TIMER, 1, 1, 1, pf_idle_quick ? 0 : 5, msg,
 				    &ev);
+		ic_at = pf_ms();
+		if ((which & (MU_KEYBD | MU_BUTTON)) && !ic_user)
+			ic_user = ic_at;
 		gap_event(which & MU_KEYBD ? "key" : which & MU_BUTTON ? "click" : which & MU_MESAG ? "message" :
 			  "icons");
 		if ((which & MU_MESAG) && notify_message(msg))
@@ -3632,9 +3644,18 @@ static void icons_step(void)
 	static int came;
 	bgicons = 1;
 	conn_stop = 0;
+	ic_at = pf_ms();
+	ic_most = ic_user = 0;
 	br_icons_step(&br);
 	bgicons = 0;
 	conn_stop = 0;
+	if (pf_ms() - ic_at > ic_most)
+		ic_most = pf_ms() - ic_at;
+	if (ic_user)
+		log_event("icons stopped: most %lu ms, the user's event %lu ms after it came", ic_most,
+			  pf_ms() - ic_user);
+	else
+		log_event("icons step: most %lu ms", ic_most);
 	came += bmi_came();
 	if (came > 0 && !br_icons_due()) {
 		ewin *was = cur;

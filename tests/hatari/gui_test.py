@@ -1171,6 +1171,9 @@ def browse():
                       str(r.events()))
             # bookmarks: ^D adds the page shown (on the disk at once), ^B
             # shows them; the Bookmarks menu has it; Remove takes it away
+            # (the bookmark's icon, fetched behind the scenes at rest: the
+            # server holds it 10 s, below)
+            open(os.path.join(OUT, "server", "slowicon"), "w").close()
             r.key(D, (CTRL,))
             ev = r.wait(r"bookmarked ", 30)
             bm = (saved("bookmark.htm") or b"").decode("utf-8", "replace")
@@ -1178,8 +1181,30 @@ def browse():
                   'HREF="%sfiles.html">Files</A>' % site in bm, str(r.events()) + "\n" + bm)
             r.key(D, (CTRL,))
             check("bookmarks: once", r.wait(r"bookmarked ", 30) == "bookmarked -1 1", str(r.events()))
+            # the icon asked for at rest and held by the server: ^B during
+            # it stops it at once (the Orchestrator, 5 Dec 2026): EWeb's
+            # stretches between event calls while it comes, and the key's
+            # wait, within the guidelines' 50 ms for a key; the page shown
+            # long before the server would have answered
+            asked = os.path.join(OUT, "server", "icon-asked")
+            for _ in range(60):
+                if os.path.exists(asked):
+                    break
+                time.sleep(0.5)
+            check("bookmarks: the icon asked for at rest", os.path.exists(asked), str(r.events()))
+            t0 = time.time()
             r.key(B, (CTRL,))
+            stop = r.wait(r"icons stopped", 30)
+            m = re.match(r"icons stopped: most (\d+) ms, the user's event (\d+) ms after it came", stop or "")
+            check("bookmarks: a key during the icon's fetch stops it within 50 ms, the stretches within 50 ms",
+                  m is not None and int(m.group(1)) <= 50 and int(m.group(2)) <= 50, str(stop))
             ev = r.wait(r"shown ", 60)
+            check("bookmarks: ^B done at once, not after the icon", ev is not None and time.time() - t0 < 6,
+                  "%.1f s" % (time.time() - t0))
+            try:
+                os.remove(asked)
+            except OSError:
+                pass
             check("bookmarks: ^B shows them", ev is not None and ev.startswith("shown about:bookmarks ") and
                   ev.endswith("title Bookmarks"), str(r.events()))
             m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
