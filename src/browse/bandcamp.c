@@ -425,8 +425,12 @@ static int au_kind(const char *u, const char *type)
 static int au_join(const URL *base, const char *s, size_t n, char *out, int size)
 {
 	char raw[1024], *o = raw;
-	static URL u;		/* (4 KB: not on the stack) */
+	/* (4 KB: not on the stack, and not in the program's memory until a
+	   page with audio wants it: 1.37, the stock Falcon's news page) */
+	static URL *up;
 	size_t i;
+	if (up == NULL && (up = malloc(sizeof *up)) == NULL)
+		return 0;
 	for (i = 0; i < n && o < raw + sizeof raw - 1; i++) {
 		if (s[i] == '&' && i + 4 < n && memcmp(s + i, "&amp;", 5) == 0) {
 			*o++ = '&';
@@ -436,9 +440,9 @@ static int au_join(const URL *base, const char *s, size_t n, char *out, int size
 		}
 	}
 	*o = 0;
-	if (!url_parse(&u, raw, base) || !u.special || (int) strlen(u.href) >= size)
+	if (!url_parse(up, raw, base) || !up->special || (int) strlen(up->href) >= size)
 		return 0;
-	memcpy(out, u.href, strlen(u.href) + 1);
+	memcpy(out, up->href, strlen(up->href) + 1);
 	return 1;
 }
 
@@ -565,12 +569,15 @@ static int au_maybe(const char *data, long len)
 
 bc_album *au_find(const char *url, const char *data, long len)
 {
-	static URL base;	/* (4 KB: not on the stack) */
+	static URL *bp;		/* (4 KB, as au_join's) */
+#define base (*bp)
 	const char *p, *end = data + len;
 	bc_album *a;
 	if (bc_page(url))
 		return bc_read(url, data, len);
 	if (!au_maybe(data, len))
+		return NULL;
+	if (bp == NULL && (bp = malloc(sizeof *bp)) == NULL)
 		return NULL;
 	if (!url_parse(&base, url, NULL))
 		return NULL;
@@ -653,6 +660,7 @@ bc_album *au_find(const char *url, const char *data, long len)
 	}
 	keep(a);
 	return a;
+#undef base
 }
 
 int au_bar(SBUF *out, const bc_album *a, const char *data, long len)
