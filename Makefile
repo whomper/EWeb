@@ -1495,7 +1495,7 @@ fuzz: $(addprefix build/fuzz/fuzz_,$(FUZZERS))
 # EWEB.PRG on the family's machines in Hatari: pages over the network
 # (FAKESTNG), links, Back, an address typed, TLS, Esc; and a page in each
 # screen mode (tests/hatari/gui_test.py; Xvfb and xdotool for the mouse)
-hatarigui: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS60.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT build/host/ewrender \
+hatarigui: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS60.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT build/host/ewrender \
 	   build/hatari/TOPACC.ACC
 	python3 tests/hatari/gui_test.py build/gui
 .PHONY: hatarigui
