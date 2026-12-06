@@ -75,8 +75,9 @@ enum { JS_ALERT, JS_CONFIRM, JS_PROMPT };
 #define JS_MAX_SOURCE	(1024L * 1024)	/* bytes of script (or of its code) a page may bring */
 #endif
 #define JS_KEEP_MIN	4096		/* a script this long is kept compiled (js_host.code_put) */
-#define JS_PAGE_MS	15000		/* its scripts, DOMContentLoaded and load (not compiling them:
-					   jQuery UI's own start is 6 s of the DFB1's) */
+#define JS_PAGE_MS	30000		/* its scripts, DOMContentLoaded and load (not compiling them:
+					   jQuery UI's own start is 6 s of the DFB1's; 30 s the owner's,
+					   6 Dec 2026: a phpBB forum's were 24 s of it) */
 #define JS_EVENT_MS	2000		/* each event, timer or promise job after */
 #define JS_MAX_MEMORY	(8L << 20)	/* the runtime's heap, at least */
 /* the runtime's heap: JS_MAX_MEMORY, or more where there is the memory

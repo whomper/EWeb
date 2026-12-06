@@ -1894,7 +1894,8 @@ the DOM grows past "lean".
   (no loader); their `nomodule` fallbacks are.
 - **The budget** (the design: 100-200 KB, a few seconds; since 26 Oct 2026, the owner's choice, pages of
   jQuery and its friends, their scripts kept compiled: below): 1 MB of script (or of its compiled
-  code) a page and 15 seconds for its scripts, `DOMContentLoaded` and `load` (the time a script
+  code) a page and 30 seconds for its scripts (15 until the owner's 6 Dec 2026: a phpBB forum's, about
+  24 s of the DFB1's, were cut off and its Quick links menu set up in part), `DOMContentLoaded` and `load` (the time a script
   waits for the network or for an answer to an alert not counted, nor compiling or reading its
   code), 2 seconds for each event or timer after, 8 MB of heap and 96 KB of the 128 KB stack. A page over its budget is parsed again and shown without scripts, with its
   `<noscript>` parts. An event or timer over its 2 seconds is stopped; the page stays. A page whose
@@ -5431,7 +5432,7 @@ the most of on each processor, and QuickJS-ng measured against it before any cha
   `js_imports` serves either. The log names the overlay loaded.
 - **The scripts' heap by the memory** (`js_max_memory`, set by `mem_limits`): a quarter of what EWeb
   takes of the TT RAM, 8 MB at least (`JS_MAX_MEMORY`, all a page's scripts had). The time budget
-  (`JS_PAGE_MS` 15 s, `JS_EVENT_MS` 2 s) is the clock's: a faster processor already does more in
+  (`JS_PAGE_MS` 30 s, `JS_EVENT_MS` 2 s) is the clock's: a faster processor already does more in
   it, so it isn't changed.
 - **`EWEB60.PRG`, the 68060's EWeb** (decided 12 Nov 2026: one `EWEB.PRG` for every processor if
   the stock Falcon loses no more than 3%, else a program of the 68060's own). Built for the 68030,
