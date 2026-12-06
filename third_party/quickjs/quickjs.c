@@ -5237,6 +5237,15 @@ static inline JSShapeProperty *get_shape_prop(JSShape *sh)
     return (JSShapeProperty *)((uint32_t *)(sh + 1) + sh->prop_hash_mask + 1);
 }
 
+/* whether an array's length (its first property) can be written: a
+   function of its own, as GCC 13 for the 68030 gave the shape and its
+   hash mask the one register when this was a test and branch on memory
+   in JS_CallInternal (OP_put_array_el), and read from near address 0 */
+static no_inline BOOL array_length_writable(JSShape *sh)
+{
+    return (get_shape_prop(sh)->flags & JS_PROP_WRITABLE) != 0;
+}
+
 static int init_shape_hash(JSRuntime *rt)
 {
     rt->shape_hash_bits = 4;   /* 16 shapes */
@@ -19823,7 +19832,7 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
                             goto put_array_el_slow_path;
                         array_len = JS_VALUE_GET_INT(p->prop[0].u.value);
                         if (new_len > array_len) {
-                            if (unlikely(!(get_shape_prop(p->shape)->flags & JS_PROP_WRITABLE)))
+                            if (unlikely(!array_length_writable(p->shape)))
                                 goto put_array_el_slow_path;
                             p->prop[0].u.value = JS_NewInt32(ctx, new_len);
                         }

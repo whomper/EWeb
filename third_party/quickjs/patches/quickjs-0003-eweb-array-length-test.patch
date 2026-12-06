@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AERA | Erez Yaary <yaary@me.com>
+Date: Sun, 6 Dec 2026 10:00:00 +0000
+Subject: [PATCH] EWeb: an array's length tested in a function of its own
+
+GCC 13 for the 68030 and the 68060 (-O2) compiled OP_put_array_el's
+test of the length's writable flag, get_shape_prop(p->shape)->flags, as
+a test and branch on memory whose shape pointer and hash mask were given
+the one register (btst #1,(45,a1,a1.l*4)): it read from near address 0,
+a bus error on an Atari, whenever a script appended to an array with
+room to spare. array_length_writable() reads the flag in a function of
+its own; EWeb's tools/basereg.py fails the build on such an address.
+
+---
+ quickjs.c | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/quickjs.c b/quickjs.c
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -5237,6 +5237,15 @@
+     return (JSShapeProperty *)((uint32_t *)(sh + 1) + sh->prop_hash_mask + 1);
+ }
+ 
++/* whether an array's length (its first property) can be written: a
++   function of its own, as GCC 13 for the 68030 gave the shape and its
++   hash mask the one register when this was a test and branch on memory
++   in JS_CallInternal (OP_put_array_el), and read from near address 0 */
++static no_inline BOOL array_length_writable(JSShape *sh)
++{
++    return (get_shape_prop(sh)->flags & JS_PROP_WRITABLE) != 0;
++}
++
+ static int init_shape_hash(JSRuntime *rt)
+ {
+     rt->shape_hash_bits = 4;   /* 16 shapes */
+@@ -19823,7 +19832,7 @@
+                             goto put_array_el_slow_path;
+                         array_len = JS_VALUE_GET_INT(p->prop[0].u.value);
+                         if (new_len > array_len) {
+-                            if (unlikely(!(get_shape_prop(p->shape)->flags & JS_PROP_WRITABLE)))
++                            if (unlikely(!array_length_writable(p->shape)))
+                                 goto put_array_el_slow_path;
+                             p->prop[0].u.value = JS_NewInt32(ctx, new_len);
+                         }
+-- 
+2.43.0
+

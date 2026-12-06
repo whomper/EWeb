@@ -657,7 +657,12 @@ TABS_PAGE = (b"<!DOCTYPE html><title>Tabs</title><style>.hide { display: none } 
              b"<p><span id=t1 class=tab>First</span> <span id=t2 class=tab>Second</span></p>"
              b"<div id=p1>The first tab's words</div><div id=p2 class=hide>The second tab's words</div>"
              b"<p><button id=hi type=button onclick=\"alert('Hello from the page')\">Say hello</button></p>"
-             b"<noscript><p>Without scripts</p></noscript><script>document.title = 'Tabs ready';"
+             b"<noscript><p>Without scripts</p></noscript><script>"
+             # (an array appended to with room to spare: QuickJS's put_array_el,
+             # which GCC 13 compiled to read near address 0, two bombs;
+             # quickjs-0003, 6 Dec 2026)
+             b"var grown = []; for (var k = 0; k < 40; k++) grown[grown.length] = k;"
+             b"document.title = grown.length == 40 ? 'Tabs ready' : 'Tabs short';"
              b"var tabs = document.querySelectorAll('.tab'); for (var i = 0; i < tabs.length; i++)"
              b" tabs[i].onclick = function () { document.getElementById('p1').className = this.id == 't1' ? '' : 'hide';"
              b" document.getElementById('p2').className = this.id == 't2' ? '' : 'hide';"

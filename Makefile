@@ -1745,8 +1745,10 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 		build/asan/ewrender build/asanst/ewrender build/asan/formtest build/asan/cookietest build/asan/bmtest build/asan/twtest build/asan/bctest \
 		build/asan/hgtest build/asan/fonttest build/asan/dctest build/asan/pentest build/asan/rftest build/asan/enctest build/asan/sitetest build/asan/dltest build/asan/tctest build/asan/c2ptest build/m68k/c2ptest build/asan/cfmathtest binary/EWEB.FNT \
 		build/asan/svgrender build/st/ewebst.elf build/st/picbench.elf build/tos/gem/common/cpucheck.o \
-		build/prof/EWEB.PRG build/prof/EWEBST.PRG
+		build/prof/EWEB.PRG build/prof/EWEBST.PRG binary/EWEBJS.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL
 	python3 common/tools/oddaccess.py build/st/ewebst.elf build/st/picbench.elf build/tos/gem/common/cpucheck.o
+	python3 tools/basereg.py build/tos/eweb.elf build/tos/ewebjs.elf build/tos/ewebtw.elf build/tos/ewebbm.elf \
+		build/t060/ewebjs.elf:68060 build/st/ewebst.elf:68000
 	build/asan/streamtest
 	build/asan/nettest
 	build/asan/cookietest tests/net/cookies.txt
