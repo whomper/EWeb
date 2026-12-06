@@ -4692,8 +4692,67 @@ static int grid_id(int32_t x, int32_t y, char kind)
 	return -1;
 }
 
+/* the outline of a w x h box at x,y, drawn or taken away (XOR, dotted, as
+   the AES draws one) */
+static void outline_at(short x, short y, short w, short h)
+{
+	short p[10];
+	p[0] = p[6] = p[8] = x;
+	p[1] = p[3] = p[9] = y;
+	p[2] = p[4] = (short) (x + w - 1);
+	p[5] = p[7] = (short) (y + h - 1);
+	v_hide_c(vdi_h);
+	vswr_mode(vdi_h, MD_XOR);
+	vsl_type(vdi_h, 3);
+	vsl_color(vdi_h, 1);
+	v_pline(vdi_h, 5, p);
+	vsl_type(vdi_h, 1);
+	v_show_c(vdi_h, 0);
+}
+
+/* a w x h box's outline, from x,y, following the mouse while its button
+   is held, kept inside b (graf_dragbox's work, done here: that binding
+   sits early in common's gem.c, and linking it moved the AES calls after
+   it from 1.37's places, the home page 15 ms slower on a stock Falcon);
+   where it was let go in *nx, *ny */
+static void outline_drag(short w, short h, short x, short y, const GRECT *b, short *nx, short *ny)
+{
+	short mx, my, mb, ks, ox, oy, px, py;
+	graf_mkstate(&ox, &oy, &mb, &ks);
+	wind_update(BEG_UPDATE);
+	wind_update(3);	/* (BEG_MCTRL: the mouse is EWeb's until it is let go) */
+	px = x;
+	py = y;
+	outline_at(px, py, w, h);
+	while (mb & 1) {
+		short qx, qy;
+		graf_mkstate(&mx, &my, &mb, &ks);
+		qx = (short) (x + mx - ox);
+		qy = (short) (y + my - oy);
+		if (qx > b->x + b->w - w)
+			qx = (short) (b->x + b->w - w);
+		if (qy > b->y + b->h - h)
+			qy = (short) (b->y + b->h - h);
+		if (qx < b->x)
+			qx = b->x;
+		if (qy < b->y)
+			qy = b->y;
+		if (qx != px || qy != py) {
+			outline_at(px, py, w, h);
+			px = qx;
+			py = qy;
+			outline_at(px, py, w, h);
+		}
+	}
+	outline_at(px, py, w, h);
+	wind_update(2);	/* (END_MCTRL) */
+	wind_update(END_UPDATE);
+	*nx = px;
+	*ny = py;
+}
+
 /* a press on a tile of about:bookmarks: once the mouse moves, the tile's
-   outline follows it (the AES's graf_dragbox) and where it is let go
+   outline follows it (outline_drag, as the AES's graf_dragbox) and where it is let go
    says where the bookmark goes: onto another tile, that tile's place
    (the others move along, as Safari's); onto a folder's section away
    from its tiles, the end of that folder's. The move is the page's
@@ -4748,8 +4807,7 @@ static int tile_drag(short mx, short my)
 		by = (short) (cur->r_page.y + cur->r_page.h - th);
 	log_event("a bookmark dragged: %d", from);
 	graf_mouse(FLAT_HAND, NULL);
-	graf_dragbox((short) tw, (short) th, (short) (bx + dx), (short) (by + dy), cur->r_page.x, cur->r_page.y,
-		     cur->r_page.w, cur->r_page.h, &nx, &ny);
+	outline_drag((short) tw, (short) th, (short) (bx + dx), (short) (by + dy), &cur->r_page, &nx, &ny);
 	graf_mouse(ARROW, NULL);
 	/* where the mouse was let go: as far from the outline's corner as
 	   it was pressed from the tile's */

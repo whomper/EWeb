@@ -336,7 +336,7 @@ PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
 PAD_av := 30
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
-PAD_charset := 138
+PAD_charset := 142
 PAD_RO_av := 256
 PAD_DATA_av := 256
 PAD_BSS_av := 256
@@ -436,7 +436,7 @@ PAD_BSS_progbar := 0
 PAD_RO_click := 256
 PAD_DATA_click := 254
 PAD_BSS_click := 256
-PAD_settings2 := 212
+PAD_settings2 := 84
 PAD_bmovl := 96
 PAD_RO_bmovl := 0
 PAD_DATA_bmovl := 0
