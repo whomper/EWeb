@@ -207,6 +207,8 @@ typedef struct {
 	AEVENT ev;
 } LATER_EV;
 static LATER_EV later[LATER];
+/* (later's events copied to be done: what one does may put off more) */
+static LATER_EV later_now[LATER];
 static int nlater;
 
 
@@ -4480,11 +4482,10 @@ acc_session:
 			if (nlater > 0) {
 				/* what the user did meanwhile, now */
 				int n = nlater, i;
-				static LATER_EV now[LATER];
-				memcpy(now, later, n * sizeof later[0]);
+				memcpy(later_now, later, n * sizeof later[0]);
 				nlater = 0;
 				for (i = 0; i < n && !quit; i++)
-					handle(now[i].which, now[i].msg, &now[i].ev, &hover_x, &hover_y);
+					handle(later_now[i].which, later_now[i].msg, &later_now[i].ev, &hover_x, &hover_y);
 			}
 		}
 #endif
@@ -4503,11 +4504,10 @@ acc_session:
 			if (nlater > 0) {
 				/* (copied first: what one does may put off more) */
 				int n = nlater, i;
-				static LATER_EV now[LATER];
-				memcpy(now, later, n * sizeof later[0]);
+				memcpy(later_now, later, n * sizeof later[0]);
 				nlater = 0;
 				for (i = 0; i < n && !quit; i++)
-					handle(now[i].which, now[i].msg, &now[i].ev, &hover_x, &hover_y);
+					handle(later_now[i].which, later_now[i].msg, &later_now[i].ev, &hover_x, &hover_y);
 			}
 		}
 		/* moving on while the pictures come; at rest once they have (not
