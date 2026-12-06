@@ -857,7 +857,11 @@ static uint32_t rsa_public(unsigned char *x, size_t xlen, const br_rsa_public_ke
 #ifdef TLS_030
 	if (!r) {
 		r = rsa030_public(x, xlen, pk->n, pk->nlen, pk->e, pk->elen);
+#ifdef __mcoldfire__
+		rsa_by = " on the ColdFire";	/* (tlsfb.ovl: rsa030.c's C; the log said 68030, 6 Dec 2026) */
+#else
 		rsa_by = " on the 68030";
+#endif
 	}
 #endif
 	if (!r) {
