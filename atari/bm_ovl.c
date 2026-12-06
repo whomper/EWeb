@@ -17,6 +17,7 @@
 #include "bm_ovl.h"
 #include "bmgrid.h"
 #include "bmicon.h"
+#include "bookmark.h"
 #include "plat.h"
 #include "ovl.h"
 
@@ -145,4 +146,11 @@ void bmi_link(const char *html, long len, char *href, int size)
 int bmi_ico_png(const unsigned char *d, long n, long *off, long *len)
 {
 	return ready() ? ovl->ico_png(d, n, off, len) : 0;
+}
+
+int bmi_due(void)
+{
+	if (ovl == NULL)
+		return bm_n > 0 && icon_dir[0] != 0 && !failed;
+	return ovl->next() >= 0;
 }

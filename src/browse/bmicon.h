@@ -22,6 +22,11 @@ int bmi_url(const char *bookmark, char *out, int size);
    (or was looked at long ago and had none, or couldn't be reached at an
    earlier start): its index in bm_list, -1 none */
 int bmi_next(void);
+/* whether there may be a bookmark for bmi_next: asked at every turn of
+   the event loop, so on the Atari it never loads EWEBBM.OVL itself (that
+   is done at rest, by bmi_next in br_icons_step): until it is loaded,
+   whether there are bookmarks and a folder for their icons */
+int bmi_due(void);
 /* what came for a site (its origin, scheme://host[:port], as bmi_origin
    makes it): an icon (PNG, JPEG, GIF, WebP or SVG) kept as a file; none
    to be found (looked at again in a month); or it couldn't be reached

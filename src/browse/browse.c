@@ -7692,7 +7692,7 @@ static int icon_keep(const FETCH *f)
 
 int br_icons_due(void)
 {
-	return !icons_off && (icon_stage >= 0 || bmi_next() >= 0);
+	return !icons_off && (icon_stage >= 0 || bmi_due());
 }
 
 int br_icons_step(browser *b)

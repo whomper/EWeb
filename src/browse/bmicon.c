@@ -505,3 +505,8 @@ int bmi_ico_png(const unsigned char *d, long n, long *off, long *len)
 	}
 	return best > 0;
 }
+
+int bmi_due(void)
+{
+	return bmi_next() >= 0;
+}
