@@ -5,7 +5,7 @@
 bookmarks under their folders' headings, a site's icon fetched as EWeb
 does it at rest (ewrender --fetch-icons: br_icons_step) from a server
 here, kept (BMICONS\\, icons.txt) and shown in its tile, the others their
-letter; ?edit a Remove under each. The ST edition's list stays a list.
+letter, each tile's corners rounded (the owner, 6 Dec 2026); ?edit a Remove under each. The ST edition's list stays a list.
 The bookmarks are made up.
 
     tests/browse/grid.py EWRENDER EWEB.FNT [EWRENDERST]"""
@@ -101,11 +101,14 @@ try:
     check("icon: http://localhost:%d/page.html got" % port in out, "the page's own icon fetched", out)
     check(Site.asked.count("127.0.0.1/apple-touch-icon.png") == 1 and "127.0.0.1/second" not in Site.asked,
           "each site once (the orange one's second bookmark: its icon already)", str(Site.asked))
-    images = re.findall(r"^image \S+ 51x51 link \d+ \"\" file://\S+", out, re.M)
-    check(len(images) == 3, "three tiles with their icons (64 px at 0.8)", out)
+    images = re.findall(r"^image \S+ 42x42 link \d+ \"\" file://\S+", out, re.M)
+    check(len(images) == 3, "three tiles with their icons (52 px at 0.8)", out)
+    corners = re.findall(r"^image \S+ 42x42 link \d+ \"\" (data:image/svg\S+)", out, re.M)
+    check(len(corners) == 4 and len(set(corners)) == 1, "each tile's corners rounded, one picture for all", out)
     check(re.search(r'^text .* bold link 0 "Favorites"', out, re.M) is not None and
           re.search(r'^text .* bold link 0 "Music', out, re.M) is not None, "the folders' headings", out)
-    check(re.search(r'^text .* bold link \d+ "L"$', out, re.M) is not None, "the site not reached: its letter", out)
+    check(re.search(r'^text \S+ \S+ #ffffff sans\d+ link \d+ "L"$', out, re.M) is not None,
+          "the site not reached: its capital letter, not bold (Safari's)", out)
     try:
         lst = open(os.path.join(icons, "icons.txt")).read()
     except OSError:
@@ -113,7 +116,7 @@ try:
     check(lst.count("\tY\t") == 2 and "localhost:1" not in lst, "icons.txt: the two kept, the one not reached "
           "not kept", lst)
     rc, out = render("about:bookmarks")
-    check(len(re.findall(r"^image ", out, re.M)) == 3 and "icon: " not in out, "the next start: from the disk",
+    check(len(re.findall(r"^image .* file://", out, re.M)) == 3 and "icon: " not in out, "the next start: from the disk",
           out)
     rc, out = render("about:bookmarks?edit")
     check(len(re.findall(r'link \d+ "Remove"$', out, re.M)) == 4 and re.search(r'"Done"$', out, re.M),

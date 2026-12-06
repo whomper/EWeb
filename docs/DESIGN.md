@@ -1489,9 +1489,12 @@ remove it twice). `tests/browse/bmtest.c` (in `make test`) reads a Firefox expor
 what EWeb writes reads back the same; `make hatarigui` adds, lists and removes one.
 
 **A grid of tiles (5 Dec 2026, your choice).** `about:bookmarks` is a grid as Safari's Favorites
-(EWEB.PRG; the ST edition keeps the list): a 64-pixel icon over the title (two lines, 25
+(EWEB.PRG; the ST edition keeps the list): a 52-pixel icon over the title (two lines, 25
 characters), as many to a row as fit (six or seven in a Falcon's window), a heading for each
-folder. The folders are now read (an `<H3>` before a `<DL>`, nested ones each a folder of their
+folder. The icon's corners are rounded as Safari's, a radius of 12 pixels (6 Dec 2026, your
+choice, with the icon smaller than the first 64): EWeb doesn't round a box (`border-radius`), so
+`bmgrid.c` lays an inline SVG of the page's white over each corner, one picture for every tile. A site
+without an icon shows its first letter as a capital, not bold, in the middle of its tile (Safari's). The folders are now read (an `<H3>` before a `<DL>`, nested ones each a folder of their
 own, in the file's order, the bookmarks outside any under no heading) and written back; ^D adds at
 the end of the first folder (Safari's Favorites). A tile's Remove is in its link's menu, and in
 `?edit`, under each.

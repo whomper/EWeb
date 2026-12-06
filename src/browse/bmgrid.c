@@ -79,6 +79,13 @@ static void tile_label(SBUF *s, int i)
 	esc(s, cut);
 }
 
+/* an icon's corners rounded as Safari's (the owner, 6 Dec 2026): EWeb
+   doesn't round a box (border-radius), so the page's white is drawn over
+   each corner, a quarter of a square less a quarter circle, the icon's
+   tenth of a turn its radius (12 px of 52) */
+#define CORNERS "<svg viewBox=\"0 0 52 52\"><path fill=\"#fff\" d=\"M0 0H12A12 12 0 0 0 0 12Z" \
+		"M52 0V12A12 12 0 0 0 40 0Z" "M52 52H40A12 12 0 0 0 52 40Z" "M0 52V40A12 12 0 0 0 12 52Z\"/></svg>"
+
 int bmg_page(SBUF *s, int edit, const char *style)
 {
 	/* the letters' colours: a site's always the same one */
@@ -91,10 +98,11 @@ int bmg_page(SBUF *s, int edit, const char *style)
 		   "h2{font-size:15px;color:#555;margin:18px 0 8px;font-weight:bold}"
 		   ".g{display:flex;flex-wrap:wrap}"
 		   ".t{width:84px;margin:0 4px 14px 0;text-align:center}.t a{display:block;color:#222;text-decoration:none}"
-		   ".i{display:flex;align-items:center;width:64px;height:64px;margin:0 auto 5px;border-radius:12px;"
+		   ".i{position:relative;display:flex;align-items:center;width:52px;height:52px;margin:0 auto 5px;"
 		   "overflow:hidden;background:#eee}"
-		   ".i img{display:block;width:64px}"	/* (its own shape: one not square in the middle) */
-		   ".c{display:block;width:64px;height:64px;line-height:64px;font-size:30px;font-weight:bold;color:#fff}"
+		   ".i img{display:block;width:52px}"	/* (its own shape: one not square in the middle) */
+		   ".i svg{position:absolute;left:0;top:0;width:52px;height:52px}"
+		   ".c{display:block;width:52px;height:52px;line-height:52px;font-size:28px;text-align:center;color:#fff}"
 		   ".l{display:block;font-size:12px;line-height:14px;height:28px;overflow:hidden}"
 		   ".t .rm{font-size:12px;color:#a00;margin-top:2px}</style></head><body><h1>Bookmarks</h1>");
 	if (bm_n > 0)
@@ -143,7 +151,7 @@ int bmg_page(SBUF *s, int edit, const char *style)
 			esc(s, letter);
 			sb_adds(s, "</span>");
 		}
-		sb_adds(s, "</span><span class=l>");
+		sb_adds(s, CORNERS "</span><span class=l>");
 		tile_label(s, i);
 		sb_adds(s, "</span></a>");
 		if (edit) {
