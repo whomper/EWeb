@@ -9,7 +9,7 @@ a test and branch on memory whose shape pointer and hash mask were given
 the one register (btst #1,(45,a1,a1.l*4)): it read from near address 0,
 a bus error on an Atari, whenever a script appended to an array with
 room to spare. array_length_writable() reads the flag in a function of
-its own; EWeb's tools/basereg.py fails the build on such an address.
+its own; EWeb's make test (common's tools/basereg.py) fails the build on such an address.
 
 ---
  quickjs.c | 11 ++++++++++-
