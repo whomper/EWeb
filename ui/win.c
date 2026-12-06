@@ -23,6 +23,7 @@
 #include "ui.h"
 #include "progbar.h"
 #include "bandcamp.h"
+#include "bookmark.h"
 #include "canvas.h"
 #include "charset.h"
 #include "click.h"
@@ -3622,6 +3623,10 @@ static void sel_redraw(const pg_pos *was, const pg_pos *now)
 	redraw(&g, 2);
 }
 
+#ifndef EW_ST
+static int tile_drag(short mx, short my);
+#endif
+
 /* the left button pressed on the page at (mx, my), on no control: text
    selected as the mouse is dragged over it (once it has moved by more
    than 3 pixels), the window scrolled while it is above or below it; a
@@ -3889,6 +3894,12 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 		clicks = (button & 1) && press_double(2, mx, my) ? 2 : 1;	/* (click.c) */
 		if (box_bar(mx, my))
 			return 1;	/* a box's scroll bar */
+#ifndef EW_ST
+		/* about:bookmarks' tile pressed: dragged to another place (the
+		   owner, 5 Dec 2026), else a click on its link */
+		if ((button & 1) && clicks == 1 && !(kstate & 0x0F) && tile_drag(mx, my))
+			return 1;
+#endif
 		/* the press told to the page's scripts (mousedown): one that
 		   cancels it takes the drag that follows (a draggable, a
 		   slider), and no text is selected */
@@ -4664,3 +4675,109 @@ int win_whole(long *ms)
 	whole_ms = -1;
 	return 1;
 }
+
+#ifndef EW_ST
+/* the number in the id of the element at (x, y) on the page, or of the
+   nearest one around it, whose id is kind and a number (about:bookmarks'
+   bN, a tile, and fN, a folder's section: bmgrid.c); -1 none */
+static int grid_id(int32_t x, int32_t y, char kind)
+{
+	dnode *n = br.p != NULL ? page_node_at(br.p, x, y) : NULL;
+	for (; n != NULL; n = n->parent) {
+		const char *id = dn_attr(n, "id");
+		if (id != NULL && id[0] == kind && id[1] >= '0' && id[1] <= '9')
+			return atoi(id + 1);
+	}
+	return -1;
+}
+
+/* a press on a tile of about:bookmarks: once the mouse moves, the tile's
+   outline follows it (the AES's graf_dragbox) and where it is let go
+   says where the bookmark goes: onto another tile, that tile's place
+   (the others move along, as Safari's); onto a folder's section away
+   from its tiles, the end of that folder's. The move is the page's
+   own address (about:bookmarks?move=I-MARK&to=..., browse.c), so the
+   page is made again with it. 1 it was taken (a drag, or the click on
+   the tile's link), 0 not a tile */
+static int tile_drag(short mx, short my)
+{
+	int32_t px = mx - cur->r_page.x + cur->left, py = my - cur->r_page.y + cur->top;
+	int32_t tx, ty, tw, th;
+	short dx = 0, dy = 0, nx, ny, bx, by;
+	int from, to, l, r, edit;
+	char url[96];
+	dnode *n;
+	if (br.p == NULL || loading || br.cur < 0 || strncmp(br.hist[br.cur].url, "about:bookmarks", 15) != 0 ||
+	    (from = grid_id(px, py, 'b')) < 0 || from >= bm_n)
+		return 0;
+	if ((l = link_at(mx, my)) < 0)
+		return 0;	/* (its Remove, in Edit: a click as any) */
+	for (n = page_node_at(br.p, px, py); n != NULL; n = n->parent) {
+		const char *id = dn_attr(n, "id");
+		if (id != NULL && id[0] == 'b')
+			break;
+	}
+	if (n == NULL || !page_node_rect(br.p, n, &tx, &ty, &tw, &th))
+		return 0;
+	link_press(l + 1);
+	pressing++;
+	r = press_track(&cur->r_page, mx, my, ui_press_idle, ui_press_msg, &dx, &dy);
+	pressing--;
+	link_press(0);
+	if (r != PRESS_DRAG) {
+		if (r == PRESS_IN)
+			follow(l);
+		return 1;
+	}
+	/* the outline from the tile's place, kept in the page's part of
+	   the window (where it is cut by the window's edge: inside it) */
+	bx = (short) (cur->r_page.x + tx - cur->left);
+	by = (short) (cur->r_page.y + ty - cur->top);
+	if (tw > cur->r_page.w)
+		tw = cur->r_page.w;
+	if (th > cur->r_page.h)
+		th = cur->r_page.h;
+	if (bx < cur->r_page.x)
+		bx = cur->r_page.x;
+	if (by < cur->r_page.y)
+		by = cur->r_page.y;
+	if (bx + tw > cur->r_page.x + cur->r_page.w)
+		bx = (short) (cur->r_page.x + cur->r_page.w - tw);
+	if (by + th > cur->r_page.y + cur->r_page.h)
+		by = (short) (cur->r_page.y + cur->r_page.h - th);
+	log_event("a bookmark dragged: %d", from);
+	graf_mouse(FLAT_HAND, NULL);
+	graf_dragbox((short) tw, (short) th, (short) (bx + dx), (short) (by + dy), cur->r_page.x, cur->r_page.y,
+		     cur->r_page.w, cur->r_page.h, &nx, &ny);
+	graf_mouse(ARROW, NULL);
+	/* where the mouse was let go: as far from the outline's corner as
+	   it was pressed from the tile's */
+	px = nx + (mx - bx) - cur->r_page.x + cur->left;
+	py = ny + (my - by) - cur->r_page.y + cur->top;
+	edit = strncmp(br.hist[br.cur].url + 15, "?edit", 5) == 0;
+	if ((to = grid_id(px, py, 'b')) >= 0 && to < bm_n) {
+		if (to == from)
+			return 1;
+		if (to > from) {
+			/* (taken to a later place: after the tile there) */
+			if (to + 1 < bm_n && bm_list[to + 1].folder == bm_list[to].folder)
+				snprintf(url, sizeof url, "about:bookmarks?%smove=%d-%08lx&to=%d-%08lx", edit ? "edit&" : "",
+					 from, bm_mark(from), to + 1, bm_mark(to + 1));
+			else
+				snprintf(url, sizeof url, "about:bookmarks?%smove=%d-%08lx&to=f%d", edit ? "edit&" : "",
+					 from, bm_mark(from), bm_list[to].folder);
+		} else {
+			snprintf(url, sizeof url, "about:bookmarks?%smove=%d-%08lx&to=%d-%08lx", edit ? "edit&" : "",
+				 from, bm_mark(from), to, bm_mark(to));
+		}
+	} else if ((to = grid_id(px, py, 'f')) >= 0) {
+		snprintf(url, sizeof url, "about:bookmarks?%smove=%d-%08lx&to=f%d", edit ? "edit&" : "",
+			 from, bm_mark(from), to);
+	} else {
+		return 1;	/* (let go elsewhere: it stays) */
+	}
+	log_event("a bookmark moved: %s", url + 16);
+	go(url);
+	return 1;
+}
+#endif

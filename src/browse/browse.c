@@ -13,6 +13,7 @@
 #include "bookmark.h"
 #include "codepad.h"
 #include "bmicon.h"
+#include "bmgrid.h"
 #include "history.h"
 #include "visited.h"
 #include "form.h"
@@ -433,134 +434,8 @@ static const char own_style[] =
 
 static void host_of(const char *url, char *out, int size);
 
-/* a bookmark's mark in its Remove link, so that a list shown before
-   another was removed can't remove the wrong one */
-static unsigned long bm_mark(int i)
-{
-	const char *u = bm_list[i].url;
-	unsigned long h = 2166136261UL;
-	for (; *u; u++)
-		h = ((h ^ (unsigned char) *u) * 16777619UL) & 0xFFFFFFFFUL;
-	return h;
-}
-
-#ifndef EW_ST
-/* a tile's label: the title (else the address's host), cut to two of
-   the tile's lines */
-static void tile_label(SBUF *s, int i)
-{
-	char host[128], cut[120];
-	const char *t = bm_list[i].title;
-	int n = 0, k = 0, most = 25;
-	if (!t[0]) {
-		/* (a host is one word, broken nowhere: a line's worth) */
-		host_of(bm_list[i].url, host, sizeof host);
-		t = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
-		most = 10;
-	}
-	/* (25 characters and an ellipsis: two lines of 12 px DejaVu Sans in
-	   a tile 84 px wide; UTF-8, a character its first byte and those
-	   that follow) */
-	while (t[k] && k < (int) sizeof cut - 4 && !(n == most && (t[k] & 0xC0) != 0x80)) {
-		if ((t[k] & 0xC0) != 0x80)
-			n++;
-		cut[k] = t[k];
-		k++;
-	}
-	if (t[k]) {
-		while (k > 0 && cut[k - 1] == ' ')
-			k--;
-		cut[k] = 0;
-		strcat(cut, "\xE2\x80\xA6");
-	} else {
-		cut[k] = 0;
-	}
-	esc(s, cut);
-}
-
-/* about:bookmarks: a grid of tiles as Safari's Favorites (the owner, 5
-   Dec 2026), a section a folder: each site's icon (bmicon.h; its first
-   letter on a colour of its own until the icon has come) over its title;
-   ?edit: a Remove under each */
-static void bookmarks_page(SBUF *s, int edit)
-{
-	CODE_PAD(s->len < -1, CP_BROWSE_BOOKMARKS_PAGE);
-	/* the letters' colours: a site's always the same one */
-	static const char *const tint[] = { "#5b6ee1", "#d9534f", "#3a9d5d", "#e08a2e", "#8e5bd1", "#2a9bb8",
-					    "#c2477d", "#6b7a3a" };
-	int i, f = -1;
-	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>Bookmarks</title>");
-	sb_adds(s, own_style);
-	sb_adds(s, "<style>h1{display:inline}.ed{font-size:13px;margin-left:16px}"
-		   "h2{font-size:15px;color:#555;margin:18px 0 8px;font-weight:bold}"
-		   ".g{display:flex;flex-wrap:wrap}"
-		   ".t{width:84px;margin:0 4px 14px 0;text-align:center}.t a{display:block;color:#222;text-decoration:none}"
-		   ".i{display:flex;align-items:center;width:64px;height:64px;margin:0 auto 5px;border-radius:12px;"
-		   "overflow:hidden;background:#eee}"
-		   ".i img{display:block;width:64px}"	/* (its own shape: one not square in the middle) */
-		   ".c{display:block;width:64px;height:64px;line-height:64px;font-size:30px;font-weight:bold;color:#fff}"
-		   ".l{display:block;font-size:12px;line-height:14px;height:28px;overflow:hidden}"
-		   ".t .rm{font-size:12px;color:#a00;margin-top:2px}</style></head><body><h1>Bookmarks</h1>");
-	if (bm_n > 0)
-		sb_adds(s, edit ? "<a class=ed href=\"about:bookmarks\">Done</a>" :
-			   "<a class=ed href=\"about:bookmarks?edit\">Edit</a>");
-	if (bm_n == 0)
-		sb_adds(s, "<p>None yet: Bookmarks &gt; Add bookmark (^D) keeps the page shown here, and in "
-			   "the Bookmarks menu.</p>");
-	for (i = 0; i < bm_n; i++) {
-		char icon[400], host[128], mark[120];
-		const char *h;
-		if (bm_list[i].folder != f) {
-			/* a folder's tiles, under its name (the file's own list: none) */
-			if (f >= 0)
-				sb_adds(s, "</div>");
-			f = bm_list[i].folder;
-			if (f < bm_nfolders && bm_folders[f][0]) {
-				sb_adds(s, "<h2>");
-				esc(s, bm_folders[f]);
-				sb_adds(s, "</h2>");
-			}
-			sb_adds(s, "<div class=g>");
-		}
-		sb_adds(s, "<div class=t><a href=\"");
-		esc(s, bm_list[i].url);
-		sb_adds(s, "\"><span class=i>");
-		if (bmi_url(bm_list[i].url, icon, sizeof icon)) {
-			sb_adds(s, "<img alt=\"\" src=\"");
-			esc(s, icon);
-			sb_adds(s, "\">");
-		} else {
-			unsigned long hash = 2166136261UL;
-			char letter[8];
-			host_of(bm_list[i].url, host, sizeof host);
-			h = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
-			for (; *h; h++)
-				hash = ((hash ^ (unsigned char) *h) * 16777619UL) & 0xFFFFFFFFUL;
-			h = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
-			snprintf(letter, sizeof letter, "%c", *h >= 'a' && *h <= 'z' ? *h - 'a' + 'A' : *h ? *h : '?');
-			sb_adds(s, "<span class=c style=\"background:");
-			sb_adds(s, tint[(hash >> 16) % (sizeof tint / sizeof tint[0])]);
-			sb_adds(s, "\">");
-			esc(s, letter);
-			sb_adds(s, "</span>");
-		}
-		sb_adds(s, "</span><span class=l>");
-		tile_label(s, i);
-		sb_adds(s, "</span></a>");
-		if (edit) {
-			snprintf(mark, sizeof mark, "<a class=rm href=\"about:bookmarks?edit&remove=%d-%08lx\">Remove</a>",
-				 i, bm_mark(i));
-			sb_adds(s, mark);
-		}
-		sb_adds(s, "</div>");
-	}
-	if (f >= 0)
-		sb_adds(s, "</div>");
-	sb_adds(s, "<p class=small>They are kept in BOOKMARK.HTM, next to EWEB.PRG: a file other browsers "
-		   "import and export.</p></body></html>");
-}
-#else
-/* about:bookmarks: each with its address's host and a Remove link */
+/* about:bookmarks: each with its address's host and a Remove link (the ST
+   edition's; EWEB.PRG's when EWEBBM.OVL can't be loaded) */
 static void bookmarks_page(SBUF *s)
 {
 	int i;
@@ -590,7 +465,6 @@ static void bookmarks_page(SBUF *s)
 	sb_adds(s, "<p class=small>They are kept in BOOKMARK.HTM, next to EWEB.PRG: a file other browsers "
 		   "import and export.</p></body></html>");
 }
-#endif
 
 /* about:history: the pages shown, newest first, under the day each was
    last shown (the clock's), HG_PAGE a page (about:history?page=N), so
@@ -4477,8 +4351,34 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 					mode = NAV_RELOAD;
 			}
 #ifndef EW_ST
+			/* a tile dragged (ui/win.c): ?move=I-MARK&to=J-MARK before
+			   bookmark J, or &to=fK at the end of folder K's */
+			if ((q = strstr(url, "move=")) != NULL && (q[-1] == '?' || q[-1] == '&')) {
+				char *e;
+				long i = strtol(q + 5, &e, 10), j;
+				const char *to = strstr(url, "&to=");
+				if (*e == '-' && i >= 0 && i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i) &&
+				    to != NULL) {
+					if (to[4] == 'f') {
+						j = strtol(to + 5, &e, 10);
+						if (e != to + 5 && j >= 0 && j < bm_nfolders)
+							bm_move((int) i, -1, (int) j);
+					} else {
+						j = strtol(to + 4, &e, 10);
+						if (*e == '-' && j >= 0 && j < bm_n &&
+						    strtoul(e + 1, NULL, 16) == bm_mark((int) j))
+							bm_move((int) i, (int) j, 0);
+					}
+				}
+				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)
+					mode = NAV_RELOAD;
+			}
 			url = edit ? "about:bookmarks?edit" : "about:bookmarks";
-			bookmarks_page(&src, edit);
+			if (!bmg_page(&src, edit, own_style)) {
+				sb_free(&src);
+				sb_init(&src);
+				bookmarks_page(&src);
+			}
 #else
 			url = "about:bookmarks";
 			bookmarks_page(&src);

@@ -118,6 +118,28 @@ try:
     rc, out = render("about:bookmarks?edit")
     check(len(re.findall(r'link \d+ "Remove"$', out, re.M)) == 4 and re.search(r'"Done"$', out, re.M),
           "?edit: a Remove under each, and Done", out)
+    # a tile dragged (ui/win.c's tile_drag): the page's address moves it,
+    # and the file is written in its new order
+    def mark(url):
+        h = 2166136261
+        for c in url.encode():
+            h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+        return "%08x" % h
+
+    def order():
+        d = open(bm, encoding="utf-8").read()
+        return re.findall(r"<H3>([^<]*)</H3>|<A HREF=\"[^\"]*\">([^<]*)</A>", d)
+
+    orange, blue = "http://127.0.0.1:%d/" % port, "http://localhost:%d/page.html" % port
+    rc, out = render("about:bookmarks?move=0-%s&to=f1" % mark(orange))
+    got = [a or b for a, b in order()]
+    check(rc == 0 and got == ["Favorites", "A blue one", "The orange site again", "Music &amp; synths",
+                              "Nobody there", "An orange site"], "onto a folder: at its end", str(got))
+    rc, out = render("about:bookmarks?move=1-%s&to=0-%s" % (mark("http://127.0.0.1:%d/second" % port), mark(blue)))
+    got = [a or b for a, b in order()]
+    check(got[:3] == ["Favorites", "The orange site again", "A blue one"], "onto a tile: its place", str(got))
+    rc, out = render("about:bookmarks?move=1-00000000&to=f0")
+    check(order() == [] or [a or b for a, b in order()] == got, "a wrong mark: nothing moved", out)
     if len(sys.argv) > 3:
         p = subprocess.run([os.path.abspath(sys.argv[3]), "-f", fnt, "-w", "608", "-d", "-m", bm, "about:bookmarks"],
                            capture_output=True, text=True, timeout=120)

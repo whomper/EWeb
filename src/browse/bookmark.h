@@ -42,5 +42,12 @@ int bm_add(const char *url, const char *title);
 /* gone and saved: 1; 0 the disk wouldn't take it (then it stays) */
 int bm_remove(int i);
 void bm_free(void);
+/* a bookmark's mark in a link that names it (about:bookmarks' Remove, a
+   tile dragged), so that a page shown before the list changed can't
+   name the wrong one */
+unsigned long bm_mark(int i);
+/* bookmark i moved before bookmark j, into j's folder; j -1: to the end
+   of folder f's. Saved: 1; 0 the disk wouldn't take it (then it stays) */
+int bm_move(int i, int j, int f);
 
 #endif

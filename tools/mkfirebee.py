@@ -14,7 +14,8 @@ and each cross-compiler command is run again for the ColdFire:
   cpucheck_cf.S, the same bytes for the 68000 and the ColdFire: the _CF_
   cookie, or ui/main.c's cpu_alert;
 - Tailwind's overlay, EWEBTW.OVL, likewise (EWEBTWFB.OVL beside OUT.PRG,
-  with EWEBFB.PRG's tw_imports from it);
+  with EWEBFB.PRG's tw_imports from it), and the bookmarks grid's,
+  EWEBBM.OVL (EWEBBMFB.OVL, bm_imports);
 - the scripts' overlay, EWEBJS.OVL, is made for the ColdFire as well
   (EWEBJSFB.OVL beside OUT.PRG: QuickJS and musl's maths in the FPU's
   doubles, -mcpu=5475 in -m68881's place), from its own rules in the same
@@ -161,6 +162,7 @@ def main():
     lines = run("make -n -B build/tos/eweb.elf").replace("\\\n", " ").splitlines()
     compiles, link, ovl_link, imports = [], None, None, None
     tw_link, tw_imports = None, None
+    bm_link, bm_imports = None, None
     for line in lines:
         if not line.startswith(CC + " "):
             continue
@@ -172,6 +174,8 @@ def main():
                 imports = words  # (made from the ColdFire's overlay, below)
             elif "tw_imports" in words[words.index("-c") + 1]:
                 tw_imports = words  # (EWEBTW.OVL's: the same)
+            elif "bm_imports" in words[words.index("-c") + 1]:
+                bm_imports = words  # (EWEBBM.OVL's: the same)
             else:
                 compiles.append(words)
         elif "-o" in words and words[words.index("-o") + 1] == "build/tos/eweb.elf":
@@ -180,12 +184,15 @@ def main():
             ovl_link = words
         elif "-o" in words and words[words.index("-o") + 1] == "build/tos/ewebtw.elf":
             tw_link = words
-    if link is None or ovl_link is None or imports is None or tw_link is None or tw_imports is None:
+        elif "-o" in words and words[words.index("-o") + 1] == "build/tos/ewebbm.elf":
+            bm_link = words
+    if link is None or ovl_link is None or imports is None or tw_link is None or tw_imports is None or \
+       bm_link is None or bm_imports is None:
         sys.exit("mkfirebee: make gave no link of build/tos/eweb.elf, of its overlays or their imports")
     if MCPU == "-m68060":
-        # (EWEBTW.OVL is 68020 to 68060 code: EWEB60.PRG takes EWEB.PRG's,
-        # its own tw_imports from the same list)
-        return m68060(target, compiles + [imports, tw_imports], link)
+        # (EWEBTW.OVL and EWEBBM.OVL are 68020 to 68060 code: EWEB60.PRG
+        # takes EWEB.PRG's, its own tw_imports and bm_imports from the same lists)
+        return m68060(target, compiles + [imports, tw_imports, bm_imports], link)
     objs = []
     for words in compiles:
         src = words[words.index("-c") + 1]
@@ -220,6 +227,16 @@ def main():
                   "build/cf/gen/tw_imports.c"]))
     src = tw_imports[tw_imports.index("-c") + 1]
     words = cpu([w if w != src else "build/cf/gen/tw_imports.c" for w in tw_imports])
+    run(" ".join(shlex.quote(w) for w in words))
+    # the bookmarks' grid's overlay, EWEBBMFB.OVL (atari/bm_ovl.h), likewise
+    words = cpu([w for w in bm_link if w != "-lgcc"]) + ["build/cf/rt/ll64.o"]
+    run(" ".join(shlex.quote(w) for w in words))
+    bmovl = os.path.join(os.path.dirname(target) or ".", "EWEBBMFB.OVL")
+    run(" ".join(["python3", "common/tools/mkovl.py", "--tag", "EWBI", "--list", "bm_imports", "--program", "EWEB.PRG",
+                  "build/cf/ewebbm.elf", shlex.quote(bmovl),
+                  "build/cf/gen/bm_imports.c"]))
+    src = bm_imports[bm_imports.index("-c") + 1]
+    words = cpu([w if w != src else "build/cf/gen/bm_imports.c" for w in bm_imports])
     run(" ".join(shlex.quote(w) for w in words))
     # (and what EWEBJSFB.OVL takes from it beyond ll64.c: atari/cfmath.c)
     run(" ".join([CC, MCPU, "-O2", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie",

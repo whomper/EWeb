@@ -519,3 +519,47 @@ int bm_remove(int i)
 	bm_changes++;
 	return 1;
 }
+
+unsigned long bm_mark(int i)
+{
+	const char *u = bm_list[i].url;
+	unsigned long h = 2166136261UL;
+	for (; *u; u++)
+		h = ((h ^ (unsigned char) *u) * 16777619UL) & 0xFFFFFFFFUL;
+	return h;
+}
+
+int bm_move(int i, int j, int f)
+{
+	BM x, *was;
+	int at = 0;
+	if (i < 0 || i >= bm_n || j >= bm_n || (j < 0 && (f < 0 || f >= bm_nfolders)) || i == j)
+		return i == j;
+	/* the list as it was, put back if the disk won't take the new one */
+	if ((was = malloc((size_t) bm_n * sizeof *was)) == NULL)
+		return 0;
+	memcpy(was, bm_list, (size_t) bm_n * sizeof *was);
+	x = bm_list[i];
+	if (j >= 0) {
+		x.folder = bm_list[j].folder;
+		at = j > i ? j - 1 : j;
+	}
+	memmove(bm_list + i, bm_list + i + 1, (size_t) (bm_n - i - 1) * sizeof *bm_list);
+	if (j < 0) {
+		/* after folder f's last; a folder with none: where its place in
+		   the folders' order puts it (each folder's together, in order) */
+		x.folder = f;
+		for (at = 0; at < bm_n - 1 && bm_list[at].folder <= f; at++)
+			;
+	}
+	memmove(bm_list + at + 1, bm_list + at, (size_t) (bm_n - 1 - at) * sizeof *bm_list);
+	bm_list[at] = x;
+	if (!save()) {
+		memcpy(bm_list, was, (size_t) bm_n * sizeof *was);
+		free(was);
+		return 0;
+	}
+	free(was);
+	bm_changes++;
+	return 1;
+}

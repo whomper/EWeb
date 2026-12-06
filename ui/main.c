@@ -58,6 +58,7 @@ extern langs_job translate_job;
 #include "js_ovl.h"
 #ifndef EW_ST
 #include "tw_ovl.h"
+#include "bm_ovl.h"
 #endif
 #endif
 #include "codepad.h"
@@ -4234,6 +4235,10 @@ static int app_run(void)
 	   first time a page made with Tailwind needs them (tw_ovl.h) */
 	path_join(path, sizeof path, opt.workdir, "ewebtw.ovl");
 	tw_ovl_at(path);
+	/* the bookmarks' grid and icons: EWEBBM.OVL, loaded when first
+	   needed (bm_ovl.h) */
+	path_join(path, sizeof path, opt.workdir, "ewebbm.ovl");
+	bm_ovl_at(path);
 #endif
 	gap_tag("start: window");
 #ifndef EW_ST
