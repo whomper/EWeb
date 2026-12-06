@@ -281,11 +281,16 @@ AERA Orchestrator stay complete, with the evidence.
   under a drop-down, a quarter of the screen (`bm_items` in `ui/main.c`; a bigger one bombed, a
   user's Safari bookmarks, 4 Dec 2026). After changing them: `make test` (`tests/browse/bmtest.c`),
   `make hatarigui`, `make hatarifiles`, and `tests/hatari/bmmenu.py` after changing the menu.
-  `about:bookmarks` is a grid (decided 5 Dec 2026; DESIGN.md, A grid of tiles): `bookmarks_page` in
-  `src/browse/browse.c`, a section a folder (`bm_folders`), each site's icon from `src/browse/bmicon.c`
+  `about:bookmarks` is a grid (decided 5 Dec 2026; DESIGN.md, A grid of tiles): `bmg_page` in
+  `src/browse/bmgrid.c`, a section a folder (`bm_folders`), each site's icon from `src/browse/bmicon.c`
   (`BMICONS\` next to `EWEB.PRG`, its list `icons.txt`) fetched at rest by `br_icons_step`, driven by
   `icons_step` in `ui/main.c` (`bgicons`: no throbber, the user's events stop it); not in the ST
-  edition or the accessory. After changing them: `make test` (`bmtest`), ewrender `--icons DIR
+  edition or the accessory, whose `about:bookmarks` is `browse.c`'s list. On the Atari both are
+  `EWEBBM.OVL` (1.38: `atari/bm_ovl.c`, common's `tools/mkovl.py --tag EWBI --list bm_imports`;
+  `EWEBBMFB.OVL` the FireBee's), loaded at the grid's first use; without it the list. A tile is moved
+  by dragging it onto another or a folder's section (the owner, 5 Dec 2026: `tile_drag`, `grid_id` in
+  `ui/win.c`; `about:bookmarks?move=I-MARK&to=J-MARK` or `&to=fK`, `bm_move`, `bm_mark`). After
+  changing them: `make test` (`bmtest`, `tests/browse/grid.py`), ewrender `--icons DIR
   --fetch-icons`, `make hatarigui`, `make hatarifiles`.
   **The history** is `src/browse/history.c` (`HISTORY.TXT` next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first
   marked; written once at quit; the newest
@@ -453,11 +458,11 @@ AERA Orchestrator stay complete, with the evidence.
   DESIGN.md, The FireBee edition.
 - **A release** carries what EWeb needs and nothing else (decided 24 Oct 2026), as two zips and no
   loose files (the guidelines' 7.4; decided 22 Nov 2026), from `make dist`: `eweb-x.y.zip` with
-  `EWEB.PRG`, `EWEB60.PRG`, `EWEBJS.OVL`, `EWEBJS60.OVL`, `EWEBTW.OVL`, `TLS.OVL`, `EWEBST.PRG`, `EWEB.FNT`,
+  `EWEB.PRG`, `EWEB60.PRG`, `EWEBJS.OVL`, `EWEBJS60.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL`, `TLS.OVL`, `EWEBST.PRG`, `EWEB.FNT`,
   `EWEB.HYP`, `CACERT.PEM`, `ROOTS.DAT` and the icon (`icons/`: `make icons`, from the family's
   drawing `common/icons/EWEB.txt`), and `eweb-x.y-firebee.zip` with the same names, its `EWEB.PRG`,
-  `EWEBJS.OVL`, `EWEBTW.OVL` and `TLS.OVL` the ColdFire builds (`EWEBFB.PRG`, `EWEBJSFB.OVL`, `EWEBTWFB.OVL`,
-  `TLSFB.OVL`); no other file: one asset that isn't a zip turns off every EUpdate's unpacking (update.c's
+  `EWEBJS.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL` and `TLS.OVL` the ColdFire builds (`EWEBFB.PRG`, `EWEBJSFB.OVL`, `EWEBTWFB.OVL`,
+  `EWEBBMFB.OVL`, `TLSFB.OVL`); no other file: one asset that isn't a zip turns off every EUpdate's unpacking (update.c's
   `inst.unzip`), so the Mac's `safari-cookies.html` is linked from the README in the repository, not attached
   (28 Nov 2026). The measuring tools (`NSBENCH.TTP`, `PICBENCH.TTP`, `EWGET.TTP`) and their pages are made
   by `make` for the tests and DESIGN.md's figures, not shipped (when the owner is to run one on his

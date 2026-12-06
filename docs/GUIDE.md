@@ -53,6 +53,7 @@ EWEB.FNT      its fonts (needed: EWeb draws pages with them)
 EWEBJS.OVL    a page's scripts (with an FPU)
 EWEBJS60.OVL  a page's scripts on a 68060
 EWEBTW.OVL    pages made with Tailwind: their styles (read when one is shown)
+EWEBBM.OVL    the bookmarks' tiles and their icons (read when they are shown)
 TLS.OVL       secure sites in a Direct connection: the code (the family's)
 EWEB.HYP      this guide, for EHypView or ST-Guide (the Help key opens it)
 CACERT.PEM    secure sites: the root certificates
@@ -282,6 +283,10 @@ site's icon over its name, a heading for each folder. Click a tile to open
 it; its menu (the right button) has **Remove the bookmark**, and **Edit**
 at the top puts a Remove under every tile (**Done** ends it).
 
+Drag a tile to move it: drop it on another tile and it takes that one's
+place; drop it on a folder, below its heading, and it goes to the end of
+that folder. A click without a move opens the tile as before.
+
 A site's icon is fetched behind the scenes once EWeb has been left alone
 for a couple of seconds, one site at a time; whatever you do stops it at
 once, and it goes on later. The requests go as pages do: straight to
@@ -289,7 +294,8 @@ each bookmarked site, or through the Pi when Settings > Gateway says so;
 they carry no cookies. Until a site's icon has come, its tile shows
 the site's first letter on a colour of its own. The icons are kept in
 `BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
-month). The ST edition shows the bookmarks as a list.
+month). The ST edition shows the bookmarks as a list, and so does EWeb
+without `EWEBBM.OVL` next to it.
 
 They are kept in `BOOKMARK.HTM` next to `EWEB.PRG`, at once, in the
 bookmark file other browsers import and export: put one exported from

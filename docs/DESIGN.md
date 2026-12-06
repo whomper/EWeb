@@ -1521,6 +1521,25 @@ held to a key's 50 ms. `tests/browse/bmtest.c` checks the folders, the icons' ch
 head, an icon file's PNG, the list and a file of 500 bookmarks on 250 sites; `ewrender --icons DIR
 --fetch-icons` fetches them as EWeb does.
 
+**In an overlay of its own, EWEBBM.OVL (1.38).** The grid's page and the icons' code
+(`src/browse/bmgrid.c`, `bmicon.c`) are `EWEBBM.OVL` beside `EWEB.PRG`, as Tailwind's are
+`EWEBTW.OVL` (`atari/bm_ovl.c`, `bm_ovl.h`, `bm_ovl_head.c`; common's `tools/mkovl.py --tag EWBI
+--list bm_imports`; `BM_ABI` the headers' sum; 68020-60 code for `EWEB.PRG` and `EWEB60.PRG`,
+`EWEBBMFB.OVL` the FireBee's): loaded the first time `about:bookmarks` is made or an icon is
+fetched, so that `EWEB.PRG`'s code stays where 1.37's was (its speed rows: the code's places
+modulo 256). Without it the bookmarks are `browse.c`'s list, as the ST edition's.
+
+**Moved by dragging (the owner, 5 Dec 2026: "Drag anywhere").** A tile is dragged with the left
+button (`tile_drag` in `ui/win.c`: the AES's `graf_dragbox` with the tile's rectangle, within the
+page; a press without a move follows its link): dropped on another tile it takes that tile's
+place (before it, or after it when moved further on), dropped on a folder's section it goes to
+that folder's end. Each tile is `<div class=t id=bN>` and each section `<div class=s id=fN>`
+(`grid_id` finds them from `page_node_at`); the drop is `about:bookmarks?move=I-MARK&to=J-MARK`
+(or `&to=fK`), each bookmark named by its place and its address's hash (`bm_mark`), so a move
+made on a grid that is out of date moves nothing; `bm_move` in `src/browse/bookmark.c` makes it and
+saves the file once. The page's last line says so: "Drag a tile to move it, onto another or into a
+folder." `tests/browse/grid.py` checks the moves (onto a folder, onto a tile, a stale mark).
+
 ## The disk cache (19 Oct 2026)
 
 What servers send (pages, stylesheets, pictures) is kept on the disk from one run to the next, as
