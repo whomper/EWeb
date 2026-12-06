@@ -45,7 +45,10 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 - **Fewer releases, each carrying more** (decided 26 Nov 2026; guidelines 1.2): no release for every single
   fix or feature. Changes gather on `main` and go out together when a body of work is complete, as one
   candidate through the gate and the AERA Orchestrator's family check. Only a data-loss, security or crash fault goes
-  out on its own at once, with only that fix.
+  out on its own at once, with only that fix. No splitting a body of work across releases to send part
+  of it sooner (the owner, 6 Dec 2026, after 1.37 went out without the bookmarks' grid: "combine all code
+  moving forward and prioritize complete single releases"): a feature ships whole, with the fixes made
+  meanwhile, in one release.
 - **Releases go out without asking the owner** (his decision, 23 Oct 2026; guidelines 1.2), through the
   regression gate (decided 17 Nov 2026: EWeb has users, so every configuration is tested and no
   speed is lost; guidelines 1.2, AERA-Atari's standards/TEST-MATRIX.md gate table). Every code
