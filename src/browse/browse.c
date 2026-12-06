@@ -11,6 +11,8 @@
 
 #include "browse.h"
 #include "bookmark.h"
+#include "codepad.h"
+#include "bmicon.h"
 #include "history.h"
 #include "visited.h"
 #include "form.h"
@@ -180,6 +182,7 @@ static int has_scheme(const char *s, const char *scheme)
 /* a scheme before ':' (letters, digits, + - .), not a drive letter */
 static int scheme_len(const char *s)
 {
+	CODE_PAD((uintptr_t) s == 1, CP_BROWSE_SCHEME_LEN);
 	int i = 0;
 	if (!is_alpha(s[0]))
 		return 0;
@@ -279,6 +282,7 @@ static void file_resolve(const char *base, const char *href, char *out, int size
 static int resolve_enc(const char *base, const char *href, char *out, int size, const URL_ENC *enc)
 {
 	URL *u, *bu;
+	CODE_PAD(size < -30000, CP_BROWSE_RESOLVE_ENC);
 	int ok = 0;
 	while (*href == ' ' || *href == '\t' || *href == '\n' || *href == '\r')
 		href++;
@@ -440,6 +444,122 @@ static unsigned long bm_mark(int i)
 	return h;
 }
 
+#ifndef EW_ST
+/* a tile's label: the title (else the address's host), cut to two of
+   the tile's lines */
+static void tile_label(SBUF *s, int i)
+{
+	char host[128], cut[120];
+	const char *t = bm_list[i].title;
+	int n = 0, k = 0, most = 25;
+	if (!t[0]) {
+		/* (a host is one word, broken nowhere: a line's worth) */
+		host_of(bm_list[i].url, host, sizeof host);
+		t = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
+		most = 10;
+	}
+	/* (25 characters and an ellipsis: two lines of 12 px DejaVu Sans in
+	   a tile 84 px wide; UTF-8, a character its first byte and those
+	   that follow) */
+	while (t[k] && k < (int) sizeof cut - 4 && !(n == most && (t[k] & 0xC0) != 0x80)) {
+		if ((t[k] & 0xC0) != 0x80)
+			n++;
+		cut[k] = t[k];
+		k++;
+	}
+	if (t[k]) {
+		while (k > 0 && cut[k - 1] == ' ')
+			k--;
+		cut[k] = 0;
+		strcat(cut, "\xE2\x80\xA6");
+	} else {
+		cut[k] = 0;
+	}
+	esc(s, cut);
+}
+
+/* about:bookmarks: a grid of tiles as Safari's Favorites (the owner, 5
+   Dec 2026), a section a folder: each site's icon (bmicon.h; its first
+   letter on a colour of its own until the icon has come) over its title;
+   ?edit: a Remove under each */
+static void bookmarks_page(SBUF *s, int edit)
+{
+	CODE_PAD(s->len < -1, CP_BROWSE_BOOKMARKS_PAGE);
+	/* the letters' colours: a site's always the same one */
+	static const char *const tint[] = { "#5b6ee1", "#d9534f", "#3a9d5d", "#e08a2e", "#8e5bd1", "#2a9bb8",
+					    "#c2477d", "#6b7a3a" };
+	int i, f = -1;
+	sb_adds(s, "<!DOCTYPE html><html><head><meta charset=utf-8><title>Bookmarks</title>");
+	sb_adds(s, own_style);
+	sb_adds(s, "<style>h1{display:inline}.ed{font-size:13px;margin-left:16px}"
+		   "h2{font-size:15px;color:#555;margin:18px 0 8px;font-weight:bold}"
+		   ".g{display:flex;flex-wrap:wrap}"
+		   ".t{width:84px;margin:0 4px 14px 0;text-align:center}.t a{display:block;color:#222;text-decoration:none}"
+		   ".i{display:flex;align-items:center;width:64px;height:64px;margin:0 auto 5px;border-radius:12px;"
+		   "overflow:hidden;background:#eee}"
+		   ".i img{display:block;width:64px}"	/* (its own shape: one not square in the middle) */
+		   ".c{display:block;width:64px;height:64px;line-height:64px;font-size:30px;font-weight:bold;color:#fff}"
+		   ".l{display:block;font-size:12px;line-height:14px;height:28px;overflow:hidden}"
+		   ".t .rm{font-size:12px;color:#a00;margin-top:2px}</style></head><body><h1>Bookmarks</h1>");
+	if (bm_n > 0)
+		sb_adds(s, edit ? "<a class=ed href=\"about:bookmarks\">Done</a>" :
+			   "<a class=ed href=\"about:bookmarks?edit\">Edit</a>");
+	if (bm_n == 0)
+		sb_adds(s, "<p>None yet: Bookmarks &gt; Add bookmark (^D) keeps the page shown here, and in "
+			   "the Bookmarks menu.</p>");
+	for (i = 0; i < bm_n; i++) {
+		char icon[400], host[128], mark[120];
+		const char *h;
+		if (bm_list[i].folder != f) {
+			/* a folder's tiles, under its name (the file's own list: none) */
+			if (f >= 0)
+				sb_adds(s, "</div>");
+			f = bm_list[i].folder;
+			if (f < bm_nfolders && bm_folders[f][0]) {
+				sb_adds(s, "<h2>");
+				esc(s, bm_folders[f]);
+				sb_adds(s, "</h2>");
+			}
+			sb_adds(s, "<div class=g>");
+		}
+		sb_adds(s, "<div class=t><a href=\"");
+		esc(s, bm_list[i].url);
+		sb_adds(s, "\"><span class=i>");
+		if (bmi_url(bm_list[i].url, icon, sizeof icon)) {
+			sb_adds(s, "<img alt=\"\" src=\"");
+			esc(s, icon);
+			sb_adds(s, "\">");
+		} else {
+			unsigned long hash = 2166136261UL;
+			char letter[8];
+			host_of(bm_list[i].url, host, sizeof host);
+			h = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
+			for (; *h; h++)
+				hash = ((hash ^ (unsigned char) *h) * 16777619UL) & 0xFFFFFFFFUL;
+			h = strncmp(host, "www.", 4) == 0 ? host + 4 : host;
+			snprintf(letter, sizeof letter, "%c", *h >= 'a' && *h <= 'z' ? *h - 'a' + 'A' : *h ? *h : '?');
+			sb_adds(s, "<span class=c style=\"background:");
+			sb_adds(s, tint[(hash >> 16) % (sizeof tint / sizeof tint[0])]);
+			sb_adds(s, "\">");
+			esc(s, letter);
+			sb_adds(s, "</span>");
+		}
+		sb_adds(s, "</span><span class=l>");
+		tile_label(s, i);
+		sb_adds(s, "</span></a>");
+		if (edit) {
+			snprintf(mark, sizeof mark, "<a class=rm href=\"about:bookmarks?edit&remove=%d-%08lx\">Remove</a>",
+				 i, bm_mark(i));
+			sb_adds(s, mark);
+		}
+		sb_adds(s, "</div>");
+	}
+	if (f >= 0)
+		sb_adds(s, "</div>");
+	sb_adds(s, "<p class=small>They are kept in BOOKMARK.HTM, next to EWEB.PRG: a file other browsers "
+		   "import and export.</p></body></html>");
+}
+#else
 /* about:bookmarks: each with its address's host and a Remove link */
 static void bookmarks_page(SBUF *s)
 {
@@ -470,6 +590,7 @@ static void bookmarks_page(SBUF *s)
 	sb_adds(s, "<p class=small>They are kept in BOOKMARK.HTM, next to EWEB.PRG: a file other browsers "
 		   "import and export.</p></body></html>");
 }
+#endif
 
 /* about:history: the pages shown, newest first, under the day each was
    last shown (the clock's), HG_PAGE a page (about:history?page=N), so
@@ -478,6 +599,7 @@ static void bookmarks_page(SBUF *s)
 
 static void hg_day(long long t, int *y, int *m, int *d)
 {
+	CODE_PAD(t == 1, CP_BROWSE_HG_DAY);
 	/* the days since 1970 as a date (H. Hinnant's civil_from_days) */
 	long long z = (t >= 0 ? t : t - 86399) / 86400 + 719468;
 	long long era = (z >= 0 ? z : z - 146096) / 146097;
@@ -561,7 +683,6 @@ static void history_page(SBUF *s, int pg)
 /* ---------------------------------------------------------------- the home page */
 
 #include "home.h"		/* (build/gen, tools/mkhome.py from home.html) */
-#include "codepad.h"
 
 /* the tip of the day */
 static const char *const tips[] = {
@@ -1550,10 +1671,21 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 	sb_adds(s, "</body></html>");
 }
 
+/* the next request behind the scenes (a bookmark's icon): no cookie sent
+   or taken, nothing looked for in the disk cache or kept there */
+#ifndef EW_ST
+static int fetch_bare, no_cookies;
+#else
+#define no_cookies 0	/* (none in the frozen ST edition: no icons fetched) */
+#endif
+
 /* cookie.c's for the HTTP client's requests */
 static void cookie_in(const HTTPREQ *rq, const URL *u, const char *method, const char *value)
 {
+	CODE_PAD((uintptr_t) rq == 1, CP_BROWSE_COOKIE_IN);
 	CKCTX x;
+	if (no_cookies)
+		return;
 	x.top = rq->top;
 	x.safe = !strcmp(method, "GET") || !strcmp(method, "HEAD");
 	x.site = rq->site;
@@ -1563,8 +1695,11 @@ static void cookie_in(const HTTPREQ *rq, const URL *u, const char *method, const
 
 static void cookie_out(const HTTPREQ *rq, const URL *u, const char *method, SBUF *req)
 {
+	CODE_PAD((uintptr_t) rq == 1, CP_BROWSE_COOKIE_OUT);
 	CKCTX x;
 	SBUF v;
+	if (no_cookies)
+		return;
 	x.top = rq->top;
 	x.safe = !strcmp(method, "GET") || !strcmp(method, "HEAD");
 	x.site = rq->site;
@@ -1821,8 +1956,15 @@ static int fetch_nav;	/* the page itself being fetched (not one of its parts) */
 static int fetch_raw(browser *b, const char *url, const char *site, int fresh, const char *accept, long maxbody,
 		     int keep, const FSUBMIT *post, FETCH *f)
 {
+	CODE_PAD((uintptr_t) b == 1, CP_BROWSE_FETCH_RAW);
+#ifndef EW_ST
+	int packed = fetch_packed, record_ok = fetch_record_ok, whole = fetch_whole, bare = fetch_bare;
+	fetch_packed = fetch_record_ok = fetch_whole = fetch_bare = 0;
+#else
 	int packed = fetch_packed, record_ok = fetch_record_ok, whole = fetch_whole;
+	enum { bare = 0 };
 	fetch_packed = fetch_record_ok = fetch_whole = 0;
+#endif
 	memset(f, 0, sizeof *f);
 	str_copy(f->url, url, sizeof f->url);
 	if (!fetch_nav && !b->trackers && br_tracker(url)) {
@@ -1916,7 +2058,7 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 		   way still) */
 		int snap = b->snapshot && accept == NULL && http_gateway[0] &&
 			   (post == NULL || !strncmp(post->ctype, "application/x-www-form-urlencoded", 33));
-		int in_dc = post == NULL && !snap && !whole && dc_get(key, &got);
+		int in_dc = post == NULL && !snap && !whole && !bare && dc_get(key, &got);
 		if (in_dc && !record_ok && img_is_record(got.data, got.len)) {
 			free(got.data);	/* a picture's record, not its file: fetched */
 			in_dc = 0;
@@ -1997,7 +2139,13 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 				pv_rs = rs;
 				pv_t0 = t0;
 			}
+#ifndef EW_ST
+			no_cookies = bare;
+#endif
 			ok = http_request(&rq, rs, &body, f->err, sizeof f->err);
+#ifndef EW_ST
+			no_cookies = 0;
+#endif
 			pv_body = NULL;
 			pv_rs = NULL;
 			net_busy--;
@@ -2103,7 +2251,7 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 			if (f->tr == 1) {
 				/* a translation: memory only, never the disk, and
 				   not kept as the page (Back asks again) */
-			} else if (f->status == 200 && post == NULL && !f->disposed)
+			} else if (f->status == 200 && post == NULL && !f->disposed && !bare)
 				dc_put(key, f->url, rs->headers.s ? rs->headers.s : "", f->mime, f->charset, f->security,
 				       f->data, f->len);
 			else if (f->disposed)
@@ -2915,6 +3063,7 @@ static page *frame_page_cb(void *ud, int id, int32_t w, int32_t h)
    resolved against base */
 static page *lay(browser *b, doc *d, const char *base)
 {
+	CODE_PAD((uintptr_t) b == 1, CP_BROWSE_LAY);
 	LAYOUT_OPT o;
 	page *p;
 	font_retry();	/* (a face short of memory at the last page's peak) */
@@ -4308,18 +4457,32 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 			sb_adds(&src, "<html><head><title></title></head><body></body></html>");
 		} else if (strncmp(url + 6, "bookmarks", 9) == 0) {
 			/* ?remove=I-MARK: that one gone, the list shown again in
-			   its place (Back doesn't remove it twice) */
+			   its place (Back doesn't remove it twice); ?edit: the
+			   grid with a Remove under each (?edit&remove=...) */
+#ifndef EW_ST
+			const char *q = strstr(url, "remove=");
+			int edit = strncmp(url + 15, "?edit", 5) == 0 && (url[20] == 0 || url[20] == '&');
+			if (q != NULL && (q[-1] == '?' || q[-1] == '&')) {
+				char *e;
+				long i = strtol(q + 7, &e, 10);
+#else
 			const char *q = strstr(url, "?remove=");
 			if (q != NULL) {
 				char *e;
 				long i = strtol(q + 8, &e, 10);
+#endif
 				if (*e == '-' && i >= 0 && i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i))
 					bm_remove((int) i);
 				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)
 					mode = NAV_RELOAD;
 			}
+#ifndef EW_ST
+			url = edit ? "about:bookmarks?edit" : "about:bookmarks";
+			bookmarks_page(&src, edit);
+#else
 			url = "about:bookmarks";
 			bookmarks_page(&src);
+#endif
 		} else if (strncmp(url + 6, "history", 7) == 0 && (url[13] == 0 || url[13] == '?')) {
 			const char *q = strstr(url, "?page=");
 			history_page(&src, q != NULL ? atoi(q + 6) : 0);
@@ -5472,6 +5635,7 @@ static void jh_resolve(void *ud, const char *base, const char *href, char *out, 
 
 static void jh_cookie_get(void *ud, const char *url, char *out, int size)
 {
+	CODE_PAD((uintptr_t) ud == 1, CP_BROWSE_JH_COOKIE_GET);
 	URL *u = malloc(sizeof *u);
 	CKCTX x;
 	SBUF v;
@@ -5492,6 +5656,7 @@ static void jh_cookie_get(void *ud, const char *url, char *out, int size)
 
 static void jh_cookie_set(void *ud, const char *url, const char *line)
 {
+	CODE_PAD((uintptr_t) ud == 1, CP_BROWSE_JH_COOKIE_SET);
 	URL *u = malloc(sizeof *u);
 	CKCTX x;
 	(void) ud;
@@ -7587,5 +7752,147 @@ static int box_share(browser *b, const FETCH *f, share *sh)
 	}
 	sh->empty = "Nothing to show: the folder is empty.";
 	return 1;
+}
+#endif
+
+#ifndef EW_ST
+/* ---------------------------------------------------------------- the bookmarks' icons */
+
+/* one site's icon looked for, a request a step (bmicon.h): its
+   apple-touch-icon.png (Safari's: made for a tile), else the best icon its
+   bookmark's page names (bmi_link), else its favicon.ico's PNG */
+static int icons_off;			/* the network gave up this run: no more */
+static int icons_fails;			/* sites not reached in a row */
+static int icon_stage = -1, icon_bm = -1;
+/* (icon_origin 248, not the 96 it needs: these, icons_off and icons_fails
+   a whole number of 256 bytes, so the BSS after them is at 1.36's places
+   modulo 256, as the 68030's data cache saw it) */
+static char icon_origin[248], icon_href[1024];
+
+/* the kinds a tile shows */
+static int icon_kind(const char *d, long n)
+{
+	int k = pic_kind((const unsigned char *) d, n);
+	return k == PIC_PNG || k == PIC_JPEG || k == PIC_GIF || k == PIC_WEBP || k == PIC_SVG ? k : PIC_NONE;
+}
+
+/* what came as an icon kept: 1; 0 nothing a tile can show */
+static int icon_keep(const FETCH *f)
+{
+	long off, len;
+	int k;
+	if (f->data == NULL || f->len <= 0 || f->status < 200 || f->status >= 300)
+		return 0;
+	if (bmi_ico_png((const unsigned char *) f->data, f->len, &off, &len))
+		return bmi_got(icon_origin, f->data + off, len, PIC_PNG);
+	if ((k = icon_kind(f->data, f->len)) == PIC_NONE)
+		return 0;
+	return bmi_got(icon_origin, f->data, f->len, k);
+}
+
+int br_icons_due(void)
+{
+	return !icons_off && (icon_stage >= 0 || bmi_next() >= 0);
+}
+
+int br_icons_step(browser *b)
+{
+	FETCH *f;
+	char url[1200];
+	void (*said)(void *, const char *) = b->say;
+	int ok, nothing;
+	if (icons_off)
+		return 0;
+	if (icon_stage < 0 || icon_bm >= bm_n || icon_bm < 0) {
+		if ((icon_bm = bmi_next()) < 0)
+			return 0;
+		if (!bmi_origin(bm_list[icon_bm].url, icon_origin, sizeof icon_origin)) {
+			icon_stage = -1;
+			return 0;
+		}
+		icon_stage = 0;
+	}
+	if ((f = malloc(sizeof *f)) == NULL)
+		return 0;
+	if (icon_stage == 0)
+		snprintf(url, sizeof url, "%s/apple-touch-icon.png", icon_origin);
+	else if (icon_stage == 1)
+		str_copy(url, bm_list[icon_bm].url, sizeof url);
+	else if (icon_stage == 2)
+		str_copy(url, icon_href, sizeof url);
+	else
+		snprintf(url, sizeof url, "%s/favicon.ico", icon_origin);
+	conn_stop = 0;
+	b->say = NULL;		/* (behind the scenes: nothing on the status line) */
+	fetch_bare = 1;		/* (no cookies, not the disk cache: the icon is kept apart) */
+	ok = fetch(b, url, icon_origin, 0, icon_stage == 1 ? "text/html,*/*;q=0.1" :
+		   "image/png,image/svg+xml,image/*;q=0.8", icon_stage == 1 ? 512L * 1024 : 256L * 1024, 0, NULL, f);
+	b->say = said;
+	if (conn_stop) {
+		/* the user's turn: the same request again later */
+		free(f->data);
+		free(f);
+		return -1;
+	}
+	nothing = !ok && f->status == 0;
+	if (nothing) {
+		/* not reached at all: the site isn't looked at again this run,
+		   and after three in a row the network is taken to be away */
+		bmi_failed(icon_origin);
+		icon_stage = -1;
+		if (++icons_fails >= 3)
+			icons_off = 1;
+	} else if (icon_stage == 1) {
+		icons_fails = 0;
+		icon_href[0] = 0;
+		if (ok && f->data != NULL && f->status >= 200 && f->status < 300) {
+			char href[1024];
+			bmi_link(f->data, f->len, href, sizeof href);
+			if (href[0] && !resolve(f->url[0] ? f->url : url, href, icon_href, sizeof icon_href))
+				icon_href[0] = 0;
+		}
+		icon_stage = icon_href[0] && (has_scheme(icon_href, "http") || has_scheme(icon_href, "https")) ? 2 : 3;
+		if (icon_href[0] && has_scheme(icon_href, "data")) {
+			/* (an icon in the page itself) */
+			long n = 0;
+			char *d = data_url(icon_href, &n);
+			int k = d != NULL ? icon_kind(d, n) : PIC_NONE;
+			if (k != PIC_NONE && bmi_got(icon_origin, d, n, k))
+				icon_stage = -1;
+			free(d);
+		}
+	} else {
+		icons_fails = 0;
+		if (ok && icon_keep(f)) {
+			icon_stage = -1;
+		} else if (icon_stage == 0) {
+			icon_stage = 1;
+		} else if (icon_stage == 2) {
+			icon_stage = 3;
+		} else {
+			bmi_none(icon_origin);
+			icon_stage = -1;
+		}
+	}
+	free(f->data);
+	free(f);
+	return 1;
+}
+
+/* a tile's Remove, from its link's menu (the guidelines' context menus):
+   on about:bookmarks, a link to bookmark I gives the address that removes
+   it (as its Remove link in ?edit); 0 another page or link */
+int br_bookmark_remove_url(const browser *b, const char *link, char *out, int size)
+{
+	int i, edit;
+	if (strncmp(b->url, "about:bookmarks", 15) != 0 || (b->url[15] && b->url[15] != '?'))
+		return 0;
+	edit = strstr(b->url, "?edit") != NULL;
+	for (i = 0; i < bm_n; i++)
+		if (!strcmp(bm_list[i].url, link)) {
+			snprintf(out, size, "about:bookmarks?%sremove=%d-%08lx", edit ? "edit&" : "", i, bm_mark(i));
+			return 1;
+		}
+	return 0;
 }
 #endif

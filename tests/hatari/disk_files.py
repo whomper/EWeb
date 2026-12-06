@@ -51,8 +51,12 @@ BUDGET = {
     # for the home page's pages opened lately (24 Oct 2026), in two slots
     # since 29 Oct 2026 (src/net/slots.c: HISTORY.TXT and HISTORY.TX2 opened,
     # in place of a look for an unfinished safe save's file); the home
-    # page's pictures are its own (data:), not looked for in the cache
-    "start": (5, 0, 0),
+    # page's pictures are its own (data:), not looked for in the cache; at
+    # the first rest, BMICONS\ICONS.TXT, the bookmarks' sites looked at for
+    # their icons (none yet: a look for an unfinished safe save's file;
+    # 5 Dec 2026, about:bookmarks' grid), the icon fetched with no cookie
+    # and not through the disk cache (its files not read for it)
+    "start": (6, 0, 1),
     # the first page over the network: COOKIES.TXT and the cache's index
     # read, each its two slots (none yet); what the pages bring is kept in
     # memory until quit
@@ -75,11 +79,13 @@ BUDGET = {
     # one write, its list EWEB00.LST and the index saved (COOKIES.TX2,
     # HISTORY.TX2 and EWEB.ID2, the slots none had, and the piece and its
     # list, known not to be there: made at once; 31 Oct 2026, the cache in
-    # pieces: its list one file more)
-    "quit": (1, 6, 0),
+    # pieces: its list one file more); ICONS.TXT, the site looked at for its
+    # icon (5 Dec 2026)
+    "quit": (1, 7, 0),
     # the second time with LOG=1 (since 0.44): EWEB.LOG is apart (LOGS),
-    # written a line at a time; the history's two slots
-    "start again": (5, 0, 0),
+    # written a line at a time; the history's two slots; ICONS.TXT at the
+    # first rest (the site isn't looked at again for a month)
+    "start again": (6, 0, 0),
     # COOKIES.TXT (two slots) and EWEB.KEY; CACERT.PEM's date; ROOTS.DAT;
     # SEED.DAT read, then written over; the cache's index (two slots);
     # SIGS.DAT read (since 0.40); TLS.OVL (since 0.43); TLSHOSTS.DAT (1.12)

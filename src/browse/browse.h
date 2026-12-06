@@ -486,6 +486,16 @@ int br_js_url(browser *b, const char *url, int *load);
    them): 1 added and saved, -1 already there, 0 not (EWeb's own page,
    or the disk wouldn't take it) */
 int br_bookmark(browser *b);
+#ifndef EW_ST
+/* the bookmarks' sites' icons (bmicon.h), behind the scenes: one
+   request a step, the user's turns between its pieces (conn_stop stops
+   it, -1: asked again later); 0 nothing to do, 1 a step done */
+int br_icons_due(void);
+/* on about:bookmarks, the address that removes the bookmark link is (its
+   tile's menu); 0 none */
+int br_bookmark_remove_url(const browser *b, const char *link, char *out, int size);
+int br_icons_step(browser *b);
+#endif
 
 /* ---- saving (File > Save page, a link's file, a file EWeb doesn't show) */
 

@@ -1479,14 +1479,47 @@ and `make hatarigui` save each kind.
 ## Bookmarks (19 Oct 2026)
 
 `BOOKMARK.HTM`, next to `EWEB.PRG`, is the bookmark file browsers have shared since Netscape (a
-`<DT><A HREF>` for each, UTF-8), so one exported from another browser is read (folders left out,
-bookmarklets and `place:` queries too) and EWeb's opens elsewhere. It is read once a start, for
-the Bookmarks menu (the first twenty, the menu bar made again when they change), and written in
+`<DT><A HREF>` for each, UTF-8), so one exported from another browser is read (its folders read since 5 Dec 2026, below;
+bookmarklets and `place:` queries left out) and EWeb's opens elsewhere. It is read once a start, for
+the Bookmarks menu (as many as fit its drop-down since 1.36, the menu bar made again when they change), and written in
 one safe save at each change (6.5). `about:bookmarks` lists them all, each with a Remove link that
 names it by its place and a hash of its address, so a list shown before another change can't
 remove the wrong one, and the list shown again takes the place of the one clicked (Back doesn't
 remove it twice). `tests/browse/bmtest.c` (in `make test`) reads a Firefox export and checks
 what EWeb writes reads back the same; `make hatarigui` adds, lists and removes one.
+
+**A grid of tiles (5 Dec 2026, your choice).** `about:bookmarks` is a grid as Safari's Favorites
+(EWEB.PRG; the ST edition keeps the list): a 64-pixel icon over the title (two lines, 25
+characters), as many to a row as fit (six or seven in a Falcon's window), a heading for each
+folder. The folders are now read (an `<H3>` before a `<DL>`, nested ones each a folder of their
+own, in the file's order, the bookmarks outside any under no heading) and written back; ^D adds at
+the end of the first folder (Safari's Favorites). A tile's Remove is in its link's menu, and in
+`?edit`, under each.
+
+The icons (`src/browse/bmicon.c`, `br_icons_step` in `src/browse/browse.c`, `icons_step` in
+`ui/main.c`) are fetched at rest: after two seconds with no key, click or message, when no page,
+picture, cache write or drawing ahead is under way, one request a turn of the main loop, with
+nothing on the status line and no throbber; a key, click or message stops the request (as a
+picture's, `put_off`) and is done at once, the request made again at the next rest. For each site,
+in order: `/apple-touch-icon.png` (made for a tile, 180 pixels), the bookmark's page's best
+`<link rel=icon>` (apple-touch-icon first, then the biggest PNG, SVG or other; `mask-icon` left out),
+then `/favicon.ico` (the biggest PNG inside it; an icon of bitmaps only is none), each request with
+no cookie sent or taken and not through the disk cache (`fetch_bare`: no site learns who looks at
+it behind the user's back, and the cookies' and the cache's files aren't read for it). Each is kept as a
+file of its own in `BMICONS\` (its site's hash, 8.3), with `ICONS.TXT` the sites looked at: read
+when first needed, written at quit when it changed (6.5); a site with none is tried again after a
+month, one not reached at the next start, and after three sites in a row not reached the network
+is taken to be away until then. A grid shown when the last icon comes is made again. Not in the
+accessory (a guest: nothing fetched behind the user's program). The requests go where a page's
+would, as Settings > Gateway says: Direct, or through the Pi. A site is found by its origin's hash
+(an index beside the list), and the next bookmark to look for from the first not yet settled, so
+that a big file (a Safari export's hundreds) costs a step at each rest of the event loop and as
+the grid is made, not a pass over the list. EWeb logs each step's longest stretch between event
+calls, and, when the user stopped it, how long the event waited (`icons step`, `icons stopped`):
+`make hatarigui`'s browse group has the server hold the icon 10 s and presses ^B during it, both
+held to a key's 50 ms. `tests/browse/bmtest.c` checks the folders, the icons' choice in a page's
+head, an icon file's PNG, the list and a file of 500 bookmarks on 250 sites; `ewrender --icons DIR
+--fetch-icons` fetches them as EWeb does.
 
 ## The disk cache (19 Oct 2026)
 

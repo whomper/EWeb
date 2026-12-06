@@ -3518,21 +3518,31 @@ static void insert_menu(void)
 
 static void context_menu(short mx, short my)
 {
+	CODE_PAD(mx < -30000, CP_WIN_CONTEXT_MENU);
 	int l = link_at(mx, my);
 	if (l >= 0) {
 		static const char *items[] = { "Open the link", "Open it in a new window  Ctrl-click",
 					       "Save the link's file...  Alt-click", "Copy the link's address",
-					       "Play in EPlay" };
+					       "Play in EPlay", "Remove the bookmark" };
 		short r;
 #ifndef EW_ST
 		/* (a link to audio EPlay plays: Play in EPlay, 1.30; the owner,
-		   28 Nov 2026) */
-		char lu[1024];
+		   28 Nov 2026; a bookmark's tile on about:bookmarks: Remove,
+		   5 Dec 2026) */
+		char lu[1024], rm[64];
+		const char *its[5];
 		bc_album *one = NULL;
-		int play = 0;
+		int play = 0, bm = 0;
 		br_link_url(&br, l, lu, sizeof lu);
-		play = au_playable(lu);
-		r = popup_m(mx, my, items, play ? 5 : 4);
+		bm = br_bookmark_remove_url(&br, lu, rm, sizeof rm);
+		play = !bm && au_playable(lu);
+		memcpy(its, items, 4 * sizeof its[0]);
+		its[4] = bm ? items[5] : items[4];
+		r = popup_m(mx, my, its, play || bm ? 5 : 4);
+		if (r == 4 && bm) {
+			go(rm);
+			return;
+		}
 		if (r == 4 && (one = au_one(lu, NULL)) != NULL) {
 			char about[48];
 			snprintf(about, sizeof about, "about:play?a=%d&from=0", one->id);

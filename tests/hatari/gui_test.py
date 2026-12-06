@@ -1171,6 +1171,9 @@ def browse():
                       str(r.events()))
             # bookmarks: ^D adds the page shown (on the disk at once), ^B
             # shows them; the Bookmarks menu has it; Remove takes it away
+            # (the bookmark's icon, fetched behind the scenes at rest: the
+            # server holds it 10 s, below)
+            open(os.path.join(OUT, "server", "slowicon"), "w").close()
             r.key(D, (CTRL,))
             ev = r.wait(r"bookmarked ", 30)
             bm = (saved("bookmark.htm") or b"").decode("utf-8", "replace")
@@ -1178,25 +1181,67 @@ def browse():
                   'HREF="%sfiles.html">Files</A>' % site in bm, str(r.events()) + "\n" + bm)
             r.key(D, (CTRL,))
             check("bookmarks: once", r.wait(r"bookmarked ", 30) == "bookmarked -1 1", str(r.events()))
+            # the icon asked for at rest and held by the server: ^B during
+            # it stops it at once (the Orchestrator, 5 Dec 2026): EWeb's
+            # stretches between event calls while it comes, and the key's
+            # wait, within the guidelines' 50 ms for a key; the page shown
+            # long before the server would have answered
+            asked = os.path.join(OUT, "server", "icon-asked")
+            for _ in range(60):
+                if os.path.exists(asked):
+                    break
+                time.sleep(0.5)
+            check("bookmarks: the icon asked for at rest", os.path.exists(asked), str(r.events()))
+            t0 = time.time()
             r.key(B, (CTRL,))
+            stop = r.wait(r"icons stopped", 30)
+            m = re.match(r"icons stopped: most (\d+) ms, the user's event (\d+) ms after it came", stop or "")
+            check("bookmarks: a key during the icon's fetch stops it within 50 ms, the stretches within 50 ms",
+                  m is not None and int(m.group(1)) <= 50 and int(m.group(2)) <= 50, str(stop))
             ev = r.wait(r"shown ", 60)
+            check("bookmarks: ^B done at once, not after the icon", ev is not None and time.time() - t0 < 6,
+                  "%.1f s" % (time.time() - t0))
+            try:
+                os.remove(asked)
+            except OSError:
+                pass
             check("bookmarks: ^B shows them", ev is not None and ev.startswith("shown about:bookmarks ") and
                   ev.endswith("title Bookmarks"), str(r.events()))
             m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
             if m:
                 area = tuple(int(m.group(i)) for i in range(1, 5))
+                # (the grid made again with the icon that came at rest, its
+                # picture decoded: the pointer moved only after, as Hatari's
+                # pointer, moved meanwhile, came to rest off the host's and
+                # the clicks below missed, twice, 5 Dec 2026)
+                r.wait(r"pictures about:bookmarks ", 15)
+                time.sleep(1)
                 r.mouse.move(8 * len(" EWeb  File  Edit  View  Book"), 5)	# the Bookmarks menu, dropped
                 r.shot(12)
                 # a click on the page's empty part closes it (TOS 4 holds a
                 # dropped menu until one)
                 r.mouse.click(area[0] + area[2] // 2, area[1] + area[3] - 20)
                 time.sleep(0.5)
-                pt = link_point("about:bookmarks", area, int(m.group(5)), "Remove",
-                                ("-m", os.path.join(hd, "bookmark.htm")))
+                # (the grid: Edit puts a Remove under each tile; the ST
+                # edition's list has a Remove beside each already)
+                page = "about:bookmarks"
+                pt = link_point(page, area, int(m.group(5)), "Edit", ("-m", os.path.join(hd, "bookmark.htm")))
+                if pt is not None:
+                    # (the grid may be shown again first: the site's icon
+                    # came at rest, made again with it)
+                    r.mouse.click(*pt)
+                    ev = r.wait(r"shown about:bookmarks .* links 3 ", 60)
+                    # (the log has no query, 7.3: the page with a Remove
+                    # under the tile has a link more, Done and Remove for Edit)
+                    check("bookmarks: Edit", ev is not None and ev.startswith("shown about:bookmarks ") and
+                          " links 3 " in ev, str(r.events()))
+                    m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "") or m
+                    page = "about:bookmarks?edit"
+                pt = link_point(page, area, int(m.group(5)), "Remove", ("-m", os.path.join(hd, "bookmark.htm")))
                 r.shot(13)
                 if check("bookmarks: Remove found on the page", pt is not None):
                     r.mouse.click(*pt)
-                    ev = r.wait(r"shown ", 60)
+                    ev = r.wait(r"shown about:bookmarks .* links 0 ", 60)
                     check("bookmarks: Remove takes it away", ev is not None and
                           ev.startswith("shown about:bookmarks ") and
                           "HREF" not in (saved("bookmark.htm") or b"HREF").decode("utf-8", "replace"),
@@ -1383,6 +1428,17 @@ def browse():
         check("history: HISTORY.TXT written at quit, the pages in it",
               "\t%sfiles.html\tFiles\n" % site in hist and "\t%senc/w1255.html\t" % site in hist and
               "about:" not in hist, hist[-600:])
+        # the bookmarks' icons: the bookmarked site's fetched at rest,
+        # behind the scenes, kept in BMICONS\ with its list (at quit)
+        try:
+            icons = open(os.path.join(hd, "bmicons", "icons.txt")).read()
+        except OSError:
+            icons = ""
+        got = re.search(r"^%s\tY\t(\w+\.png)\t" % re.escape(site.split("/site/")[0]), icons, re.M)
+        kept = os.path.join(hd, "bmicons", got.group(1)) if got else ""
+        check("bookmarks: the site's icon fetched behind the scenes, kept",
+              got is not None and os.path.isfile(kept) and
+              os.path.getsize(kept) == len(server.PICS["logo.png"][0]), icons)
     finally:
         r.end()
         if xvfb is not None:
