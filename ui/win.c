@@ -4682,6 +4682,7 @@ int win_whole(long *ms)
    bN, a tile, and fN, a folder's section: bmgrid.c); -1 none */
 static int grid_id(int32_t x, int32_t y, char kind)
 {
+	CODE_PAD((uintptr_t) cur == 1, CP_WIN_GRID_ID);
 	dnode *n = br.p != NULL ? page_node_at(br.p, x, y) : NULL;
 	for (; n != NULL; n = n->parent) {
 		const char *id = dn_attr(n, "id");

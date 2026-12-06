@@ -280,17 +280,17 @@ build/tos/rt/connpad.o: atari/connpad.S
 PAD_main := 166
 PAD_RO_main := 194
 PAD_BSS_main := 38
-PAD_browse := 32
-PAD_RO_browse := 156
+PAD_browse := 80
+PAD_RO_browse := 188
 PAD_BSS_browse := 228
 PAD_font := 144
 PAD_BSS_font := 48
 PAD_doc := 130
 PAD_layout := 104
 PAD_core := 36
-PAD_BSS_core := 252
+PAD_BSS_core := 244
 PAD_select := 72
-PAD_RO_select := 85
+PAD_RO_select := 205
 PAD_BSS_select := 252
 PAD_sheet := 208
 PAD_BSS_sheet := 252
@@ -303,7 +303,7 @@ PAD_RO_layout := 92
 # page 630 -> 640 ms, the ST its news page and a line scrolled 10 ms
 # slower)
 PAD_libc := 80
-PAD_RO_libc := 232
+PAD_RO_libc := 212
 PAD_net := 78
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
@@ -336,7 +336,7 @@ PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
 PAD_av := 30
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
-PAD_charset := 204
+PAD_charset := 138
 PAD_RO_av := 256
 PAD_DATA_av := 256
 PAD_BSS_av := 256
@@ -436,7 +436,11 @@ PAD_BSS_progbar := 0
 PAD_RO_click := 256
 PAD_DATA_click := 254
 PAD_BSS_click := 256
-PAD_settings2 := 84
+PAD_settings2 := 212
+PAD_bmovl := 160
+PAD_RO_bmovl := 0
+PAD_DATA_bmovl := 0
+PAD_BSS_bmovl := 0
 PAD_RO_settings2 := 256
 PAD_DATA_settings2 := 256
 PAD_BSS_settings2 := 252
@@ -446,7 +450,7 @@ PAD_acc := 0
 PAD_BSS_acc := 4
 PAD_end := 0
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
-PAD_bookmark := 208
+PAD_bookmark := 240
 PAD_RO_bookmark := 0
 PAD_DATA_bookmark := 0
 PAD_BSS_bookmark := 248
@@ -471,7 +475,7 @@ PAD_STR_onstack := 53
 # (and three more once common's c0fa029 put libc.o back as 1.21's and changed
 # the About box: profpad's sizes again, after the pads before them)
 PAD_libc4 := 48
-PAD_RO_libc4 := 212
+PAD_RO_libc4 := 200
 PAD_DATA_libc4 := 256
 PAD_BSS_libc4 := 8
 PAD_aboutbox2 := 206
@@ -507,7 +511,7 @@ PAD_BSS_main3 := 36
 PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)
 PAD_stwin := 0
-PAD_BSS_stwin := 254
+PAD_BSS_stwin := 250
 # (EWEBST.PRG: after common's panebar.o, its 30 bytes more in 320fb1c, 1.37)
 PAD_stpb := 226
 # (EWEBST.PRG: before gem_emu.o, linked last, 1.37)
@@ -535,7 +539,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bookmark panebar tail,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bookmark panebar tail bmovl,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -1060,7 +1064,7 @@ tos_EWB_PAD = $(subst build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/to
               build/tos/ewb/layout/layout.o,build/tos/ewb/layout/layout.o build/tos/rt/pad_layout.o build/tos/rt/pad_layout2.o,$(filter-out \
               build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o build/tos/ewb/browse/bmicon.o \
               build/tos/ewb/browse/bmgrid.o,$(tos_EWB)))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o \
-              build/tos/bm/bm_ovl.o build/tos/bm/bm_imports.o
+              build/tos/bm/bm_ovl.o build/tos/bm/bm_imports.o build/tos/rt/pad_bmovl.o
 tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_sheet.o,$(subst \
              build/tos/ec/select.o,build/tos/ec/select.o build/tos/rt/pad_select.o,$(subst \
              build/tos/ec/core.o,build/tos/ec/core.o build/tos/rt/pad_core.o,$(tos_EC))))
