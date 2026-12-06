@@ -35,12 +35,13 @@ folder of its own.
 | `EWEBJS.OVL` | JavaScript (needs an FPU) |
 | `EWEBJS60.OVL` | JavaScript on a 68060 (a CT60), used there in `EWEBJS.OVL`'s place |
 | `EWEBTW.OVL` | the styles of pages made with Tailwind, read when one is shown |
+| `EWEBBM.OVL` | the bookmarks' tiles and their icons |
 | `TLS.OVL`, `CACERT.PEM`, `ROOTS.DAT` | secure connections made on the Atari |
 | `EWEB.HYP` | the guide (the Help key) |
 | `icons/` | the desktop icon |
 
 A release is two zips: `eweb-x.y.zip`, these files, and `eweb-x.y-firebee.zip` for the FireBee
-(tested in emulation), with the same names, its `EWEB.PRG`, `EWEBJS.OVL`, `EWEBTW.OVL` and `TLS.OVL` built for the ColdFire.
+(tested in emulation), with the same names, its `EWEB.PRG`, `EWEBJS.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL` and `TLS.OVL` built for the ColdFire.
 
 **Your logins from a Mac:** open
 **[safari-cookies.html](https://github.com/whomper/EWeb/raw/main/tools/safari-cookies.html)** on the Mac, save
