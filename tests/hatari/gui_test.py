@@ -80,7 +80,7 @@ from PIL import Image  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/gui")
 WHICH = sys.argv[2:] or ["browse", "scripts", "screens", "st", "gateway", "live", "falcon", "falcon4", "deep", "refresh",
-                         "details", "wide", "boxes", "dialogs", "translate", "firebee"]
+                         "details", "wide", "bmdrag", "boxes", "dialogs", "translate", "firebee"]
 # GUI_SLOT=N gives the rigs their own ports (the test server's untrusted
 # and ECDSA ones are HTTPS + 1 and + 2) and X display, so two trees can
 # run them at once
@@ -3018,6 +3018,84 @@ def wide():
             xvfb.terminate()
 
 
+def bmdrag():
+    """about:bookmarks' tiles moved by dragging (the owner, 5 Dec 2026:
+    "Drag anywhere"): on the Falcon in 16 colours, a grid of two folders;
+    Gamma dragged onto Alpha takes its place (One: Gamma, Alpha, Beta),
+    then Beta dragged onto the second folder's heading goes to its end
+    (Two: Delta, Beta); BOOKMARK.HTM saved each time. A press without a
+    move opens the tile"""
+    xvfb = machines.xvfb(DISPLAY)
+    marks = ("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n"
+             "<DT><H3>One</H3>\n<DL><p>\n"
+             "<DT><A HREF=\"file:///C:/TEXT.HTM\">Alpha</A>\n<DT><A HREF=\"file:///C:/TABLES.HTM\">Beta</A>\n"
+             "<DT><A HREF=\"file:///C:/GRAD.HTM\">Gamma</A>\n</DL><p>\n"
+             "<DT><H3>Two</H3>\n<DL><p>\n<DT><A HREF=\"file:///C:/ALPHA.HTM\">Delta</A>\n</DL><p>\n</DL><p>\n")
+
+    def order(hd):
+        d = open(os.path.join(hd, "bookmark.htm"), encoding="utf-8", errors="replace").read()
+        return " ".join(h or a for h, a in re.findall(r"<H3>([^<]*)</H3>|<A HREF=\"[^\"]*\">([^<]*)</A>", d))
+
+    def heading(hd, area, top, text):
+        p = subprocess.run([os.path.join(ROOT, "build/host/ewrender"), "-f", os.path.join(ROOT, "binary/EWEB.FNT"),
+                            "-w", str(area[2]), "-d", "-m", os.path.join(hd, "bookmark.htm"), "about:bookmarks"],
+                           capture_output=True, text=True, timeout=60)
+        for line in p.stdout.splitlines():
+            m = re.match(r'text (\d+),(\d+) .* "(.*)"$', line)
+            if m and m.group(3) == text:
+                return area[0] + int(m.group(1)) + 4, area[1] + int(m.group(2)) - top - 4
+        return None
+
+    try:
+        hd = hd_for("bmdrag", "about:bookmarks")
+        with open(os.path.join(hd, "bookmark.htm"), "w") as f:
+            f.write(marks)
+        r = Run("bmdrag", "Falcon:16", hd, windowed=True)
+        try:
+            ev = r.wait(r"shown about:bookmarks ", 300)
+            m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
+            if not check("bmdrag: the grid shown", m is not None and "EWEBBM.OVL is missing" not in str(r.events()),
+                         str(r.events())):
+                return
+            area, top = tuple(int(m.group(i)) for i in range(1, 5)), int(m.group(5))
+            bm = ("-m", os.path.join(hd, "bookmark.htm"))
+            a, g = link_point("about:bookmarks", area, top, "Alpha", bm), link_point("about:bookmarks", area, top,
+                                                                                    "Gamma", bm)
+            if not check("bmdrag: the tiles found", a is not None and g is not None, str((a, g))):
+                return
+            time.sleep(2)
+            r.shot(0)
+            r.mouse.drag(g[0], g[1] - 30, a[0], a[1] - 30)	# (by the icon, above the title)
+            ev = r.wait(r"shown about:bookmarks ", 60)
+            time.sleep(1)
+            check("bmdrag: a tile dropped on another takes its place", ev is not None and
+                  order(hd) == "One Gamma Alpha Beta Two Delta", order(hd))
+            r.shot(1)
+            m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "") or m
+            top = int(m.group(5))
+            b, two = link_point("about:bookmarks", area, top, "Beta", bm), heading(hd, area, top, "Two")
+            if check("bmdrag: Beta and the second folder found", b is not None and two is not None, str((b, two))):
+                r.mouse.drag(b[0], b[1] - 30, two[0], two[1])
+                ev = r.wait(r"shown about:bookmarks ", 60)
+                time.sleep(1)
+                check("bmdrag: a tile dropped on a folder goes to its end", ev is not None and
+                      order(hd) == "One Gamma Alpha Two Delta Beta", order(hd))
+                r.shot(2)
+            a = link_point("about:bookmarks", area, top, "Alpha", bm)
+            if a is not None:
+                r.mouse.click(*a)
+                ev = r.wait(r"shown ", 120)
+                check("bmdrag: a press without a move opens the tile", ev is not None and
+                      re.match(r"shown file:///C:/text\.htm ", ev, re.I) is not None, str(r.events()[-5:]))
+            r.key(Q, (CTRL,))
+            r.wait(r"quit$", 300)
+        finally:
+            r.end()
+    finally:
+        if xvfb is not None:
+            xvfb.terminate()
+
+
 def bar(r):
     """what the status bar says now: win_status() logs each change ("status ...")"""
     said = [e for e in r.events() if e == "status" or e.startswith("status ")]
@@ -3458,6 +3536,11 @@ if "details" in WHICH:
         details()
     else:
         skip("details: needs Xvfb and xdotool")
+if "bmdrag" in WHICH:
+    if shutil.which("Xvfb") and shutil.which("xdotool"):
+        bmdrag()
+    else:
+        skip("bmdrag: needs Xvfb and xdotool")
 if "wide" in WHICH:
     if shutil.which("Xvfb") and shutil.which("xdotool"):
         wide()
