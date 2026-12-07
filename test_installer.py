@@ -8,6 +8,7 @@ when a new gateway doesn't start.
 
     python3 -m unittest gateway/test_installer.py
 """
+import argparse
 import contextlib
 import importlib.machinery
 import importlib.util
@@ -31,11 +32,13 @@ class FakePi(ag.Pi):
     def __init__(self, root):
         super().__init__(root)
         self.cmds = []
+        self.debs = set()           # Debian packages installed (dpkg -s)
         self.users = set()
         self.active = set()
         self.ports = set()
         self.broken = False         # the next gateway started doesn't answer
         self.ufw = False
+        self.owners = {}            # a folder's owner (user, group): media shares
         self.rules = []
         self.answers = []
         self.busy = set()           # ports another program has
@@ -144,6 +147,10 @@ class FakePi(ag.Pi):
             self.groups.add(c[-1])
         elif c[:2] == ["uname", "-m"]:
             text = self.arch + "\n"
+        elif c[:2] == ["dpkg", "-s"]:
+            rc = 0 if c[2] in self.debs else 1
+        elif c[:2] == ["apt-get", "install"]:
+            self.debs.update(x for x in c[2:] if not x.startswith("-"))
         elif c[:2] == ["hostname", "-I"]:
             text = "192.168.1.50 fd00::10\n"
         elif c == ["hostname"]:
@@ -165,6 +172,12 @@ class FakePi(ag.Pi):
                 pass
         elif c[0] == "ls":
             rc = 2
+        elif c[0] == "cc" and "-o" in c:    # aeravid's build: a stand-in
+            if self.broken_build:
+                rc = 1
+            else:
+                with open(c[c.index("-o") + 1], "w") as f:
+                    f.write("#!/bin/sh\n")
         elif c[0] == "make":            # aerapens', aerajsc's or aerapdf's build: a stand-in for what it makes
             where = c[c.index("-C") + 1]
             if self.broken_build:
@@ -249,6 +262,13 @@ WantedBy=multi-user.target
 """
 
 
+def _owner(self, p):
+    return self.owners.get(p, ("pat", "pat"))
+
+
+FakePi.owner = _owner
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="aera-gateway-test.")
@@ -262,6 +282,20 @@ class Base(unittest.TestCase):
             for a, b in pairs:
                 pi.write("%s/%s_%s/metadata.json" % (ag.Translate.MODELS, a, b), '{"from_code": "%s"}' % a)
         patch = unittest.mock.patch.object(ag.Translate, "fetch", fetch)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.downloads = []
+
+        def download(gw, url, sums_url, name, dest):    # yt-dlp's and Deno's builds, without the network
+            self.downloads.append((url, sums_url, name))
+            if name.endswith(".zip"):
+                import zipfile
+                with zipfile.ZipFile(dest, "w") as z:
+                    z.writestr("deno", "#!/bin/sh\n")
+            else:
+                with open(dest, "w") as f:
+                    f.write("#!/bin/sh\n")
+        patch = unittest.mock.patch.object(ag.Video, "download", download)
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -288,6 +322,49 @@ class RunTest(unittest.TestCase):
         self.assertEqual(pi.out("/no/such/program"), "")
         with self.assertRaises(ag.Failed):
             pi.run("/no/such/program")
+
+
+class ImageTest(unittest.TestCase):
+    def test_nothing_started(self):
+        """while the Docker image is built (AERA_GATEWAY_IMAGE=1) no systemd
+        runs: the units are enabled, nothing is started or waited for"""
+        ran = []
+
+        def run(cmd, **kw):
+            ran.append(tuple(cmd))
+            return subprocess.CompletedProcess(cmd, 0, "", None)
+        with unittest.mock.patch.object(ag, "IMAGE", True), unittest.mock.patch.object(ag.subprocess, "run", run):
+            pi = ag.Pi()
+            pi.run("systemctl", "enable", "--now", "videogate-update.timer")
+            pi.run("systemctl", "disable", "--now", "webgate-js.socket")
+            self.assertTrue(ag.up(pi, "webgate", ["8280"]))
+            self.assertTrue(ag.Translate().memory_ok(pi))
+        self.assertEqual(ran, [("systemctl", "enable", "videogate-update.timer"),
+                               ("systemctl", "disable", "webgate-js.socket")])
+
+
+class RenameTest(unittest.TestCase):
+    def test_across_layers(self):
+        """a folder from a Docker image's layer, renamed in its container
+        (overlayfs says EXDEV): copied and removed instead"""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.makedirs(os.path.join(d, "a", "in"))
+        with open(os.path.join(d, "a", "in", "f"), "w") as f:
+            f.write("kept")
+        real = os.rename
+
+        def rename(a, b):
+            if os.path.isdir(a):
+                raise OSError(ag.errno.EXDEV, "Invalid cross-device link")
+            return real(a, b)
+        with unittest.mock.patch.object(ag.os, "rename", rename):
+            ag.Pi(d).rename("/a", "/b")
+            with self.assertRaises(FileNotFoundError):
+                ag.Pi(d).rename("/nowhere", "/c")
+        with open(os.path.join(d, "b", "in", "f")) as f:
+            self.assertEqual(f.read(), "kept")
+        self.assertFalse(os.path.exists(os.path.join(d, "a")))
 
 
 class WriteTest(unittest.TestCase):
@@ -527,7 +604,7 @@ class DavFtpTest(Base):
         self.assertEqual(self.run_ag("install", "dav"), 0, self.err)
         self.assertEqual(self.execstart("ecalgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/ecalgate.py "
                                                      "--port 8180")
-        self.assertIn("Gateway:     192.168.1.50", self.out)
+        self.assertIn("Address:     192.168.1.50", self.out)
         self.run_ag("install", "ecal", "--allow-local", "--allow", "192.168.1.60,192.168.1.51")
         self.run_ag("install", "econtact", "--port", "8181", "-v")
         self.assertEqual(self.execstart("ecalgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/ecalgate.py "
@@ -562,7 +639,7 @@ class DavFtpTest(Base):
         self.assertTrue(dashadmin.check_password("tea at four", self.pi.read("/etc/aera-gateway/library-password")))
         self.assertNotIn("tea at four", self.unit("eftpgate") + self.out + self.err)
         self.assertIn(("chown", "-R", "eftpgate:eftpgate", self.pi.path("/srv/library")), self.pi.cmds)
-        self.assertIn("The Library is in /srv/library", self.out)
+        self.assertIn("The Library is in /srv/library. In EPDF on the Atari, File > Open...", self.out)
         self.assertTrue(self.pi.exists("/opt/aera-gateway/library.py"))
         # an update keeps it, password and all
         self.assertEqual(self.run_ag("update"), 0, self.err)
@@ -576,6 +653,30 @@ class DavFtpTest(Base):
         for f in ("eftpgate.py", "library.py"):     # (eftpgate imports it, Library or not)
             self.assertTrue(self.pi.exists("/opt/aera-gateway/" + f), f)
         self.assertEqual(self.run_ag("install", "ftp", "--library-password"), 2)
+
+    def test_the_apps_pages(self):
+        """each service's summary names the app's page as the Settings
+        standard has it (decided 2 and 3 Dec 2026): Options > Settings... >
+        Gateway, Through the Gateway, Address and Port; EMail's each
+        account (Options > Accounts... > Edit)"""
+        ns = argparse.Namespace(port=8180, allow=[], ports="143,587,110", pop3=None, library=None,
+                                engine="argos")
+        page = "Options > Settings... > Gateway, Through the Gateway:"
+        for gw, app in ((ag.Dav(), "ECal and EContact"), (ag.Ftp(), "EFTP"), (ag.Web(), "EWeb"),
+                        (ag.Pdf(), "EConvert and EPDF"), (ag.Radio(), "EPlay"), (ag.Update(), "EUpdate")):
+            told = gw.tell(ns, "192.168.1.50")
+            self.assertIn("In %s on the Atari, %s" % (app, page), told, gw.key)
+            self.assertIn("   Address:     192.168.1.50", told, gw.key)
+            self.assertNotIn("   Gateway:", told, gw.key)
+        self.assertIn("The Library (the family's documents, for EPDF) is off. To turn it on",
+                      ag.Ftp().tell(ns, "192.168.1.50"))
+        told = ag.Translate().tell(ns, "192.168.1.50")
+        self.assertIn("For Translate in EMail, EPDF and EWeb", told)
+        self.assertIn(page, told)
+        self.assertIn("each account (Options > Accounts... > Edit):", ag.Mail().tell(ns, "192.168.1.50"))
+        for old in ("Settings > Secure", "Settings > Connection", "Settings > Network", "Gateway mode"):
+            for gw in (ag.Dav(), ag.Ftp(), ag.Web(), ag.Pdf(), ag.Radio(), ag.Update(), ag.Translate(), ag.Mail()):
+                self.assertNotIn(old, gw.tell(ns, "192.168.1.50"), (gw.key, old))
 
     def test_ftp_library_share(self):
         """--share (decided 2 Dec 2026): Samba installed, the Library's
@@ -593,7 +694,7 @@ class DavFtpTest(Base):
         conf = self.pi.read("/etc/samba/smb.conf")
         self.assertTrue(conf.startswith(ag.Ftp.SMB_MARK))
         for line in ("[Library]", "path = /srv/library", "read only = no", "guest only = yes",
-                     "force user = aera-library", "server min protocol = SMB2", "bind interfaces only = yes",
+                     "force user = aera-library", "server min protocol = SMB2", "hosts deny = ALL",
                      "hosts allow = 127. 10. 172.16.0.0/255.240.0.0 192.168.", "veto files = /.aera/",
                      "load printers = no", "disable netbios = yes"):
             self.assertIn(line, conf)
@@ -604,6 +705,17 @@ class DavFtpTest(Base):
         self.assertIn(("chown", "-R", "aera-library:aera-library", self.pi.path("/srv/library")), self.pi.cmds)
         self.assertNotIn(("chown", "-R", "eftpgate:eftpgate", self.pi.path("/srv/library")), self.pi.cmds)
         self.assertIn(("systemctl", "restart", "smbd.service"), self.pi.cmds)
+        # a restart needs no step by hand (the share lost at each restart, 4 Dec 2026: smbd bound to
+        # wlan0 alone had started before Wi-Fi had its address): every address, a late one too, the
+        # home network's by hosts allow; smbd after the network, and started again should it fail
+        self.assertNotIn("bind interfaces only", conf)
+        self.assertNotIn("interfaces =", conf)
+        dropin = self.pi.read("/etc/systemd/system/smbd.service.d/aera-library.conf")
+        for line in ("Wants=network-online.target", "After=network-online.target", "Restart=on-failure",
+                     "RestartSec=5"):
+            self.assertIn(line + "\n", dropin)
+        self.assertLess(self.pi.cmds.index(("systemctl", "daemon-reload")),
+                        self.pi.cmds.index(("systemctl", "restart", "smbd.service")))
         self.assertIn("UMask=0002", self.unit("eftpgate"))
         self.assertIn(("192.168.0.0/16", "445"), self.pi.rules)            # (the home network, not --allow)
         self.assertIn("anyone on the home", self.out)
@@ -613,12 +725,14 @@ class DavFtpTest(Base):
         self.assertEqual(self.run_ag("update"), 0, self.err)
         self.assertTrue(self.pi.read("/etc/samba/smb.conf").startswith(ag.Ftp.SMB_MARK))
         self.assertIn(("systemctl", "restart", "smbd.service"), self.pi.cmds)
+        self.assertTrue(self.pi.exists("/etc/systemd/system/smbd.service.d/aera-library.conf"))
         # off: Samba's own settings back, and Samba, which came with the share, stopped
         self.pi.cmds.clear()
         self.assertEqual(self.run_ag("install", "ftp", "--no-share"), 0, self.err)
         self.assertEqual(self.pi.read("/etc/samba/smb.conf"), "[global]\n   workgroup = MINE\n")
         self.assertIn(("systemctl", "disable", "--now", "smbd.service"), self.pi.cmds)
         self.assertFalse(self.pi.exists("/etc/samba/smb.conf.before-aera"))
+        self.assertFalse(self.pi.exists("/etc/systemd/system/smbd.service.d/aera-library.conf"))
         self.assertIn("--library /srv/library", self.execstart("eftpgate"))
         self.assertIn(("chown", "-R", "eftpgate:eftpgate", self.pi.path("/srv/library")), self.pi.cmds)
         # on again, then remove ftp: off, and with no settings of Samba's own, Samba stopped
@@ -643,13 +757,77 @@ class DavFtpTest(Base):
         self.assertIn(("systemctl", "restart", "smbd.service"), self.pi.cmds)
         self.assertNotIn(("systemctl", "disable", "--now", "smbd.service"), self.pi.cmds)
 
+    def test_ftp_media_shares(self):
+        """--media NAME=DIR (decided 7 Dec 2026: a media library's folders,
+        Jellyfin's, managed from the PCs and Macs): shared as the Library is
+        (guests, read and write, the home network, SMB2 or newer), with or
+        without the Library; written as each folder's owner, readable by all,
+        the folders' own owners kept; an update keeps them; exactly the ones
+        given; --no-media takes them off, the Library's share stays"""
+        for d in ("/home/pat/Music", "/home/pat/My Videos", "/srv/root-owned"):
+            self.pi.makedirs(d)
+        self.pi.owners["/srv/root-owned"] = ("root", "root")
+        self.pi.write("/etc/samba/smb.conf", "[global]\n   workgroup = MINE\n")
+        self.pi.ufw = True
+        for bad in (["--media", "Music"], ["--media", "Library=/srv/x"], ["--media", "Music=/home/pat"],
+                    ["--media", "Music=/etc/x"], ["--media", "M=/srv/a", "--media", "m=/srv/b"],
+                    ["--media", "M=/srv/a", "--no-media"]):
+            self.assertEqual(self.run_ag("install", "ftp", *bad), 2, bad)
+        self.assertEqual(self.run_ag("install", "ftp", "--media", "Music=/home/pat/nowhere"), 1)
+        self.assertIn("there is no such folder", self.err)
+        self.assertEqual(self.run_ag("install", "ftp", "--media", "Root=/srv/root-owned"), 1)
+        self.assertIn("the folder is root's", self.err)
+        self.assertIsNone(self.pi.read("/etc/samba/smb.conf.before-aera"))
+        self.assertEqual(self.run_ag("install", "ftp", "--media", "Music=/home/pat/Music",
+                                     "--media", "Videos=/home/pat/My Videos"), 0, self.err)
+        self.assertIn(("apt-get", "install", "-y", "-qq", "samba"), self.pi.cmds)
+        conf = self.pi.read("/etc/samba/smb.conf")
+        self.assertTrue(conf.startswith(ag.Ftp.SMB_MARK))
+        self.assertNotIn("[Library]", conf)
+        music = conf[conf.index("[Music]"):conf.index("[Videos]")]
+        for line in ("comment = AERA media", "path = /home/pat/Music", "read only = no", "guest only = yes",
+                     "force user = pat", "force group = pat", "force create mode = 0644",
+                     "force directory mode = 0755", "wide links = no"):
+            self.assertIn(line, music)
+        self.assertIn("path = /home/pat/My Videos", conf)
+        for line in ("hosts deny = ALL", "server min protocol = SMB2", "guest account = aera-library"):
+            self.assertIn(line, conf)
+        self.assertFalse([c for c in self.pi.cmds if c[0] in ("chown", "chmod") and "/home/pat" in " ".join(c)])
+        self.assertIn(("192.168.0.0/16", "445"), self.pi.rules)
+        self.assertIn("smb://192.168.1.50/Videos", self.out)
+        self.assertIn("\\\\192.168.1.50\\Music", self.out)
+        # an update keeps them; the Library and its share beside them
+        self.assertEqual(self.run_ag("update"), 0, self.err)
+        self.assertIn("[Videos]", self.pi.read("/etc/samba/smb.conf"))
+        for f in ("aerapdf", "pdftext", "pdfedit"):
+            self.pi.write("/opt/aera-gateway-pdf/" + f, b"\x7fELF", 0o755)
+        self.assertEqual(self.run_ag("install", "ftp", "--library", "/srv/library", "--share"), 0, self.err)
+        conf = self.pi.read("/etc/samba/smb.conf")
+        self.assertIn("[Library]", conf)
+        self.assertIn("[Music]", conf)
+        # exactly the ones given
+        self.assertEqual(self.run_ag("install", "ftp", "--media", "Music=/home/pat/Music"), 0, self.err)
+        conf = self.pi.read("/etc/samba/smb.conf")
+        self.assertIn("[Music]", conf)
+        self.assertNotIn("[Videos]", conf)
+        self.assertIn("[Library]", conf)
+        # --no-share: the Library's off, the media's on; --no-media: all off, Samba's own back
+        self.assertEqual(self.run_ag("install", "ftp", "--no-share"), 0, self.err)
+        conf = self.pi.read("/etc/samba/smb.conf")
+        self.assertNotIn("[Library]", conf)
+        self.assertIn("[Music]", conf)
+        self.pi.cmds.clear()
+        self.assertEqual(self.run_ag("install", "ftp", "--no-media"), 0, self.err)
+        self.assertEqual(self.pi.read("/etc/samba/smb.conf"), "[global]\n   workgroup = MINE\n")
+        self.assertIn(("systemctl", "disable", "--now", "smbd.service"), self.pi.cmds)
+
     def test_ftp_fresh_and_firewall(self):
         self.pi.ufw = True
         self.assertEqual(self.run_ag("install", "ftp", "--allow", "192.168.1.60"), 0, self.err)
         self.assertEqual(self.execstart("eftpgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/eftpgate.py "
                                                      "--port 2121 --pasv-ports 30000-30099 --allow 192.168.1.60")
         self.assertEqual(self.pi.rules, [("192.168.1.60", "2121"), ("192.168.1.60", "30000:30099")])
-        self.assertIn("Options > Settings > Secure", self.out)
+        self.assertIn("In EFTP on the Atari, Options > Settings... > Gateway, Through the Gateway:", self.out)
 
     def test_web(self):
         self.pi.ufw = True
@@ -657,8 +835,8 @@ class DavFtpTest(Base):
         self.assertEqual(self.execstart("webgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/webgate.py "
                                                     "--port 8280 --allow 192.168.1.60")
         self.assertEqual(self.pi.rules, [("192.168.1.60", "8280")])
-        self.assertIn("In EWeb on the Atari, Settings > Secure:", self.out)
-        self.assertIn("Gateway:     192.168.1.50", self.out)
+        self.assertIn("In EWeb on the Atari, Options > Settings... > Gateway, Through the Gateway:", self.out)
+        self.assertIn("Address:     192.168.1.50", self.out)
         self.assertIn("Port:        8280", self.out)
         self.assertTrue(self.pi.exists("/opt/aera-gateway/webgate.py"))
         self.assertIn(("usermod", "-a", "-G", "aera-translate", "webgate"), self.pi.cmds)
@@ -844,7 +1022,7 @@ class DavFtpTest(Base):
         self.assertEqual(self.execstart("pdfgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/pdfgate.py "
                                                     "--port 8380 --allow 192.168.1.60")
         self.assertEqual(self.pi.rules, [("192.168.1.60", "8380")])
-        self.assertIn("Gateway:     192.168.1.50", self.out)
+        self.assertIn("Address:     192.168.1.50", self.out)
         self.assertIn("Port:        8380", self.out)
         make = [c for c in self.pi.cmds if c[0] == "make" and os.path.basename(c[3]) == "pdf"][-1]
         self.assertFalse(make[3].startswith(os.path.dirname(ag.HERE)))      # never in the copy itself
@@ -868,6 +1046,48 @@ class DavFtpTest(Base):
         self.assertEqual(self.run_ag("remove", "pdf"), 0, self.err)
         self.assertIsNone(self.unit("pdfgate"))
         self.assertFalse(self.pi.exists("/opt/aera-gateway-pdf"))
+
+    def test_pdf_word(self):
+        """install pdf brings LibreOffice and the fonts Word's documents are
+        laid out in, and aera-word's two sockets, sandboxed (decided 3 Dec
+        2026); --no-word takes them off, kept on update, and --word puts
+        them back; remove pdf takes the units, not the packages"""
+        self.assertEqual(self.run_ag("install", "pdf"), 0, self.err)
+        self.assertEqual(self.run_ag("install", "ftp", "--library", "/srv/library"), 0, self.err)
+        apt = [c for c in self.pi.cmds if c[:2] == ("apt-get", "install") and "--no-install-recommends" in c][-1]
+        self.assertEqual(apt[-4:], ag.WORD_PACKAGES)
+        for name, bg in (("aera-word", False), ("aera-word-bg", True)):
+            sock = self.pi.read("/etc/systemd/system/%s.socket" % name)
+            self.assertIn("ListenStream=/run/%s.sock\n" % name, sock)
+            self.assertIn("SocketGroup=aera-word-users\nSocketMode=0660", sock)
+            self.assertIn("RemoveOnStop=yes\n", sock)
+            svc = self.pi.read("/etc/systemd/system/%s@.service" % name)
+            for want in ("ExecStart=/usr/bin/python3 /opt/aera-gateway/wordconv.py", "DynamicUser=yes",
+                         "User=aera-wordconv", "PrivateNetwork=yes", "ProtectSystem=strict", "ProtectHome=yes",
+                         "MemoryMax=768M", "RuntimeMaxSec=150"):
+                self.assertIn(want + "\n", svc)
+            self.assertEqual("Nice=19" in svc, bg)
+            self.assertEqual("IOSchedulingClass=idle" in svc, bg)
+        self.assertTrue(self.pi.exists("/opt/aera-gateway/wordconv.py"))
+        self.assertTrue(self.pi.exists("/opt/aera-gateway/word.py"))
+        for user in ("pdfgate", "eftpgate"):
+            self.assertIn(("usermod", "-a", "-G", "aera-word-users", user), self.pi.cmds)
+        self.assertNotIn("--no-word", self.execstart("pdfgate"))
+        # --no-word: the units off, and kept so by an update
+        self.assertEqual(self.run_ag("install", "pdf", "--no-word"), 0, self.err)
+        self.assertFalse(self.pi.exists("/etc/systemd/system/aera-word.socket"))
+        self.assertTrue(self.execstart("pdfgate").endswith(" --no-word"))
+        n = len([c for c in self.pi.cmds if c[:2] == ("apt-get", "install")])
+        self.assertEqual(self.run_ag("install", "pdf"), 0, self.err)
+        self.assertTrue(self.execstart("pdfgate").endswith(" --no-word"))
+        self.assertFalse(self.pi.exists("/etc/systemd/system/aera-word.socket"))
+        self.assertEqual(len([c for c in self.pi.cmds if c[:2] == ("apt-get", "install")]), n)
+        self.assertEqual(self.run_ag("install", "pdf", "--word"), 0, self.err)
+        self.assertTrue(self.pi.exists("/etc/systemd/system/aera-word-bg.socket"))
+        self.assertNotIn("--no-word", self.execstart("pdfgate"))
+        self.assertEqual(self.run_ag("remove", "pdf"), 0, self.err)
+        self.assertFalse(self.pi.exists("/etc/systemd/system/aera-word.socket"))
+        self.assertFalse(self.pi.exists("/etc/systemd/system/aera-word-bg@.service"))
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ag.Pdf.PDF_SRC, "epdf")),
                          "needs AERA-Gateway's pdf/ (an app's copy of gateway/ has none)")
@@ -898,8 +1118,8 @@ class DavFtpTest(Base):
         pip = [c for c in self.pi.cmds if c[0].endswith("/venv/bin/pip")]
         self.assertEqual(pip[-1][3:], ag.Translate.PIP)
         self.assertEqual(self.fetched, [[("de", "en"), ("en", "de")]])            # English and German
-        self.assertIn("Gateway:  192.168.1.50", self.out)
-        self.assertIn("Port:     8480", self.out)
+        self.assertIn("Address:     192.168.1.50", self.out)
+        self.assertIn("Port:        8480", self.out)
         # an update keeps the engine, its models and the settings
         self.assertEqual(self.run_ag("install", "translate", "--port", "8481"), 0, self.err)
         self.assertEqual(len([c for c in self.pi.cmds if c[:3] == ("python3", "-m", "venv")]), 1)
@@ -949,6 +1169,16 @@ class DavFtpTest(Base):
         self.assertIn("needs a Pi with 4 GB of memory or more; this one has 1902 MB", self.err)
         self.assertIsNone(self.unit("translategate"))
         self.assertEqual(self.run_ag("install", "translate", "--languages", "en"), 2)
+
+    def test_translate_in_the_image(self):
+        """the Docker image's build (AERA_GATEWAY_IMAGE=1, decided 6 Dec 2026):
+        the engine, but not the languages nor the memory of the computer
+        that builds it; those are the first start's, where it runs"""
+        self.pi.write("/proc/meminfo", "MemTotal:        1948304 kB\n")
+        with unittest.mock.patch.object(ag, "IMAGE", True):
+            self.assertEqual(self.run_ag("install", "translate"), 0, self.err)
+        self.assertEqual(self.fetched, [])
+        self.assertIn("/opt/translategate/venv/bin/python3", self.execstart("translategate"))
 
     def test_translate_too_many_languages(self):
         self.assertEqual(self.run_ag("install", "translate", "--languages", "en,he,de"), 0, self.err)
@@ -1019,6 +1249,110 @@ class ClaudeTest(Base):
                 self.assertIn("%s %s" % (flag, value), self.execstart(name), name)
         # and a plain install writes none of them
         self.assertNotIn("--timeout", self.execstart("radiogate").replace("--timeout 30", ""))
+
+    def test_video(self):
+        """EVideo's videogate (decided 5 Dec 2026, port 8780): aeravid built here,
+        ffmpeg, yt-dlp's standalone build and Deno fetched against their
+        makers' sums, and a daily timer keeping them current as a user of its
+        own; an update keeps all of it; remove takes it all"""
+        self.pi.ufw = True
+        self.assertEqual(self.run_ag("install", "evideo", "--allow", "192.168.1.60"), 0, self.err)
+        self.assertEqual(self.execstart("videogate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/videogate.py "
+                                                      "--port 8780 --allow 192.168.1.60 --aeravid /opt/videogate/bin/aeravid")
+        unit = self.unit("videogate")
+        for want in ("User=videogate", "StateDirectory=videogate", "Environment=HOME=/var/lib/videogate",
+                     "Environment=PATH=/opt/videogate/bin:", "MemoryMax=1024M", "ProtectSystem=strict",
+                     "NoNewPrivileges=yes"):
+            self.assertIn(want, unit)
+        self.assertEqual(self.pi.rules, [("192.168.1.60", "8780")])
+        self.assertIn(("apt-get", "install", "-y", "-qq", "ffmpeg"), self.pi.cmds)
+        self.assertIn("Installing ffmpeg, for the videos", self.out)
+        self.assertIn("Port:        8780", self.out)
+        self.assertTrue(self.pi.exists("/opt/aera-gateway/videogate.py"))
+        for f in ("aeravid", "yt-dlp", "deno"):
+            self.assertTrue(self.pi.exists("/opt/videogate/bin/" + f), f)
+        self.assertEqual(self.downloads, [
+            (ag.Video.YTDLP + "yt-dlp_linux_aarch64", ag.Video.YTDLP + "SHA2-256SUMS", "yt-dlp_linux_aarch64"),
+            (ag.Video.DENO + "deno-aarch64-unknown-linux-gnu.zip",
+             ag.Video.DENO + "deno-aarch64-unknown-linux-gnu.zip.sha256sum", "deno-aarch64-unknown-linux-gnu.zip")])
+        self.assertFalse(self.pi.exists("/opt/videogate/bin/deno.zip"))
+        builds = [c for c in self.pi.cmds if c[0] == "cc"]
+        self.assertEqual(len(builds), 1)
+        # the daily update: as videogate-update, which may write the tools' folder and nothing else
+        self.assertIn(("useradd", "--system", "--no-create-home", "--home-dir", "/nonexistent", "--shell",
+                       "/usr/sbin/nologin", "videogate-update"), self.pi.cmds)
+        svc = self.pi.read("/etc/systemd/system/videogate-update.service")
+        for want in ("User=videogate-update", "ReadWritePaths=/opt/videogate/bin", "ProtectSystem=strict",
+                     "NoNewPrivileges=yes", "/opt/videogate/bin/yt-dlp -U", "/opt/videogate/bin/deno upgrade"):
+            self.assertIn(want, svc)
+        timer = self.pi.read("/etc/systemd/system/videogate-update.timer")
+        self.assertIn("OnCalendar=daily\n", timer)
+        self.assertIn(("systemctl", "enable", "--now", "videogate-update.timer"), self.pi.cmds)
+        self.assertIn(("chown", "videogate-update", self.pi.path("/opt/videogate/bin")), self.pi.cmds)
+        # an update: the settings, the tools and aeravid kept (no fetch, no build)
+        self.assertEqual(self.run_ag("install", "video", "--allow-local"), 0, self.err)
+        self.assertIn("--port 8780 --allow 192.168.1.60 --allow-local --aeravid", self.execstart("videogate"))
+        self.assertEqual(len(self.downloads), 2)
+        self.assertEqual(len([c for c in self.pi.cmds if c[0] == "cc"]), 1)
+        # an update writes the unit again: its own lines once, whatever else is carried
+        self.pi.write(ag.unit_path("videogate"), self.unit("videogate").replace(
+            "Restart=always", "Environment=HTTPS_PROXY=http://192.168.1.2:3128\nRestart=always"))
+        self.assertEqual(self.run_ag("install", "video"), 0, self.err)
+        self.assertEqual(self.run_ag("install", "video"), 0, self.err)
+        for line in ("Environment=HOME=/var/lib/videogate", "Environment=HTTPS_PROXY=http://192.168.1.2:3128"):
+            self.assertEqual(self.unit("videogate").splitlines().count(line), 1, self.unit("videogate"))
+        # remove: the service, the timer, the tools and their user
+        self.assertEqual(self.run_ag("remove", "video"), 0, self.err)
+        self.assertIsNone(self.unit("videogate"))
+        self.assertFalse(self.pi.exists("/etc/systemd/system/videogate-update.timer"))
+        self.assertFalse(self.pi.exists("/opt/videogate"))
+        self.assertIn(("userdel", "videogate-update"), self.pi.cmds)
+
+    def test_video_32_bit(self):
+        """a 32-bit Pi: yt-dlp's armv7l build, and no Deno (there is none for it), said so"""
+        self.pi.arch = "armv7l"
+        self.assertEqual(self.run_ag("install", "video"), 0, self.err)
+        self.assertEqual([d[2] for d in self.downloads], ["yt-dlp_linux_armv7l"])
+        self.assertIn("No Deno for this Pi's 32-bit system", self.out)
+        self.assertIn("[ ! -x /opt/videogate/bin/deno ] ||",
+                      self.pi.read("/etc/systemd/system/videogate-update.service"))
+
+    def test_video_download_checked(self):
+        """a build is taken only when its SHA-256 is its maker's (a .sha256sum
+        or a SUMS list), else nothing is written"""
+        import hashlib as h
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        with open(os.path.join(d, "yt-dlp_linux_aarch64"), "wb") as f:
+            f.write(b"the build")
+        good = h.sha256(b"the build").hexdigest()
+        with open(os.path.join(d, "SUMS"), "w") as f:
+            f.write("%s  yt-dlp_linux\n%s  yt-dlp_linux_aarch64\n" % ("0" * 64, good))
+        with open(os.path.join(d, "one.sha256sum"), "w") as f:
+            f.write(good + "\n")
+        with open(os.path.join(d, "bad"), "w") as f:
+            f.write("%s  yt-dlp_linux_aarch64\n" % ("1" * 64))
+        url = "file://" + os.path.join(d, "yt-dlp_linux_aarch64")
+        unittest.mock.patch.stopall()                      # (the real download, with file: URLs)
+        out = os.path.join(d, "out")
+        v = ag.Video()
+        v.download(url, "file://" + os.path.join(d, "SUMS"), "yt-dlp_linux_aarch64", out)
+        with open(out, "rb") as f:
+            self.assertEqual(f.read(), b"the build")
+        os.remove(out)
+        v.download(url, "file://" + os.path.join(d, "one.sha256sum"), "yt-dlp_linux_aarch64", out)
+        self.assertTrue(os.path.exists(out))
+        os.remove(out)
+        with self.assertRaises(ag.Failed):
+            v.download(url, "file://" + os.path.join(d, "bad"), "yt-dlp_linux_aarch64", out)
+        with self.assertRaises(ag.Failed):
+            v.download(url, "file://" + os.path.join(d, "SUMS"), "yt-dlp_linux_armv7l", out)
+        self.assertFalse(os.path.exists(out))
+        # no network, a refused certificate: a failure of the install, said so, not a traceback
+        with self.assertRaises(ag.Failed) as e:
+            v.download(url, "file://" + os.path.join(d, "nowhere"), "yt-dlp_linux_aarch64", out)
+        self.assertIn("Couldn't download", str(e.exception))
+        self.assertFalse(os.path.exists(out))
 
     def test_radio(self):
         self.pi.ufw = True
@@ -1194,7 +1528,7 @@ class ClaudeTest(Base):
         # the dashboard: for the Mac or PC, so the home network, not the Atari's --allow
         self.assertEqual(self.execstart("dashgate"), "ExecStart=/usr/bin/python3 /opt/aera-gateway/dashgate.py "
                                                      "--port 8888")
-        self.assertIn("Installed: mail, dav, ftp, web, %stranslate, radio, update, dash, claude" %
+        self.assertIn("Installed: mail, dav, ftp, web, %stranslate, radio, update, video, dash, claude" %
                       ("pdf, " if os.path.isdir(os.path.join(ag.Pdf.PDF_SRC, "epdf")) else ""), self.out)
         # again, without --mail or --allow: everything kept as it is
         self.assertEqual(self.run_ag("install", "all", "--from", self.src), 0, self.err)
@@ -1206,7 +1540,7 @@ class ClaudeTest(Base):
         # install all leaves translate out on a Pi too small for its engine, and installs the others
         self.pi.write("/proc/meminfo", "MemTotal:        1948304 kB\n")
         self.assertEqual(self.run_ag("install", "all", "--allow", "192.168.1.60", "--from", self.src), 0, self.err)
-        self.assertIn("Installed: dav, ftp, web, %sradio, update, dash, claude" %
+        self.assertIn("Installed: dav, ftp, web, %sradio, update, video, dash, claude" %
                       ("pdf, " if os.path.isdir(os.path.join(ag.Pdf.PDF_SRC, "epdf")) else ""), self.out)
         self.assertIn("translate (its engine needs a Pi with 4 GB of memory or more; this one has 1902 MB)", self.out)
         self.assertIsNone(self.unit("translategate"))
@@ -1306,7 +1640,7 @@ class ClaudeTest(Base):
         self.assertNotIn(("usermod", "-aG", "dialout", "claude-st"), self.pi.cmds)
         self.assertIn(("useradd", "--system", "--home-dir", "/var/lib/claude-st", "--shell", "/usr/sbin/nologin",
                        "claude-st"), self.pi.cmds)
-        self.assertIn("Options > Settings > Network:  192.168.1.50, port 2323", self.out)
+        self.assertIn("Options > Settings... > Gateway:  192.168.1.50, port 2323", self.out)
 
         # again: what isn't given stays
         self.run_ag("install", "claude", "--from", self.src, "--listen-port", "2424")

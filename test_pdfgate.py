@@ -334,6 +334,34 @@ class Gate(unittest.TestCase):
         status, _, body = final(post(self.port, "", b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"x" * 100))
         self.assertEqual((status, body), (415, b"pdfgate: not a PDF\n"))
 
+    def test_a_word_file(self):
+        """a .doc or .docx sent is made a PDF by aera-word (LibreOffice) first,
+        then aerapdf as any PDF (decided 3 Dec 2026); without aera-word, or
+        when it can't, a plain refusal"""
+        import test_word
+        import word
+        fg = test_word.StandIn(os.path.join(self.dir, "word.sock"))
+        bg = os.path.join(self.dir, "word-bg.sock")
+        self.addCleanup(fg.close)
+        old = pdfgate.Config.word
+        self.addCleanup(setattr, pdfgate.Config, "word", old)
+        pdfgate.Config.word = word.Converter(fg.path, bg)
+        doc = test_word.docx(["a page of minutes"])
+        status, _, body = final(post(self.port, "?pages=mono&name=Minutes.docx", doc))
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body.startswith(b"%PDF-converted --progress"), body[:80])
+        self.assertIn(b"--pages mono", body)
+        self.assertEqual(fg.seen, [doc])
+        fg.error = "LibreOffice couldn't read it"
+        self.assertEqual(final(post(self.port, "", doc))[::2], (422, b"pdfgate: LibreOffice couldn't read it\n"))
+        fg.error = "the Word file took too long"
+        self.assertEqual(final(post(self.port, "", doc))[::2], (504, b"pdfgate: the Word file took too long\n"))
+        pdfgate.Config.word = word.Converter(os.path.join(self.dir, "none.sock"), bg)
+        self.assertEqual(final(post(self.port, "", doc))[::2], (503, b"pdfgate: no LibreOffice on the Gateway\n"))
+        pdfgate.Config.word = None                                       # (--no-word)
+        self.assertEqual(final(post(self.port, "", doc))[::2], (503, b"pdfgate: no LibreOffice on the Gateway\n"))
+        self.assertEqual(final(post(self.port, "", b"PK\x03\x04 not Word"))[::2], (415, b"pdfgate: not a PDF\n"))
+
     def test_too_big(self):
         old = pdfgate.Config.max_bytes
         pdfgate.Config.max_bytes = 1000
