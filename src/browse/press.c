@@ -9,6 +9,7 @@
 #include <strings.h>
 
 #include "press.h"
+#include "codepad.h"
 #include "html.h"
 #include "ecss.h"
 
@@ -77,6 +78,7 @@ static const char *word(const char **s, const char *e, size_t *wl)
 
 int press_apply(doc *d, const char *s, long len, char *go, size_t gosize)
 {
+	CODE_PAD((uintptr_t) d == 1, CP_PRESS_PRESS_APPLY);
 	struct { dnode *old; const char *html; long n; } r[PRESS_MAX];
 	const char *e = s + len, *nl;
 	int nr = 0, i;

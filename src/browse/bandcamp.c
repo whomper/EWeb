@@ -15,6 +15,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "bandcamp.h"
+#include <stdint.h>
+#include "codepad.h"
 #include "url.h"
 
 /* the albums last shown, the newest first: a Play on a page kept for Back
@@ -260,6 +262,7 @@ static int hexv(char c)
 
 int bc_m3u(const bc_album *a, int from, SBUF *out)
 {
+	CODE_PAD((uintptr_t) a == 1, CP_BANDCAMP_BC_M3U);
 	int i, n = 0;
 	sb_adds(out, "#EXTM3U\r\n");
 	for (i = from < 0 ? 0 : from; i < a->n; i++) {
@@ -445,6 +448,7 @@ static int au_kind(const char *u, const char *type)
    the page's, into out */
 static int au_join(const URL *base, const char *s, size_t n, char *out, int size)
 {
+	CODE_PAD((uintptr_t) base == 1, CP_BANDCAMP_AU_JOIN);
 	char raw[1024], *o = raw;
 	/* (4 KB: not on the stack, and not in the program's memory until a
 	   page with audio wants it: 1.37, the stock Falcon's news page) */

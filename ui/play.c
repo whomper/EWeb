@@ -27,6 +27,27 @@
 #include "av.h"
 #include "bandcamp.h"
 
+#ifdef EW_TOS
+/* shel_read (AES 120) made here, on plain TOS only (the one place it is
+   asked): common's gem.o has it inlined into app_dir, and linking its own
+   copy moved the 51 functions after it in gem.o off the last release's
+   places modulo 256, slower on the stock Falcon (1.39's first candidate) */
+static short play_shel_read(char *cmd, char *tail)
+{
+	static short control[5] = { 120, 0, 1, 2, 0 }, global[15], intin[1], intout[1];
+	static void *addrin[2], *addrout[1];
+	static void *pb[6] = { control, global, intin, intout, addrin, addrout };
+	addrin[0] = cmd;
+	addrin[1] = tail;
+	intout[0] = 0;
+	__asm__ __volatile__("move.l %0,%%d1\n\tmove.w #200,%%d0\n\ttrap #2"
+			     : : "g"(pb) : "d0", "d1", "d2", "a0", "a1", "a2", "memory", "cc");
+	return intout[0];
+}
+#else
+#define play_shel_read shel_read
+#endif
+
 extern short _is_acc;		/* crt0: started by TOS as an accessory */
 
 /* EPLAY.PRG where the AES looks for a program (shel_find: the current
@@ -88,7 +109,7 @@ void play_tracks(const char *about)
 			   (4.6: none, no round trip), if the line holds it */
 			char me[160], cmd[256], t2[256];
 			int i;
-			if (shel_read(cmd, t2) && cmd[0] && cmd[1] == ':')
+			if (play_shel_read(cmd, t2) && cmd[0] && cmd[1] == ':')
 				str_copy(me, cmd, sizeof me);
 			else
 				path_join(me, sizeof me, opt.workdir, "EWEB.PRG");

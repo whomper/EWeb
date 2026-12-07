@@ -2110,9 +2110,18 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 					f->check = strcmp(cf, "click") == 0 ? 2 : 1;
 				if (http_gateway[0] && http_header(rs, "X-Gateway-Translate", cf, sizeof cf) != NULL)
 					f->gwxl = cf[0] == '1';
-				if (!http_gateway[0] || http_header(rs, "X-Gateway-Press-Page", f->press, sizeof f->press) == NULL ||
-				    strspn(f->press, "0123456789abcdefABCDEF-") != strlen(f->press))
+				if (!http_gateway[0] || http_header(rs, "X-Gateway-Press-Page", f->press, sizeof f->press) == NULL)
 					f->press[0] = 0;
+				else {	/* hex digits and dashes only (a loop: strspn would be
+					   newly linked, moving libc's code after it) */
+					const char *q;
+					for (q = f->press; *q; q++)
+						if (!(*q == '-' || (*q >= '0' && *q <= '9') ||
+						      ((*q | 32) >= 'a' && (*q | 32) <= 'f')))
+							break;
+					if (*q)
+						f->press[0] = 0;
+				}
 				if (http_gateway[0] && fetch_xl != NULL && accept == NULL) {
 					if (http_header(rs, "X-Translate-Refused", f->tr_why, sizeof f->tr_why) != NULL)
 						f->tr = 3;
@@ -5847,6 +5856,7 @@ int br_js_click(browser *b, int32_t x, int32_t y, int detail, int down, int *can
 int br_press(browser *b, int32_t x, int32_t y, int *load_r)
 {
 #ifndef EW_ST
+	CODE_PAD((uintptr_t) b == 1, CP_BROWSE_BR_PRESS);
 	const dnode *n, *at;
 	long el;
 	char body[64], go[2048];

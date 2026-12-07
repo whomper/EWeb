@@ -782,6 +782,7 @@ static void inf_path(char *out, int size)
 
 static void settings_load(void)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_SETTINGS_LOAD);
 	char path[256], *data, *line, *next;
 	long len;
 	inf_path(path, sizeof path);
@@ -2234,6 +2235,7 @@ int page_click(int32_t x, int32_t y, int detail)
    (br_press): 1 if it was one */
 int page_press(int32_t x, int32_t y)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_PAGE_PRESS);
 	int load = 0, r;
 	if (loading || br.d == NULL || br.d->js != NULL || !br.press[0])
 		return 0;
@@ -3831,9 +3833,12 @@ static void crash_quit(const char *what)
 /* the program to start again when the user quits (the guidelines' 4.6:
    EMail starts EWeb for a link with --back=PATH after the address, and
    comes back at the same message with --resume); "" none */
-static char back_path[256];
 #ifndef EW_ST
 static int resume_asked;	/* --resume: started again by the program EWeb started (4.6) */
+static char back_path[252];	/* (with resume_asked, the 256 bytes back_path had: the
+				   data after them at the last release's places) */
+#else
+static char back_path[256];
 #endif
 
 static void command_line(char *out, int size)
