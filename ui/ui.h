@@ -58,6 +58,10 @@ typedef struct {
 					   drive's root) */
 	short cookiekb;			/* COOKIEKB=: the cookie jar's size, KB, 64 to 2048 (0: CK_JAR_KB,
 					   192; decided 28 Nov 2026; written only when changed) */
+	char resume[512];		/* RESUME=: the page EWeb was on when it ended for EPlay, opened
+					   again when EPlay starts it with --resume (the guidelines'
+					   4.6); "" none */
+	long resume_y;			/* its place, device px from the top */
 #endif
 } EWOPT;
 #ifndef EW_ST

@@ -405,7 +405,7 @@ AERA Orchestrator stay complete, with the evidence.
   their Play), its Play `about:play?a=ID&from=N` to `ui/play.c` (the family's web-audio playlist, `bc_m3u`: `#EXTIMG:` the cover, `#EXTINF:` seconds and Artist - Title, the address; decided 29 Nov 2026, EPlay 1.64) (`play_tracks`: `eweb.m3u` in EWeb's folder,
   VA_START to "EPLAY   " or "EPLAYST ", else `EPLAY.PRG` started, found by common's
   `shel_find`: beside EWeb under MiNT or MagiC, in its place on plain TOS, `quit_for_other` in `ui/main.c`,
-  the owner 7 Dec 2026; the accessory there asks for EPlay first); not in the ST edition. **A page's audio** (1.30; the owner, 28 Nov 2026: "something that is
+  the owner 7 Dec 2026, with `--back=` and back by `--resume` to the page, `RESUME=`; the accessory there asks for EPlay first); not in the ST edition. **A page's audio** (1.30; the owner, 28 Nov 2026: "something that is
   generic") is `au_find` there too (Bandcamp's, a schema.org MusicAlbum, MusicPlaylist or MusicRecording in the
   JSON-LD, og:audio, `<audio>`/`<source>`, links to audio files; MP3, WAV, AIFF and .m3u taken, the others
   counted; `au_maybe`'s memchr pass first, every page being looked at): an album the own page, else `au_bar`'s

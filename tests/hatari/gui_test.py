@@ -3103,7 +3103,9 @@ def playtos():
     the disk, "Play in EPlay" pressed: EWeb ends and EPlay is started in
     its place with C:\\EWEB.M3U, which lists both (EPlay's stand-in,
     tests/hatari/backtrip/eplay.c: EPlay itself isn't run beside EWeb, the
-    guidelines' 1.2); without EPLAY.PRG, EWeb says so and stays"""
+    guidelines' 1.2), and --back= with EWeb's path; the stand-in starts it
+    again with --resume (4.6, EPlay 1.72), and EWeb opens the page it was
+    on, at its place; without EPLAY.PRG, EWeb says so and stays"""
     xvfb = machines.xvfb(DISPLAY)
     stand = os.path.join(OUT, "stand")
     subprocess.run(["make", "-s", "-C", os.path.join(HERE, "backtrip"), "B=" + stand], check=True, capture_output=True)
@@ -3145,12 +3147,29 @@ def playtos():
                           any(re.match(r"EWEB .*quit$", l) for l in log), str(r.events()[-5:]))
                     started = [l for l in log if l.startswith("EPLAY started ")]
                     check("playtos: EPlay started with EWeb's track list",
-                          bool(started) and started[0].upper().endswith("C:\\EWEB.M3U"), str(started))
+                          bool(started) and started[0].split(" --back=")[0].upper().endswith("C:\\EWEB.M3U"), str(started))
                     check("playtos: the list there, #EXTM3U first", "EPLAY list #EXTM3U" in log,
                           str([l for l in log if l.startswith("EPLAY")]))
                     m3u = open(os.path.join(hd, "eweb.m3u"), errors="replace").read()
                     check("playtos: both files in it", "ONE.MP3" in m3u.upper() and "TWO.MP3" in m3u.upper(), m3u)
+                    # the round trip (4.6): EWeb's path to EPlay, EWeb
+                    # started again with --resume, back at the page
+                    back = [l for l in log if l.startswith("EPLAY back ")]
+                    check("playtos: --back= with EWeb's own path, in capitals",
+                          bool(back) and back[0].endswith("C:\\EWEB.PRG"), str(back))
+                    ev = r.wait(r"resume file:///C:/PLAY\.HTM top \d+$", 300)
+                    check("playtos: started again with --resume, the page it was on asked for", ev is not None,
+                          str(r.events()[-5:]))
+                    ev = r.wait(r"shown file:///C:/PLAY\.HTM .* top \d+ ms", 300)
+                    check("playtos: back at the page", ev is not None, str(r.events()[-5:]))
                     r.shot(0)
+                    time.sleep(2)
+                    r.key(Q, (CTRL,))
+                    r.wait(r"quit$", 120)
+                    inf = open(os.path.join(hd, "eweb.inf"), errors="replace").read()
+                    check("playtos: the page and its place kept in EWEB.INF for the way back",
+                          re.search(r"^RESUME=\d+ file:///C:/PLAY\.HTM\r?$", inf, re.M) is not None,
+                          str([l for l in inf.splitlines() if "RESUME" in l]))
                 else:
                     ev = r.wait(r"play: no EPlay$", 60)
                     check("playtos-none: no EPLAY.PRG: EWeb says so", ev is not None, str(r.events()[-5:]))

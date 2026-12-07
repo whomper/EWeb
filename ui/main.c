@@ -111,11 +111,11 @@ static int user_quit;		/* Quit, or the last window closed: the user's (4.6's --b
 EWOPT opt = { 1, 1, "", SEARCH_DEFAULT, 100, 0, 0, 0, 0, "", 1, "", HTTP_GATEWAY_PORT, 0, "", -1, 1, 1, 1,
 	       1, "", 0, 1, 1, 0, "en", 8480
 #ifndef EW_ST
-	       , 50, 0, 1, "", "", 0
+	       , 50, 0, 1, "", "", 0, "", 0
 #endif
 };	/* (runscripts, noscripts, log, trackers, cachequit, translate,
 	   translate_to, translate_port, ttleave, sysfsel, narrow, wide, folder,
-	   cookiekb) */
+	   cookiekb, resume, resume_y) */
 int loading;
 /* 1.24's never-run pads: each function 1.24 changed made the size that
    keeps main.o's code after it at 1.23's places modulo 256, the shipped
@@ -878,6 +878,12 @@ static void settings_load(void)
 			str_copy(opt.wide, eq, sizeof opt.wide);
 		else if (!strcmp(line, "COOKIEKB"))
 			opt.cookiekb = (short) (atoi(eq) <= 0 ? 0 : atoi(eq) < 64 ? 64 : atoi(eq) > 1024 ? 1024 : atoi(eq));
+		else if (!strcmp(line, "RESUME")) {
+			/* "Y URL" */
+			const char *u = strchr(eq, ' ');
+			opt.resume_y = atol(eq) < 0 ? 0 : atol(eq);
+			str_copy(opt.resume, u != NULL ? u + 1 : "", sizeof opt.resume);
+		}
 #endif
 #ifdef AES_PROFILE
 		else if (!strcmp(line, "DRAWWHOLE"))
@@ -1076,7 +1082,7 @@ static const struct {
 	OPT_F(scripts), OPT_F(cache), OPT_F(picdsp), OPT_F(pens), OPT_F(palette), OPT_F(runscripts),
 	OPT_F(noscripts), OPT_F(log), OPT_F(trackers), OPT_F(cachequit), OPT_F(translate),
 	OPT_F(translate_to), OPT_F(translate_port), OPT_F(ttleave), OPT_F(sysfsel), OPT_F(narrow),
-	OPT_F(wide), OPT_F(folder), OPT_F(cookiekb)
+	OPT_F(wide), OPT_F(folder), OPT_F(cookiekb), OPT_F(resume), OPT_F(resume_y)
 };
 
 /* EWEB.INF read again, as it is on the disk now: EWEB.PRG and EWEB.ACC
@@ -1210,6 +1216,12 @@ int settings_save(void)
 		    "sideways (View > Desktop width), their names with spaces between");
 	put(&s, "FOLDER", opt.folder, "EWeb's folder, with EWEB.PRG, its fonts, cache and bookmarks "
 	    "(EWEB.PRG writes it; EWEB.ACC finds its files there)");
+	if (opt.resume[0]) {
+		char r[540];
+		snprintf(r, sizeof r, "%ld %s", opt.resume_y, opt.resume);
+		put(&s, "RESUME", r, "the page EWeb was on when it ended for EPlay, and its place: opened again "
+		    "when EPlay goes back to EWeb");
+	}
 #endif
 	snprintf(v, sizeof v, "%d", opt.trackers);
 	put(&s, "TRACKERS", v, "1: a page's parts from known trackers (Google Tag Manager, Google Analytics) "
@@ -3820,6 +3832,9 @@ static void crash_quit(const char *what)
    EMail starts EWeb for a link with --back=PATH after the address, and
    comes back at the same message with --resume); "" none */
 static char back_path[256];
+#ifndef EW_ST
+static int resume_asked;	/* --resume: started again by the program EWeb started (4.6) */
+#endif
 
 static void command_line(char *out, int size)
 {
@@ -3827,6 +3842,10 @@ static void command_line(char *out, int size)
 	char *b;
 	int len;
 	snprintf(out, size, "%s", s);
+#ifndef EW_ST
+	if ((b = strstr(out, "--resume")) != NULL && (b == out || b[-1] == ' ') && (b[8] == 0 || b[8] == ' '))
+		resume_asked = 1;
+#endif
 	/* --back=PATH (maybe in quotes), taken off before the address is read */
 	if ((b = strstr(out, "--back=")) != NULL && (b == out || b[-1] == ' ')) {
 		char *p = b + 7;
@@ -4307,10 +4326,31 @@ acc_session:
 #endif
 	if (!is_acc)
 		command_line(first, sizeof first);	/* (the accessory's: VA_START's, acc_wait) */
+#ifndef EW_ST
+	if (resume_asked && opt.resume[0] && !first[0]) {
+		/* back from EPlay (4.6): the page EWeb ended on, at its place */
+		int32_t y = (int32_t) opt.resume_y;
+		int r;
+		log_event("resume %.*s top %ld", (int) strcspn(opt.resume, "?"), opt.resume, (long) y);
+		loading_on();
+		r = br_go(&br, opt.resume);
+		if (r == BR_SHOWN && y > 0)
+			br.scroll_to = y;
+		loaded(r);
+	} else
+#endif
 	if (first[0])
 		go(first);
 	else
 		home();
+#ifndef EW_ST
+	if (opt.resume[0]) {
+		opt.resume[0] = 0;	/* (once; the line goes at EWEB.INF's next save,
+					   and only EPlay, told --back= after it was
+					   written, sends --resume) */
+		opt.resume_y = 0;
+	}
+#endif
 	evnt_set_m1(1, 0, 0, 1, 1);
 
 	while (!quit) {
@@ -4705,6 +4745,12 @@ int busy_turn(void)
    program that started EWeb isn't started again over it */
 void quit_for_other(void)
 {
+#ifndef EW_ST
+	/* where the user was, for EPlay's --resume (4.6) */
+	str_copy(opt.resume, br.url, sizeof opt.resume);
+	opt.resume_y = (long) win_top();
+	settings_save();
+#endif
 	back_path[0] = 0;
 	user_quit = 1;
 	quit = 1;

@@ -9,7 +9,9 @@
  * "EPLAYST "), else started with it where the AES runs programs side by
  * side (MiNT, MagiC).
  * On plain TOS EPlay is started in EWeb's place: EWeb ends and the AES
- * starts EPlay with the list (the owner, 7 Dec 2026); the accessory can't
+ * starts EPlay with the list (the owner, 7 Dec 2026), and --back= with
+ * EWeb's own path, for EPlay to start EWeb again with --resume when the
+ * user quits it (the guidelines' 4.6; EPlay 1.72); the accessory can't
  * end, and an alert says to start EPlay first. A file of its own, linked
  * last.
  */
@@ -79,9 +81,26 @@ void play_tracks(const char *about)
 		}
 		if (k > 120)
 			k = 120;
-		tail[0] = (char) k;
 		memcpy(tail + 1, m3u, (size_t) k);
 		tail[k + 1] = 0;
+		if (!side) {
+			/* --back=: EWeb's own path, in capitals, without a space
+			   (4.6: none, no round trip), if the line holds it */
+			char me[160], cmd[256], t2[256];
+			int i;
+			if (shel_read(cmd, t2) && cmd[0] && cmd[1] == ':')
+				str_copy(me, cmd, sizeof me);
+			else
+				path_join(me, sizeof me, opt.workdir, "EWEB.PRG");
+			for (i = 0; me[i]; i++)
+				if (me[i] >= 'a' && me[i] <= 'z')
+					me[i] = (char) (me[i] - 'a' + 'A');
+			if (!strchr(me, ' ') && k + 8 + (int) strlen(me) <= 124) {
+				k += snprintf(tail + 1 + k, sizeof tail - 1 - (size_t) k, " --back=%s", me);
+				log_event("play: --back= to EPlay");
+			}
+		}
+		tail[0] = (char) k;
 		if (side) {	/* (MiNT, MagiC: side by side) */
 			shel_write(1, 1, get_cookie(0x4D616758L) ? 100 : 1, prog, tail);
 			win_status(al->album ? "EPlay is starting with the album." : "EPlay is starting.");

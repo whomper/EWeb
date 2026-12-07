@@ -824,8 +824,8 @@ browser:
   status bar says "a snapshot from the Gateway's browser". A button or menu
   that the site's scripts work, such as a forum's Quick links, a tab or a
   "More" button, is pressed in the Gateway's browser when you click it in
-  EWeb, and only what it changed comes back into the page (with a Gateway
-  that has presses). A login made
+  EWeb, and only what it changed comes back into the page (AERA-Gateway
+  1.80 or later). A login made
   through it stays in the Gateway's browser on the Raspberry Pi until you
   sign out of the site or the Gateway's browser profile is cleared. Turn
   it off for pages that don't need it: they come quicker straight from
