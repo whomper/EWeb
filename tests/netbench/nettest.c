@@ -744,6 +744,41 @@ static void part_card(void)
 			 memcmp(buf, chk, sizeof(buf)) ? "the bytes read back DIFFER" : "the bytes read back the same");
 		say(line);
 	}
+	{	/* how much memory the chip has (NETTEST 4): a page's own bytes written into
+		   each of pages $20-$7F, then read back; a page that doesn't answer, or
+		   holds another's, isn't memory. NE1000's layout has 8 KB ($40-$5F on a
+		   NetUSBee, as the drivers use), an RTL8019AS can have 16 KB ($40-$7F) */
+		u8 pg[256];
+		int p, lo = -1, hi = -1, gaps = 0;
+		for (p = 0x20; p < 0x80; p++) {
+			int j;
+			for (j = 0; j < 256; j++)
+				pg[j] = (u8)(p ^ (j * 13) ^ 0xa5);
+			wr_mem((u16)(p << 8), pg, 256);
+		}
+		for (p = 0x20; p < 0x80; p++) {
+			int j, ok = 1;
+			rd_mem((u16)(p << 8), chk, 256);
+			for (j = 0; j < 256; j++)
+				if (chk[j] != (u8)(p ^ (j * 13) ^ 0xa5)) {
+					ok = 0;
+					break;
+				}
+			if (ok) {
+				if (lo < 0)
+					lo = p;
+				else if (hi != p - 1)
+					gaps++;
+				hi = p;
+			}
+		}
+		if (lo < 0)
+			snprintf(line, sizeof(line), "   the chip's memory: no page from $20 to $7F read back as written\r\n");
+		else
+			snprintf(line, sizeof(line), "   the chip's memory: pages $%02X-$%02X read back as written (%d KB)%s\r\n", lo, hi,
+				 (hi - lo + 1) / 4, gaps ? ", with gaps" : "");
+		say(line);
+	}
 }
 
 static void part_csum(void)

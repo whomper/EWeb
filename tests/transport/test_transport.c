@@ -264,6 +264,32 @@ static void test_masks(void)
 	check(n == 500, "the disc: 500 pixels (its rows 6 to 24 wide)");
 	check(!(m.bits[0] & 0x8000) && !(m.bits[13 * 2] & 0x8000) && (m.bits[13 * 2] & 0x4000),
 	      "the disc: its corner clear, its side's middle a pixel in");
+	/* every disc from 1 to 100 across as bar.c made it, a pixel at a
+	   time with each row's square root counted up (the word-at-a-time
+	   disc, 6 Dec 2026, must not change a pixel) */
+	{
+		static unsigned short big[2048], ref[1024];
+		int r, same = 1;
+		for (r = 1; r <= 50; r++) {
+			short wpl = (short)((2 * r + 15) / 16), dy, dx, xx;
+			tp_init(big, (long)(sizeof(big) / 2), 0);
+			tp_layout(&ctl, &vol);	/* (the pool started again) */
+			memset(ref, 0, sizeof(ref));
+			if (!tp_mask_disc(&m, (short)r) || m.wpl != wpl) {
+				same = 0;
+				break;
+			}
+			for (dy = (short)-r; dy < r; dy++) {
+				long yy = 2 * dy + 1, v = ((long)4 * r * r - yy * yy) / 4;
+				for (dx = 0; (long)(dx + 1) * (dx + 1) <= v; dx++)
+					;
+				for (xx = (short)(r - dx); xx < r + dx; xx++)
+					ref[(dy + r) * wpl + (xx >> 4)] |= (unsigned short)(0x8000 >> (xx & 15));
+			}
+			same &= !memcmp(m.bits, ref, (size_t)wpl * 2 * r * 2);
+		}
+		check(same, "the discs 2 to 100 across: bar.c's, pixel for pixel");
+	}
 	/* a pool too small: no mask, and drawing one draws nothing */
 	tp_init(pool, 10, 0);
 	check(!tp_mask_disc(&m, 13) && !m.bits, "a pool too small: no mask");

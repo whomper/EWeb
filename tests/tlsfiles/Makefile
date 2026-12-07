@@ -23,6 +23,7 @@ test: $(B)/test_tlsfiles
 	./$(B)/test_tlsfiles seed $(B)/w 1
 	./$(B)/test_tlsfiles seed $(B)/w 2
 	./$(B)/test_tlsfiles retry $(B)/w
+	./$(B)/test_tlsfiles ahead $(B)/w
 clean:
 	rm -rf $(B)
 .PHONY: test clean

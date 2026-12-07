@@ -19,6 +19,7 @@
 #include "../src/conn.h"
 #include "../src/plat.h"
 #include "dsprsa.h"
+#include "dsppoly.h"
 #include "../src/trail.h"
 
 static const unsigned char st_n[128] = {
@@ -97,6 +98,8 @@ void falcon_dsp_use(int use)
 {
 	have_dsp = use && dsp_rsa_present();
 	tls_rsa_accel = have_dsp ? accel : 0;
+	/* a record's ChaCha20-Poly1305 with its MAC on the DSP (chapol.c) */
+	tls_chapol_accel = have_dsp ? dsppoly_accel : 0;
 }
 
 #ifndef TLSOVL_BUILD

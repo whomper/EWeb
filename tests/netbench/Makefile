@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-# NETTEST.TOS: the NetUSBee (or EtherNEC) measured with no STinG, a network
+# NETTEST.TOS (NETTEST 2): the NetUSBee (or EtherNEC) measured with no STinG, a network
 # stack of its own against netbench.py on the Pi (UDP port 8799), 68000
 # code for every machine:
-#   make            build/NETTEST.TOS
+#   make            build/NETTEST.TOS and build/NETTEST4.TTP (NETTEST 4:
+#                   the same through STinG and its driver; its rig is
+#                   stingrig.py, root, real STinG in Hatari with the card;
+#                   NETTEST 7's web mode's, webrig.py: stand-ins for the
+#                   DNS and HTTP servers at the Pi's address)
 #   make test       the host build (on model.c, a DP8390) against this
 #                   computer's own network stack through a TAP interface
 #                   (root), netbench.py serving: fakewire.py, whole and
@@ -20,11 +24,20 @@ LDFLAGS := -m68000 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,$(A)/link.
 B       := build
 RT      := $(B)/crt0.o $(B)/tos.o $(B)/libc.o $(B)/nf.o
 
-all: $(B)/NETTEST.TOS
+all: $(B)/NETTEST.TOS $(B)/NETTEST4.TTP
 $(B)/NETTEST.TOS: $(B)/nettest.elf ../../tools/elf2tos.py
 	python3 ../../tools/elf2tos.py $< $@
 $(B)/nettest.elf: $(RT) $(B)/nettest.o $(B)/netcopy.o
 	$(CC) $(LDFLAGS) -o $@ $^ -lgcc
+# NETTEST4.TTP: the same measurements through STinG and its driver
+$(B)/NETTEST4.TTP: $(B)/stnettest.elf ../../tools/elf2tos.py
+	python3 ../../tools/elf2tos.py $< $@
+$(B)/stnettest.elf: $(RT) $(B)/stnettest.o $(B)/sting_s.o
+	$(CC) $(LDFLAGS) -o $@ $^ -lgcc
+$(B)/stnettest.o: stnettest.c | $(B)
+	$(CC) $(CFLAGS) -c -o $@ $<
+$(B)/sting_s.o: $(A)/sting.S | $(B)
+	$(CC) -m68000 -c -o $@ $<
 $(B)/nettest.o: nettest.c | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/netcopy.o: netcopy.S | $(B)

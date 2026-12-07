@@ -48,8 +48,25 @@ $(B)/q_test.o: test_vidcopy.c $(A)/vidcopy.h | $(B)
 # (tos.o for the 68000's multiply and divide helpers, libgcc's being 68020 code; the rest of it left out)
 $(B)/test_vidcopy: $(B)/q_rt.o $(B)/q_libc.o $(B)/q_test.o $(B)/vidcopy.o $(B)/tos.o
 	$(CC) -m68000 -nostdlib -static -no-pie -Wl,-z,noexecstack -Wl,--gc-sections -o $@ $^
-test: $(B)/test_vidcopy
+# and the same test built for the ColdFire (-mcpu=5475, the FireBee: vidcopy_cf.c in place of vidcopy.S,
+# whose code is then empty) under qemu-m68k -cpu cfv4e
+CFFLAGS := -mcpu=5475 -O2 -ffunction-sections -fdata-sections -fomit-frame-pointer -ffreestanding -fno-builtin -fno-pic -fno-pie \
+           -nostdinc -isystem $(GCCINC) -I$(CF) -I../../src -I$(A) -Wall
+$(B)/cf_rt.o: $(CF)/rt.S | $(B)
+	$(CC) -mcpu=5475 -c -o $@ $<
+$(B)/cf_libc.o: $(CF)/libc.c $(CF)/rt.h | $(B)
+	$(CC) $(CFFLAGS) -c -o $@ $<
+$(B)/cf_test.o: test_vidcopy.c $(A)/vidcopy.h | $(B)
+	$(CC) $(CFFLAGS) -c -o $@ $<
+$(B)/cf_vidcopy.o: $(A)/vidcopy_cf.c $(A)/vidcopy.h | $(B)
+	$(CC) $(CFFLAGS) -c -o $@ $<
+$(B)/cf_vidcopy_s.o: $(A)/vidcopy.S | $(B)
+	$(CC) -mcpu=5475 -c -o $@ $<
+$(B)/test_vidcopy_cf: $(B)/cf_rt.o $(B)/cf_libc.o $(B)/cf_test.o $(B)/cf_vidcopy.o $(B)/cf_vidcopy_s.o
+	$(CC) -mcpu=5475 -nostdlib -static -no-pie -Wl,-z,noexecstack -Wl,--gc-sections -o $@ $^ -lgcc
+test: $(B)/test_vidcopy $(B)/test_vidcopy_cf
 	python3 test_vidcopy.py $(B)/test_vidcopy
+	VIDCOPY_CPU=cfv4e python3 test_vidcopy.py $(B)/test_vidcopy_cf
 $(B):
 	mkdir -p $@
 clean:
