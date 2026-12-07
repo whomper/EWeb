@@ -47,6 +47,11 @@ for the parts they name (CLAUDE.md says which to run after which change).
   authorities among Mozilla's roots, `ROOTS.DAT` told by `CACERT.PEM`'s
   date, the answer's times, and the certificates that must be refused (one
   a remembered signature can't rescue).
+- `tests/net/stingrun.py` (by hand; tun and root): a 2 MB file fetched by a
+  stand-in for the Falcon's TCP (`tests/net/stingtcp.py`: STinG's window of
+  2920 bytes, read as EWeb reads a download, its disk writes as pauses),
+  Direct and through webgate, the two times side by side; `--update no`,
+  `--loss P` and `--disk MS` for the cases (the hub, 7 Dec 2026).
 - `make hatarinet`: `EWGET.TTP` on an emulated Falcon (Hatari, 68030 at
   32 MHz, the DSP emulated), through `FAKESTNG.PRG`, against the same
   servers (an ECDSA one too, its curves on the DSP, twice), with a `.CMD`
