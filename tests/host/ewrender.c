@@ -978,6 +978,13 @@ static int click(browser *b, const char *id)
 	}
 	x += w / 2;
 	y += h / 2;
+	/* a snapshot's press, done in the Pi's browser (as win.c's click) */
+	if ((r = br_press(b, x, y, &load)) != BRJ_NONE) {
+		printf("press %s: %s\n", id, r == BRJ_DRAWN ? "changed" : "loaded");
+		if (r == BRJ_LOAD)
+			goto at;
+		goto due;
+	}
 	h0 = under(b, x, y, &c0, &l0);
 	r = br_js_click(b, x, y, 1, 1, &cancelled, &load);
 	printf("click %s: %s%s\n", id, r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing",

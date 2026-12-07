@@ -821,7 +821,11 @@ browser:
   stands: a snapshot. Links and forms work as on any page: a form you fill
   in (a login, a search) is sent by the Gateway's browser itself, from the
   site's page, and EWeb's cookies for the site go with each page. The
-  status bar says "a snapshot from the Gateway's browser". A login made
+  status bar says "a snapshot from the Gateway's browser". A button or menu
+  that the site's scripts work, such as a forum's Quick links, a tab or a
+  "More" button, is pressed in the Gateway's browser when you click it in
+  EWeb, and only what it changed comes back into the page (with a Gateway
+  that has presses). A login made
   through it stays in the Gateway's browser on the Raspberry Pi until you
   sign out of the site or the Gateway's browser profile is cleared. Turn
   it off for pages that don't need it: they come quicker straight from

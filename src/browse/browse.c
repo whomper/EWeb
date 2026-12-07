@@ -33,6 +33,7 @@
 #include "util.h"
 #include "tw.h"
 #include "share.h"
+#include "press.h"
 #include "bandcamp.h"
 
 #ifndef EWEB_VERSION
@@ -726,6 +727,7 @@ typedef struct {
 	int tr;
 	char tr_why[160], tr_part[16];
 	int gwxl;		/* the answer says webgate translates (X-Gateway-Translate: 1) */
+	char press[24];		/* a snapshot's X-Gateway-Press-Page: its presses' page (br_press), "" none */
 	int to_save;		/* a file to save, cut off at its headers (page_stream):
 				   url where it came from, mime its type, name its
 				   Content-Disposition's, save_len its Content-Length
@@ -2108,6 +2110,9 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 					f->check = strcmp(cf, "click") == 0 ? 2 : 1;
 				if (http_gateway[0] && http_header(rs, "X-Gateway-Translate", cf, sizeof cf) != NULL)
 					f->gwxl = cf[0] == '1';
+				if (!http_gateway[0] || http_header(rs, "X-Gateway-Press-Page", f->press, sizeof f->press) == NULL ||
+				    strspn(f->press, "0123456789abcdefABCDEF-") != strlen(f->press))
+					f->press[0] = 0;
 				if (http_gateway[0] && fetch_xl != NULL && accept == NULL) {
 					if (http_header(rs, "X-Translate-Refused", f->tr_why, sizeof f->tr_why) != NULL)
 						f->tr = 3;
@@ -4673,6 +4678,9 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		   only; the front end translates nothing more), else why not */
 		b->tr_gate = f->tr;
 		b->trg_shows = b->shows;
+		/* a snapshot whose presses are the Pi's browser's (br_press) */
+		str_copy(b->press, f->press, sizeof b->press);
+		b->press_shows = b->shows;
 		if (f->tr == 1) {
 			b->tr_shows = b->shows;
 			if (f->tr_part[0] && !b->note[0])
@@ -5824,6 +5832,108 @@ int br_js_click(browser *b, int32_t x, int32_t y, int detail, int down, int *can
 		return js_after(b, load_r);
 	}
 	(void) load_r;
+	return BRJ_NONE;
+}
+
+/* A press in a snapshot (DESIGN.md, Presses in a snapshot; the owner, 7
+   Dec 2026): Quick links on a forum, a tab, a menu, a "more" button are
+   the site's scripts, which the snapshot hasn't; webgate-ext marks what
+   they take a press of (data-gw-press=N) and keeps the page in the Pi's
+   browser (X-Gateway-Press-Page). A click on one is sent to webgate
+   (POST http://webgate/press, page=PAGE&el=N), which clicks it there and
+   answers with what changed (press.c), or GO and the page it went to. A
+   page the browser has left (409), or changes that aren't this page's,
+   and the page is asked for again */
+int br_press(browser *b, int32_t x, int32_t y, int *load_r)
+{
+#ifndef EW_ST
+	const dnode *n, *at;
+	long el;
+	char body[64], go[2048];
+	FSUBMIT post;
+	FETCH *f;
+	int r, st;
+	if (!b->press[0] || b->press_shows != b->shows || !http_gateway[0] || b->d == NULL || b->p == NULL ||
+	    b->d->js != NULL || br_building || (n = page_node_at(b->p, x, y)) == NULL ||
+	    (el = press_of(n, &at)) < 0)
+		return BRJ_NONE;
+	for (n = at; n->parent != NULL; n = n->parent)
+		;
+	if (n != b->d->root)
+		return BRJ_NONE;	/* (a frame's: its own page's) */
+	if ((f = malloc(sizeof *f)) == NULL)
+		return BRJ_NONE;
+	snprintf(body, sizeof body, "page=%s&el=%ld", b->press, el);
+	memset(&post, 0, sizeof post);
+	post.post = 1;
+	post.body = body;
+	post.len = (long) strlen(body);
+	str_copy(post.ctype, "application/x-www-form-urlencoded", sizeof post.ctype);
+	conn_stop = 0;
+	say(b, "%s", "Pressing it in the Pi's browser...");
+	{
+		/* EWeb's cookies for the page's site, for the browser to have
+		   while it is pressed (as for the page itself) */
+		URL *u = malloc(sizeof *u);
+		CKCTX x;
+		SBUF ck, more;
+		sb_init(&ck);
+		sb_init(&more);
+		x.top = 1;
+		x.safe = 0;
+		x.site = b->url;
+		x.script = 0;
+		if (u != NULL && url_parse(u, b->url, NULL) && ck_get(u, &x, &ck) && ck.s != NULL) {
+			sb_adds(&more, "Cookie: ");
+			sb_adds(&more, ck.s);
+			sb_adds(&more, "\r\n");
+		}
+		free(u);
+		fetch_more = more.s;
+		r = fetch(b, "http://webgate/press", NULL, 1, "*/*", 0, 0, &post, f);
+		fetch_more = NULL;
+		sb_free(&more);
+		sb_free(&ck);
+	}
+	st = r ? f->status : 0;
+	if (b->log != NULL) {
+		char line[80];
+		snprintf(line, sizeof line, "press %ld: %d %.40s %ld bytes", el, st, r ? f->mime : "", r ? f->len : 0L);
+		b->log(b->ud, line);
+	}
+	if (st == 200 && !strcmp(f->mime, PRESS_MIME)) {
+		int a = press_apply(b->d, f->data, f->len, go, sizeof go);
+		free(f->data);
+		free(f);
+		if (a == 1 && go[0]) {
+			/* it went to another page: its snapshot (webgate gives
+			   the browser's page as it is, not opened again) */
+			*load_r = load(b, go, NAV_NEW);
+			return BRJ_LOAD;
+		}
+		if (a == 1 && restyle(b)) {
+			b->hclick = NULL;
+			return BRJ_DRAWN;
+		}
+		st = 409;	/* not this page's (or out of memory, some in): asked for again */
+	} else {
+		if (r)
+			free(f->data);
+		free(f);
+	}
+	if (st == 409) {
+		*load_r = load(b, b->url, NAV_RELOAD);
+		return BRJ_LOAD;
+	}
+	/* (404: no such element; an older webgate; stopped) the click is EWeb's */
+	if (conn_stop) {
+		conn_stop = 0;
+		*load_r = BR_STOPPED;
+		return BRJ_LOAD;
+	}
+#else
+	(void) b, (void) x, (void) y, (void) load_r;
+#endif
 	return BRJ_NONE;
 }
 

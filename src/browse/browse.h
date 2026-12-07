@@ -174,6 +174,11 @@ typedef struct browser {
 	long rate;		/* bytes a second the last big answer came at (0: not known) */
 	int snapshot;		/* pages through the Pi's browser: webgate's snapshots,
 				   after their scripts ran (with the gateway only) */
+	/* the snapshot shown (while press_shows = shows): its page in the
+	   Pi's browser (X-Gateway-Press-Page), whose presses are done there
+	   (br_press), "" none */
+	char press[24];
+	unsigned long press_shows;
 	/* Translate (View > Translate; AERA-Atari's
 	   standards/TRANSLATION-SERVICE.md): the language pages are made in,
 	   NULL off. Off, nothing of translation runs: no request, no header,
@@ -457,6 +462,12 @@ int br_js_click(browser *b, int32_t x, int32_t y, int detail, int down, int *can
    likewise (a mousedown cancelled: the drag is the page's, not a
    selection of its text) */
 int br_js_mouse(browser *b, const char *type, int32_t x, int32_t y, int detail, int *cancelled, int *load);
+/* a click at (x, y) on a snapshot from the Pi's browser, on an element
+   its scripts take a press of (data-gw-press): pressed there, and what it
+   changed put in the page (BRJ_DRAWN), or the page it went to loaded
+   (BRJ_LOAD, *load its BR_*); BRJ_NONE: not such a press, the click is
+   EWeb's (DESIGN.md, Presses in a snapshot) */
+int br_press(browser *b, int32_t x, int32_t y, int *load);
 /* whether the page's scripts listen for the mouse moving over it */
 int br_js_moves(browser *b);
 /* whether a press at (x, y) is on an element the page made draggable

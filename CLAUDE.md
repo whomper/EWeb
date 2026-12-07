@@ -199,7 +199,11 @@ AERA Orchestrator stay complete, with the evidence.
   protocol EWeb's session owns (AERA-Gateway's owner session commits it): `make itest` and `make
   hatarinet` run it from EWeb's read-only `gateway/` copy (`tools/sync-gateway.sh`; `WEBGATE=` for another).
   Its `--browser` (snapshots: View > Through the Pi's browser, `SNAPSHOT=`, ewrender `-R`; live view:
-  `http://webgate/live`) is tested by `make itest` with a stand-in for webgate-ext.
+  `http://webgate/live`) is tested by `make itest` with a stand-in for webgate-ext. A press in a
+  snapshot (DESIGN.md, Presses in a snapshot: `br_press`, `src/browse/press.c`, `page_press` in
+  `ui/main.c`) is done in the Pi's browser and only what changed comes back: after changing it,
+  `make test` (`presstest`, `tests/browse/press.py`: ewrender `-R -K ID` through a stand-in webgate)
+  and `make hatarigui`.
   Every Hatari rig boots the family's machines (`common/tools/machines.py`): the reference TOS 4.04 from
   `~/.aera/tos` when it is there (never in git, never sent anywhere), else EmuTOS 1.4, which is no
   evidence for a release: the regression gate (above) runs them on his TOS images and NVDI.

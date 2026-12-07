@@ -3900,6 +3900,11 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 		if ((button & 1) && clicks == 1 && !(kstate & 0x0F) && tile_drag(mx, my))
 			return 1;
 #endif
+		/* a snapshot's element the Pi's browser presses: pressed there
+		   (Quick links on a forum, a menu, a tab: their scripts) */
+		if ((button & 1) && clicks == 1 && !(kstate & 0x0F) &&
+		    page_press(mx - cur->r_page.x + cur->left, my - cur->r_page.y + cur->top))
+			return 1;
 		/* the press told to the page's scripts (mousedown): one that
 		   cancels it takes the drag that follows (a draggable, a
 		   slider), and no text is selected */

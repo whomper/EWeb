@@ -80,7 +80,7 @@ from PIL import Image  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/gui")
 WHICH = sys.argv[2:] or ["browse", "scripts", "screens", "st", "gateway", "live", "falcon", "falcon4", "deep", "refresh",
-                         "details", "wide", "bmdrag", "playtos", "boxes", "dialogs", "translate", "firebee"]
+                         "details", "wide", "bmdrag", "playtos", "press", "boxes", "dialogs", "translate", "firebee"]
 # GUI_SLOT=N gives the rigs their own ports (the test server's untrusted
 # and ECDSA ones are HTTPS + 1 and + 2) and X display, so two trees can
 # run them at once
@@ -3167,6 +3167,59 @@ def playtos():
             xvfb.terminate()
 
 
+def press():
+    """a press in a snapshot from the Pi's browser (DESIGN.md, Presses in a
+    snapshot; the owner, 7 Dec 2026: atari-forum.com's Quick links): EWEB.PRG
+    on the Falcon in 256 colours through the Gateway with View > Through
+    the Gateway's browser on, a stand-in for webgate (tests/browse/press.py's)
+    whose page has Quick links marked; a click on them is POSTed to
+    http://webgate/press, and the menu it sends back put into the page,
+    drawn, with no page loaded again"""
+    import importlib.util
+    import threading
+    from http.server import ThreadingHTTPServer
+    spec = importlib.util.spec_from_file_location("pressgate", os.path.join(ROOT, "tests/browse/press.py"))
+    pg = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pg)
+    port = GATE + 40
+    srv = ThreadingHTTPServer(("127.0.0.1", port), pg.Gate)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    xvfb = machines.xvfb(DISPLAY)
+    forum = "http://site.test/forum"
+    inf = "FALCON=0\r\nGATE=127.0.0.1\r\nGATEPORT=%d\r\nPENS=0\r\nSNAPSHOT=1\r\n" % port
+    hd = hd_for("press", forum, inf)
+    r = Run("press", "Falcon:256", hd, windowed=True, network=True)
+    try:
+        ev = r.wait(r"shown http://site\.test/forum ", 600)
+        m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
+        if not check("press: the snapshot shown", m is not None, str(ev)):
+            return
+        area, top = tuple(int(m.group(i)) for i in range(1, 5)), int(m.group(5))
+        time.sleep(2)
+        r.shot(0)
+        p = link_point(forum, area, top, "Quick links", ("-W", "127.0.0.1:%d" % port, "-R"))
+        if not check("press: Quick links found", p is not None, str(p)):
+            return
+        del pg.asked[:]
+        r.mouse.click(*p)
+        done = r.wait(r"scripted http://site\.test/forum ", 120)
+        time.sleep(2)
+        r.shot(1)
+        evs = r.events()
+        check("press: pressed in the Pi's browser, the menu put in and drawn, no page loaded",
+              done is not None and any(e.startswith("press 1: 200 application/x-gateway-changes") for e in evs) and
+              "POST /press page=abc123&el=1" in pg.asked and not any(a.startswith("GET") for a in pg.asked) and
+              not os.path.exists(os.path.join(hd, "crash.log")), "\n".join(evs[-12:]) + "\nasked: %r" % pg.asked)
+        check("press: the status line at rest after it", bar(r) in ("", None) or "Pressing" not in bar(r), str(bar(r)))
+        r.key(Q, (CTRL,))
+        check("press: quits", r.wait(r"quit$", 120) is not None, "\n".join(r.events()[-5:]))
+    finally:
+        r.end()
+        srv.shutdown()
+        if xvfb is not None:
+            xvfb.terminate()
+
+
 def bar(r):
     """what the status bar says now: win_status() logs each change ("status ...")"""
     said = [e for e in r.events() if e == "status" or e.startswith("status ")]
@@ -3609,6 +3662,8 @@ if "details" in WHICH:
         skip("details: needs Xvfb and xdotool")
 if "playtos" in WHICH:
     playtos()
+if "press" in WHICH:
+    press()
 if "bmdrag" in WHICH:
     if shutil.which("Xvfb") and shutil.which("xdotool"):
         bmdrag()

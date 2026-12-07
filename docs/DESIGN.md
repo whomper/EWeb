@@ -1761,6 +1761,64 @@ as EWeb's own decode to the bit, 3 ms to show; `make itest` checks them). Pens a
 pixel at 256 colours (1.3 MB for 792×1680), half that at 16, an eighth in mono, against
 140–260 KB of JPEG that the Falcon's DSP would decode in seconds and an ST in minutes.
 
+## Presses in a snapshot (7 Dec 2026)
+
+The owner's Quick links on atari-forum.com, through the Pi's browser, opened nothing: a snapshot
+has no scripts, and the menu is phpBB's script (EWeb's own scripts open it, tested with phpBB's own
+sources and jQuery, but a snapshot is what the Pi's browser made). He chose, of three ways, the
+press done in the Pi's browser with only what changed sent back (7 Dec 2026: "Go with 1, only what
+changed"), not the whole page again (a forum's page is 60–150 KB, a menu a few KB at the owner's
+50–70 KB/s).
+
+**The protocol** (EWeb's session owns it; webgate and webgate-ext are AERA-Gateway's):
+
+- A snapshot's answer carries `X-Gateway-Press-Page: TOKEN` (hex and `-`, at most 23 characters):
+  the page in the browser's tab, kept there. In the snapshot each element the page's scripts take a
+  press of has `data-gw-press="N"` (N a number of that page's, never used again for another): an
+  element with a listener of its own for click, mousedown, pointerdown, mouseup or touchstart
+  (webgate-ext's script in the page's own world, at document_start, notes `addEventListener`), an
+  `on…` click attribute, `a[href^="#"]` or `a[href^="javascript:"]`, a `button` that isn't a
+  form's submit, `summary`, `[role=button|tab|menuitem]`, `[aria-expanded]`, `[aria-haspopup]`,
+  and, for a listener put on the document (jQuery's `$(document).on`), the outermost element whose
+  computed `cursor` is `pointer` and that isn't a plain link or a field. A plain link to another page
+  isn't marked: it is followed as ever.
+- A click in EWeb on a marked element (or in one: the nearest) of the page shown, with the token
+  of that very page (`press_shows`), and no scripts of EWeb's own running on it, is
+  `POST http://webgate/press`, `application/x-www-form-urlencoded`, `page=TOKEN&el=N`, with
+  EWeb's cookies for the page's site (`Cookie`, handed to the browser for the press as for a page
+  and taken out after) (`br_press` in `src/browse`, from `page_press` in `ui/main.c`, called by `ui/win.c`'s click
+  before the hover and the scripts).
+- webgate hands it to webgate-ext (as `/next` hands an address), which clicks element N in the tab
+  as a person would (pointerdown, mousedown, pointerup, mouseup, click, at its middle), waits until
+  the page has been quiet 300 ms (4 s at most) and answers:
+  - **200 `application/x-gateway-changes`**: the line `EWEB-CHANGES 1`, then for each element
+    that changed `R PATH TAG BYTES`, a newline, its `outerHTML` as it is now (made as a snapshot
+    is: no scripts or handlers, canvases as pictures, fields as filled, new presses marked) and a
+    newline. PATH is the element's place in the page as EWeb has it: its index among its parent's
+    elements, from the document element (`1.0.2`: body's first element's third), counted in the
+    snapshot as sent (and changed since by earlier presses); TAG its name then, a check. Each is
+    the outermost element that changed which was there before the press, in its place still (a
+    menu put in its container: the container); more than 32, or more than half the page's bytes,
+    is `R 1 body ...`; a change in the head or to the document element is the page again, as GO
+    to its own address.
+  - **200 with `GO URL`** in place of records: the press went to another page (a link, a form, a
+    script's `location`); EWeb asks for URL as a snapshot, and webgate answers that request with
+    the tab's page as it is, not opening it again.
+  - **409**: the tab isn't on that page any more; EWeb asks for its page again.
+  - **404**: no such element, nothing changed, or webgate has no presses: the click is EWeb's
+    (a link followed).
+- EWeb puts the changes in (`press_apply`, `src/browse/press.c`): every record's element is found
+  by its path and its name checked before any is replaced (one inside another: the outer one is all
+  of it); each is replaced by its HTML parsed in its parent's place (`html_fragment`, as a script's
+  `outerHTML`); then the page is styled and laid out again and drawn (`restyle`, `BRJ_DRAWN`). A
+  record that isn't this page's, and the page is asked for again.
+
+Not yet: what is typed into a snapshot's field in EWeb isn't given to the browser before a press
+(a search box with a scripted button); a press on Back's page (another `shows`) is EWeb's own
+click. Tested: `presstest` (paths, several at once, a table's row, refused answers leaving the
+page as it was, random answers under the sanitizers) and `tests/browse/press.py` (ewrender `-R`
+through a stand-in for webgate: the menu opened, GO, 409, 404, and no press without the header).
+
 ## The ST edition, EWEBST.PRG (20 Oct 2026)
 
 `EWEBST.PRG` is the same sources as `EWEB.PRG` built as 68000 code (`-fno-store-merging

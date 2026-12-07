@@ -1347,6 +1347,14 @@ build/asan/rftest: $(RF_SRC) $(asan_EWB) $(asan_EC) $(asan_PU) $(NET_HDRS) build
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(EWB_FLAGS) $(NSINC) -o $@ $(RF_SRC) \
 		$(asan_EWB) $(asan_EC) $(asan_PU) build/asan/js/js_none.o build/asan/pic.a build/host/libbearssl.a
 
+# a press's changes from the Pi's browser put into a page
+# (tests/browse/presstest.c; DESIGN.md, Presses in a snapshot)
+PRESS_SRC := tests/browse/presstest.c tests/host/dsp_none.c $(HOSTNET_SRC)
+build/asan/presstest: $(PRESS_SRC) $(asan_EWB) $(asan_EC) $(asan_PU) $(NET_HDRS) build/host/libbearssl.a \
+		build/asan/pic.a build/asan/js/js_none.o
+	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(EWB_FLAGS) $(NSINC) -o $@ $(PRESS_SRC) \
+		$(asan_EWB) $(asan_EC) $(asan_PU) build/asan/js/js_none.o build/asan/pic.a build/host/libbearssl.a
+
 # the encoding of pages that name none, the default by the address, a
 # page's queries in its encoding (tests/browse/enctest.c)
 ENC_SRC := tests/browse/enctest.c tests/host/dsp_none.c $(HOSTNET_SRC)
@@ -1747,7 +1755,7 @@ build/news/NEWS.HTM build/news/NEWS.CSS: tests/bench/mkpage.py
 test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest build/asan/csscmp build/asan/streamtest \
 		build/asan/nettest $(addprefix build/asan/replay_,$(FUZZERS)) build/news/NEWS.HTM \
 		build/asan/ewrender build/asanst/ewrender build/asan/formtest build/asan/cookietest build/asan/bmtest build/asan/twtest build/asan/bctest \
-		build/asan/hgtest build/asan/fonttest build/asan/dctest build/asan/pentest build/asan/rftest build/asan/enctest build/asan/sitetest build/asan/dltest build/asan/tctest build/asan/c2ptest build/m68k/c2ptest build/asan/cfmathtest binary/EWEB.FNT \
+		build/asan/hgtest build/asan/fonttest build/asan/dctest build/asan/pentest build/asan/rftest build/asan/presstest build/asan/enctest build/asan/sitetest build/asan/dltest build/asan/tctest build/asan/c2ptest build/m68k/c2ptest build/asan/cfmathtest binary/EWEB.FNT \
 		build/asan/svgrender build/st/ewebst.elf build/st/picbench.elf build/tos/gem/common/cpucheck.o \
 		build/prof/EWEB.PRG build/prof/EWEBST.PRG binary/EWEBJS.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL
 	python3 common/tools/oddaccess.py build/st/ewebst.elf build/st/picbench.elf build/tos/gem/common/cpucheck.o
@@ -1766,6 +1774,8 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	build/asan/dctest build/asan
 	build/asan/pentest
 	build/asan/rftest
+	build/asan/presstest
+	python3 tests/browse/press.py build/asan/ewrender binary/EWEB.FNT
 	build/asan/enctest
 	build/asan/sitetest
 	build/asan/dltest

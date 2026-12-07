@@ -2218,6 +2218,20 @@ int page_click(int32_t x, int32_t y, int detail)
 	return cancelled || r == BRJ_LOAD;
 }
 
+/* a click on a snapshot's element that the Pi's browser presses
+   (br_press): 1 if it was one */
+int page_press(int32_t x, int32_t y)
+{
+	int load = 0, r;
+	if (loading || br.d == NULL || br.d->js != NULL || !br.press[0])
+		return 0;
+	r = br_press(&br, x, y, &load);
+	scripted(r, load);
+	if (r != BRJ_LOAD)
+		win_status("");		/* (its "Pressing it..." gone: the page at rest) */
+	return r != BRJ_NONE;
+}
+
 int page_mouse(const char *type, int32_t x, int32_t y, int detail)
 {
 	int cancelled = 0, load = 0, r;
@@ -2285,6 +2299,12 @@ int page_click(int32_t x, int32_t y, int detail)
 int page_mouse(const char *type, int32_t x, int32_t y, int detail)
 {
 	(void) type, (void) x, (void) y, (void) detail;
+	return 0;
+}
+
+int page_press(int32_t x, int32_t y)
+{
+	(void) x, (void) y;
 	return 0;
 }
 
