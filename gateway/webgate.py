@@ -1223,7 +1223,8 @@ class Handler(BaseHTTPRequestHandler):
         self.where = "%s://%s:%d" % (u.scheme, u.hostname, port)
         path = (u.path or "/") + ("?" + u.query if u.query else "")
         if not self.for_browser and self.headers.get("X-Gateway-Snapshot") == "1" and \
-                (self.command == "GET" or self.command == "POST" and self.form_for_browser()):
+                (self.command == "GET" and self.a_page(u, port, path) or
+                 self.command == "POST" and self.form_for_browser()):
             self.snapshot(u, body)
             return
         want = self.picture_ask()
@@ -1616,6 +1617,32 @@ class Handler(BaseHTTPRequestHandler):
         page = urlsplit(self.headers.get("Referer") or "")
         return kind == "application/x-www-form-urlencoded" and page.scheme in ("http", "https") and \
             bool(page.hostname)
+
+    def a_page(self, u, port, path):
+        """is what the address gives a page for the browser to show? A HEAD
+        asks first (the owner, 7 Dec 2026: a 2 MB file opened through the
+        Pi's browser, which saved it and never settled, an answer only at
+        snapshot_wait's 60 s): a file, a picture or plain text comes the
+        plain way, as EWeb shows or saves it; a page, a redirect, a check or
+        anything the HEAD doesn't say goes to the browser as before"""
+        headers = {k: v for k, v in self.headers.items()
+                   if k.lower() not in HOP_BY_HOP and not k.lower().startswith("x-gateway-")}
+        headers["Host"] = u.netloc.rsplit("@", 1)[-1]
+        try:
+            conn = UP.get(u.scheme, u.hostname, port)
+            conn.request("HEAD", path, headers=headers)
+            resp = conn.getresponse()
+            resp.read()
+            if resp.will_close:
+                UP.drop(u.scheme, u.hostname, port)
+        except (OSError, http.client.HTTPException, aeragate.HomeNetwork):
+            UP.drop(u.scheme, u.hostname, port)
+            return True
+        if not 200 <= resp.status < 300:
+            return True
+        ctype = (resp.getheader("Content-Type") or "").split(";")[0].strip().lower()
+        attach = (resp.getheader("Content-Disposition") or "").strip().lower().startswith("attachment")
+        return not attach and (ctype in ("", "text/html", "application/xhtml+xml") or ctype.endswith("+xml"))
 
     def snapshot(self, u, body=None):
         """the page as the Pi's browser shows it, after its scripts ran; for

@@ -227,6 +227,20 @@ def snapshots():
             check("the Pi's browser: asked, Cloudflare's check passed there", rc == 0 and
                   'title "Through the Pi:"' in out and "a snapshot from the Gateway's browser" in out
                   and any("/site/cf/" in a for a in asked), out)
+            # a file opened through the Pi's browser (the owner, 7 Dec 2026:
+            # a 2 MB file, which the browser saved and never showed, an
+            # answer only after 60 s): asked of the site first, it comes the
+            # plain way, the browser asked nothing
+            if "def a_page" in open(WEBGATE).read():
+                del asked[:]
+                path = os.path.join(work, "snapfile.bin")
+                if os.path.exists(path):
+                    os.remove(path)
+                small = "http://localhost:%d/site/small.zip" % HTTP
+                rc, out = through(small, "-R", "-stream", "-s", path)
+                data = open(path, "rb").read() if os.path.exists(path) else None
+                check("the Pi's browser: a file the plain way, the browser not asked", rc == 0 and
+                      data == server.SMALL and not any("small.zip" in a for a in asked), out + " asked: %r" % asked)
             # (the owner, 2 Dec 2026: a login sent from a page opened
             # through it was stopped, and the page said to tick what was
             # ticked): the form is sent by the Pi's browser, from its page,
