@@ -1,0 +1,994 @@
+From 2b4c3701393e84cd48347f0412a54c89dac12fb6 Mon Sep 17 00:00:00 2001
+From: AERA | Erez Yaary <yaary@me.com>
+Date: Mon, 7 Dec 2026 11:21:22 +0000
+Subject: [PATCH] webgate: a press in a snapshot done in the Pi's browser, only
+ what changed back
+
+POST http://webgate/press (page=T&el=N) presses a marked element of the
+snapshot in the tab that made it; the answer is the changed parts
+(application/x-gateway-changes), GO for a new page (kept 60 s for that
+Atari's next GET of the exact URL), 409 for a tab on another page, 404
+when nothing changed (decided 7 Dec 2026). webgate-ext 1.7 notes
+listeners in the MAIN world (Chrome 111+); presses come only from the
+background script.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017yvNQXjua4LVpepx8dokJe
+---
+ gateway/test_webgate.py           | 156 +++++++++++++++++
+ gateway/webgate-ext/background.js |  41 ++++-
+ gateway/webgate-ext/content.js    | 268 +++++++++++++++++++++++++++---
+ gateway/webgate-ext/main.js       |  37 +++++
+ gateway/webgate-ext/manifest.json |   6 +-
+ gateway/webgate.py                | 130 +++++++++++++++
+ tests/webgate-browser.sh          |   7 +-
+ tests/webgate-browser/browse.js   |  68 +++++++-
+ tests/webgate-browser/serve.py    |  27 +++
+ 9 files changed, 713 insertions(+), 27 deletions(-)
+ create mode 100644 gateway/webgate-ext/main.js
+
+diff --git a/gateway/test_webgate.py b/gateway/test_webgate.py
+index c120b84..b203923 100644
+--- a/gateway/test_webgate.py
++++ b/gateway/test_webgate.py
+@@ -1488,6 +1488,162 @@ class CheckSite(BaseHTTPRequestHandler):
+         self.wfile.write(body)
+ 
+ 
++class PressTest(unittest.TestCase):
++    """presses in a snapshot (EWeb's protocol, decided 7 Dec 2026): the
++    snapshot names its page (X-Gateway-Press-Page), POST
++    http://webgate/press hands the press to the extension (a stand-in
++    here), and its answer goes to EWeb as what changed, GO and the page it
++    went to (kept for that Atari's next snapshot request of it), 409 or 404"""
++
++    @classmethod
++    def setUpClass(cls):
++        webgate.Config.browser = True
++        webgate.Config.allow_local = True       # example.com without a name server here
++        webgate.Config.snapshot_wait = 5
++        cls.ext = ThreadingHTTPServer(("127.0.0.1", 0), webgate.ExtHandler)
++        cls.ext.daemon_threads = True
++        threading.Thread(target=cls.ext.serve_forever, daemon=True).start()
++        cls.gw = ThreadingHTTPServer(("127.0.0.1", 0), webgate.Handler)
++        cls.gw.daemon_threads = True
++        threading.Thread(target=cls.gw.serve_forever, daemon=True).start()
++
++    @classmethod
++    def tearDownClass(cls):
++        for s in (cls.ext, cls.gw):
++            s.shutdown()
++            s.server_close()
++        webgate.Config.browser = False
++        webgate.Config.allow_local = False
++        webgate.Config.snapshot_wait = 60
++
++    def extension(self, answer):
++        """one turn of webgate-ext: what it is asked, then answer (a dict)"""
++        c = http.client.HTTPConnection("127.0.0.1", self.ext.server_address[1], timeout=30)
++        c.request("GET", "/next")
++        w = json.loads(c.getresponse().read())
++        c.request("POST", "/snapshot?id=" + w["id"], body=json.dumps(answer).encode(),
++                  headers={"Content-Type": "application/json"})
++        c.getresponse().read()
++        c.close()
++        return w
++
++    def send(self, method, url, body=None, headers=None):
++        c = http.client.HTTPConnection("127.0.0.1", self.gw.server_address[1], timeout=30)
++        self.addCleanup(c.close)
++        c.request(method, url, body=body, headers=headers or {})
++        r = c.getresponse()
++        return r, r.read()
++
++    def press(self, answer, body="page=ab12-cd&el=3", headers=None):
++        seen = []
++        t = threading.Thread(target=lambda: seen.append(self.extension(answer)))
++        t.start()
++        h = {"Content-Type": "application/x-www-form-urlencoded"}
++        h.update(headers or {})
++        r, data = self.send("POST", "http://webgate/press", body, h)
++        t.join()
++        return seen[0], r, data
++
++    def test_the_snapshot_names_its_page(self):
++        for token, header in (("ab12-cd", "ab12-cd"), ("not a token!", None), ("", None)):
++            t = threading.Thread(target=lambda: self.extension(
++                {"url": "https://example.com/forum", "title": "T", "html": "<p>x", "press": token}))
++            t.start()
++            r, _ = self.send("GET", "https://example.com/forum", headers={"X-Gateway-Snapshot": "1"})
++            t.join()
++            self.assertEqual(r.status, 200)
++            self.assertEqual(r.getheader("X-Gateway-Press-Page"), header)
++
++    def test_what_changed(self):
++        html = '<div id=nav class=open><a href="#" data-gw-press=9>Quick links \u05e9</a></div>'
++        said = []
++        with unittest.mock.patch.object(webgate.Config, "verbose", True), \
++                unittest.mock.patch.object(webgate.aeragate, "say", said.append):
++            w, r, data = self.press({"url": "https://example.com/forum", "changes": [
++                {"path": "1.0", "tag": "DIV", "html": html},
++                {"path": "1.x", "tag": "p", "html": "<p>a bad path</p>"},
++                {"path": "1.2", "tag": "<script>", "html": "<p>a bad name</p>"},
++                {"path": "1.3.1", "tag": "li", "html": "<li>two</li>"}]},
++                headers={"Cookie": "member=7; cf_clearance=abc"})
++        self.assertEqual(w["press"], {"page": "ab12-cd", "el": 3})
++        self.assertEqual(w["url"], "")
++        self.assertEqual(w["cookies"], [{"name": "member", "value": "7"}])
++        self.assertEqual(r.status, 200)
++        self.assertEqual(r.getheader("Content-Type"), "application/x-gateway-changes")
++        b = html.encode("utf-8")
++        self.assertEqual(data, b"EWEB-CHANGES 1\nR 1.0 div %d\n%s\nR 1.3.1 li 12\n<li>two</li>\n" % (len(b), b))
++        log = "\n".join(said)
++        self.assertIn("example.com", log)
++        self.assertIn("a press: 2 changed", log)
++        for secret in ("ab12", "1.0", "Quick", "nav", "member"):
++            self.assertNotIn(secret, log)
++
++    def test_gzip(self):
++        _, r, data = self.press({"url": "https://example.com/", "changes": [{"path": "1", "tag": "body",
++                                                                            "html": "<body>x</body>"}]},
++                                headers={"Accept-Encoding": "gzip"})
++        self.assertEqual(r.getheader("Content-Encoding"), "gzip")
++        self.assertEqual(gzip.decompress(data), b"EWEB-CHANGES 1\nR 1 body 14\n<body>x</body>\n")
++
++    def test_another_page_nothing_there(self):
++        _, r, _ = self.press({"gone": True, "url": "https://example.com/other"})
++        self.assertEqual(r.status, 409)
++        _, r, _ = self.press({"none": True, "url": "https://example.com/forum"})
++        self.assertEqual(r.status, 404)
++        _, r, _ = self.press({"url": "https://example.com/forum", "changes": []})
++        self.assertEqual(r.status, 404)
++
++    def test_asked_wrongly(self):
++        for body in ("page=ab12&el=x", "page=no+token!&el=1", "el=1", "page=ab12&el=1234567890"):
++            r, _ = self.send("POST", "http://webgate/press", body,
++                             {"Content-Type": "application/x-www-form-urlencoded"})
++            self.assertEqual(r.status, 400, body)
++            self.assertIsNone(webgate.BRIDGE.wanted)
++
++    def test_went_to_a_page(self):
++        """GO: the page it went to, kept for this Atari's next snapshot
++        request of that address (the browser not asked again), once"""
++        _, r, data = self.press({"url": "https://example.com/next", "title": "N",
++                                 "html": "<!DOCTYPE html><title>N</title><p>next", "press": "ef56"})
++        self.assertEqual(r.status, 200)
++        self.assertEqual(data, b"EWEB-CHANGES 1\nGO https://example.com/next\n")
++        r, data = self.send("GET", "https://example.com/next", headers={"X-Gateway-Snapshot": "1"})
++        self.assertEqual(r.status, 200)
++        self.assertIn(b"<p>next", data)
++        self.assertEqual(r.getheader("X-Gateway-Press-Page"), "ef56")
++        self.assertEqual(r.getheader("X-Gateway-Snapshot-URL"), "https://example.com/next")
++        self.assertIsNone(webgate.PRESSED.take("127.0.0.1", "https://example.com/next"))
++
++    def test_kept_for_that_address_only_and_not_long(self):
++        p = webgate.Pressed()
++        p.keep("192.168.1.5", "https://example.com/a", {"html": "x"})
++        self.assertIsNone(p.take("192.168.1.6", "https://example.com/a"))
++        self.assertIsNone(p.take("192.168.1.5", "https://example.com/b"))
++        with unittest.mock.patch.object(webgate.time, "monotonic", return_value=time.monotonic() + 61):
++            self.assertIsNone(p.take("192.168.1.5", "https://example.com/a"))
++        p.keep("192.168.1.5", "https://example.com/a", {"html": "x"})
++        self.assertEqual(p.take("192.168.1.5", "https://example.com/a"), {"html": "x"})
++
++    def test_went_home_refused(self):
++        """7.3: a press that went into the home network isn't shown"""
++        webgate.Config.allow_local = False
++        try:
++            _, r, _ = self.press({"url": "http://192.168.1.1/", "title": "router", "html": "<p>router"})
++        finally:
++            webgate.Config.allow_local = True
++        self.assertEqual(r.status, 403)
++        self.assertIsNone(webgate.PRESSED.take("127.0.0.1", "http://192.168.1.1/"))
++
++    def test_no_browser(self):
++        webgate.Config.browser = False
++        try:
++            r, _ = self.send("POST", "http://webgate/press", "page=ab12&el=1",
++                             {"Content-Type": "application/x-www-form-urlencoded"})
++        finally:
++            webgate.Config.browser = True
++        self.assertEqual(r.status, 404)
++
++
+ class CheckTest(unittest.TestCase):
+     """--browser and Cloudflare's check (decided 29 Nov 2026: the Gateway's
+     browser only when EWeb asks for it, with X-Gateway-Snapshot: 1, its
+diff --git a/gateway/webgate-ext/background.js b/gateway/webgate-ext/background.js
+index 0b7fcfb..3ba641a 100644
+--- a/gateway/webgate-ext/background.js
++++ b/gateway/webgate-ext/background.js
+@@ -128,6 +128,39 @@ async function shot(width, quality) {
+   return [new Uint8Array(await jpeg.arrayBuffer()), bmp.width];
+ }
+ 
++// a press: EWeb's cookies for the tab's page handed in as for a page, the
++// element clicked by content.js, the answer to webgate. A press that went
++// to another page is answered by that page's snapshot (wanted, below)
++async function press(tab, w) {
++  let r = {gone: true};
++  try {
++    if (tab && /^https?:/.test(tab.url || "")) {
++      await hand(tab.url, w.cookies);
++      wanted = Object.assign({}, w, {pressing: true});
++      r = await chrome.tabs.sendMessage(tab.id, {press: w.press}) || {gone: true};
++    }
++  } catch (e) {
++    // the page unloaded before content.js could answer: the press went
++    // to another page, whose snapshot answers it; else the tab is gone
++    r = {gone: true};
++    try {
++      const t = await chrome.tabs.get(tab.id);
++      if (t.status === "loading" || t.url !== tab.url)
++        r = {went: true};
++    } catch (x) {}
++  }
++  if (r.went)
++    return;                         // the next page's snapshot answers it
++  if (wanted && wanted.id === w.id)
++    wanted = null;
++  await unhand();
++  await fetch(WEBGATE + "/snapshot?id=" + encodeURIComponent(w.id), {
++    method: "POST",
++    headers: {"Content-Type": "application/json"},
++    body: JSON.stringify(r),
++  }).catch(() => {});
++}
++
+ async function next() {
+   for (;;) {
+     try {
+@@ -152,6 +185,11 @@ async function next() {
+           await fetch(WEBGATE + "/shot?id=" + encodeURIComponent(w.id) + "&w=" + full + "&ox=" + at[0] +
+                       "&oy=" + at[1] + why, {method: "POST", body: pic,
+                                              headers: {"X-Live-Areas": JSON.stringify(seen)}});
++        } else if (w.press) {
++          // a press in a snapshot (EWeb's, 7 Dec 2026): clicked in the
++          // tab's page, if it is still the page EWeb has; what changed
++          // goes back, or the page it went to (sent by that page itself)
++          await press(tab, w);
+         } else if (w.snap) {
+           // the page shown now, as a snapshot (live view's "as a page")
+           wanted = w;
+@@ -232,7 +270,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
+     unhand().finally(() => fetch(WEBGATE + "/snapshot?id=" + encodeURIComponent(id), {
+       method: "POST",
+       headers: {"Content-Type": "application/json"},
+-      body: JSON.stringify({url: msg.url, title: msg.title, html: msg.html, challenge: !!msg.challenge}),
++      body: JSON.stringify({url: msg.url, title: msg.title, html: msg.html, challenge: !!msg.challenge,
++                            press: msg.press || ""}),
+     }).catch(() => {}));
+   }
+ });
+diff --git a/gateway/webgate-ext/content.js b/gateway/webgate-ext/content.js
+index a6d5064..b2bb3ec 100644
+--- a/gateway/webgate-ext/content.js
++++ b/gateway/webgate-ext/content.js
+@@ -9,32 +9,120 @@
+ // a page to send: the browser passes it and goes on to the page by itself,
+ // whose own snapshot is sent; one that is still there after CHECK (it
+ // wants a click) is sent marked so.
++//
++// Presses (EWeb's protocol of 7 Dec 2026, its docs/DESIGN.md "Presses in
++// a snapshot"): each element the page's scripts take a press of is marked
++// data-gw-press=N in the snapshot, and the snapshot is named by a token
++// (press); the background hands on a press of N from webgate, which is
++// clicked here, and what it changed goes back as the parts of the page
++// EWeb has (each by its path in the snapshot as sent and changed since).
+ 
+ (function () {
+   const QUIET = 800, MOST = 8000, CHECK = 25000;
++  const PRESS_QUIET = 300, PRESS_MOST = 4000, PRESS_PARTS = 32;
+   let last = Date.now(), sent = false;
+   const started = Date.now();
+   new MutationObserver(() => { last = Date.now(); }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
+ 
+-  function snapshot() {
+-    const root = document.documentElement.cloneNode(true);
+-    // the canvases as pictures, in the clone where the originals were
+-    const live = document.querySelectorAll("canvas"), copies = root.querySelectorAll("canvas");
+-    copies.forEach((c, i) => {
++  // the snapshot as sent and changed by presses since (the copy EWeb has),
++  // each live element's node in it, the presses' elements by number
++  let token = "", kept = null, copyOf = new WeakMap(), pressed = new Map(), nextPress = 1;
++  let navigating = false;
++  window.addEventListener("beforeunload", () => { navigating = true; });
++
++  // the elements the page's scripts listen on (main.js, in the page's world)
++  function listened() {
++    const set = new Set();
++    let anywhere = false;
++    const take = e => {
++      if (e.detail === "document")
++        anywhere = true;
++      else if (e.target instanceof Element)
++        set.add(e.target);
++    };
++    document.addEventListener("aera-gw-listener", take, true);
++    document.dispatchEvent(new CustomEvent("aera-gw-listeners"));
++    document.removeEventListener("aera-gw-listener", take, true);
++    // a listener on the body or the document element is one for the page
++    for (const e of [document.body, document.documentElement])
++      if (e && set.delete(e))
++        anywhere = true;
++    return {set, anywhere};
++  }
++
++  const PRESSABLE = "a[href^='#'], a[href^='javascript:'], summary, [role=button], [role=tab], [role=menuitem], " +
++                    "[aria-expanded], [aria-haspopup], [onclick], [onmousedown], [onmouseup], [onpointerdown], [ontouchstart]";
++  const NOT = "input, select, textarea, option, optgroup, label, html, body, head";
++
++  // a link to another page or a form's own button: EWeb's to follow or send
++  function plain(e) {
++    if (e.matches("a[href]"))
++      return !/^\s*(#|javascript:)/i.test(e.getAttribute("href") || "");
++    if (e.tagName === "BUTTON")
++      return (e.getAttribute("type") || "submit").toLowerCase() === "submit" && !!e.form;
++    return false;
++  }
++
++  function pressable(e, heard) {
++    if (e.matches(NOT) || plain(e))
++      return false;
++    if (heard.set.has(e) || e.matches(PRESSABLE) || (e.tagName === "BUTTON"))
++      return true;
++    if (!heard.anywhere)
++      return false;
++    // a listener for the whole page (jQuery's $(document).on): what shows
++    // the pointing hand, the outermost of it
++    try {
++      if (getComputedStyle(e).cursor !== "pointer")
++        return false;
++      const p = e.parentElement;
++      return !p || getComputedStyle(p).cursor !== "pointer";
++    } catch (x) {
++      return false;
++    }
++  }
++
++  // live (an element of the page) made into plain HTML's nodes for EWeb:
++  // its copy, each element of it known by its live one (copyOf), the
++  // presses marked
++  function clean(live, heard) {
++    const copy = live.cloneNode(true);
++    const lw = document.createTreeWalker(live, NodeFilter.SHOW_ELEMENT);
++    const cw = document.createTreeWalker(copy, NodeFilter.SHOW_ELEMENT);
++    for (let l = lw.currentNode, c = cw.currentNode; l && c; l = lw.nextNode(), c = cw.nextNode()) {
++      copyOf.set(l, c);
++      if (l !== document.documentElement && pressable(l, heard)) {
++        const n = nextPress++;
++        c.setAttribute("data-gw-press", String(n));
++        pressed.set(n, new WeakRef(l));
++      }
++    }
++    // the canvases as pictures, where the originals were
++    const canvases = [], fields = [];
++    for (const k of [live].concat(Array.from(live.querySelectorAll("canvas, input, textarea, select"))))
++      if (k.matches("canvas"))
++        canvases.push(k);
++      else if (k.matches("input, textarea, select"))
++        fields.push(k);
++    for (const k of canvases) {
++      const c = copyOf.get(k);
+       try {
+         const img = document.createElement("img");
+-        img.src = live[i].toDataURL("image/png");
+-        img.width = live[i].width;
+-        img.height = live[i].height;
++        img.src = k.toDataURL("image/png");
++        img.width = k.width;
++        img.height = k.height;
++        for (const a of ["data-gw-press", "id", "class", "style"])
++          if (c.hasAttribute(a))
++            img.setAttribute(a, c.getAttribute(a));
+         c.replaceWith(img);
++        copyOf.set(k, img);
+       } catch (e) {
+         c.remove();          // a canvas from another site can't be read
+       }
+-    });
++    }
+     // fields as they are now
+-    const fields = document.querySelectorAll("input, textarea, select"), fcopies = root.querySelectorAll("input, textarea, select");
+-    fcopies.forEach((f, i) => {
+-      const o = fields[i];
++    for (const o of fields) {
++      const f = copyOf.get(o);
+       if (o.tagName === "TEXTAREA")
+         f.textContent = o.value;
+       else if (o.tagName === "SELECT")
+@@ -43,13 +131,29 @@
+         if (o.checked) f.setAttribute("checked", ""); else f.removeAttribute("checked");
+       } else if (o.type !== "password" && o.type !== "file")
+         f.setAttribute("value", o.value);
+-    });
+-    root.querySelectorAll("script, noscript, template, iframe, object, embed").forEach(e => e.remove());
+-    root.querySelectorAll("*").forEach(e => {
++    }
++    const gone = "script, noscript, template, iframe, object, embed";
++    if (copy.matches(gone))
++      return null;
++    copy.querySelectorAll(gone).forEach(e => e.remove());
++    for (const e of [copy].concat(Array.from(copy.querySelectorAll("*"))))
+       for (const a of Array.from(e.attributes))
+         if (a.name.startsWith("on"))
+           e.removeAttribute(a.name);       // the page's own handlers: nothing runs on the Atari
+-    });
++    return copy;
++  }
++
++  function newToken() {
++    const b = new Uint8Array(8);
++    crypto.getRandomValues(b);
++    return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
++  }
++
++  function snapshot() {
++    copyOf = new WeakMap();
++    pressed = new Map();
++    nextPress = 1;
++    const root = clean(document.documentElement, listened());
+     let head = root.querySelector("head");
+     if (!head) {
+       head = document.createElement("head");
+@@ -62,9 +166,118 @@
+     const meta = document.createElement("meta");
+     meta.setAttribute("charset", "utf-8");
+     head.insertBefore(meta, head.firstChild);
++    kept = root;
++    token = newToken();
+     return "<!DOCTYPE html>\n" + root.outerHTML;
+   }
+ 
++  // a node of the kept copy: its place as EWeb has it (each element's
++  // index among its parent's elements, from the document element), or null
++  function pathOf(c) {
++    const out = [];
++    for (; c !== kept; c = c.parentElement) {
++      if (!c || !c.parentElement)
++        return null;
++      out.unshift(Array.prototype.indexOf.call(c.parentElement.children, c));
++    }
++    return out.join(".");
++  }
++
++  // the outermost elements a press changed that EWeb has, each still in
++  // its place: what goes back
++  function changed(records) {
++    const found = new Set();
++    for (const r of records) {
++      let e = r.type === "characterData" ? r.target.parentElement : r.target;
++      if (e && e.nodeType !== 1)
++        e = e.parentElement;
++      for (; e; e = e.parentElement) {
++        const c = copyOf.get(e);
++        if (c && e.isConnected && (e === document.documentElement ||
++            (e.parentElement && c.parentElement && copyOf.get(e.parentElement) === c.parentElement && pathOf(c) !== null)))
++          break;
++      }
++      if (e)
++        found.add(e);
++    }
++    return Array.from(found).filter(e => {
++      for (let p = e.parentElement; p; p = p.parentElement)
++        if (found.has(p))
++          return false;
++      return true;
++    });
++  }
++
++  // N pressed as a person would; then what changed, or the page it went to
++  async function press(n) {
++    const ref = pressed.get(n), e = ref && ref.deref();
++    if (!e || !e.isConnected)
++      return {none: true};
++    const records = [];
++    const mo = new MutationObserver(rs => { records.push(...rs); });
++    mo.observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
++    const r = e.getBoundingClientRect();
++    const at = {bubbles: true, cancelable: true, composed: true, view: window, button: 0,
++                clientX: r.left + r.width / 2, clientY: r.top + r.height / 2};
++    try { e.focus({preventScroll: true}); } catch (x) {}
++    e.dispatchEvent(new PointerEvent("pointerdown", Object.assign({pointerId: 1, isPrimary: true, buttons: 1}, at)));
++    e.dispatchEvent(new MouseEvent("mousedown", Object.assign({buttons: 1}, at)));
++    e.dispatchEvent(new PointerEvent("pointerup", Object.assign({pointerId: 1, isPrimary: true}, at)));
++    e.dispatchEvent(new MouseEvent("mouseup", at));
++    e.click();
++    const t0 = Date.now();
++    let quiet = Date.now(), seen = 0;
++    while (Date.now() - t0 < PRESS_MOST) {
++      await new Promise(ok => setTimeout(ok, 50));
++      if (navigating)
++        return {went: true};        // the page after it sends its own snapshot
++      if (records.length !== seen) {
++        seen = records.length;
++        quiet = Date.now();
++      } else if (Date.now() - quiet >= PRESS_QUIET)
++        break;
++    }
++    records.push(...mo.takeRecords());
++    mo.disconnect();
++    if (navigating)
++      return {went: true};
++    let parts = changed(records);
++    if (!parts.length)
++      return {none: true};
++    const heard = listened();
++    const whole = () => ({url: location.href, title: document.title, html: snapshot(), press: token});
++    if (parts.some(p => p === document.documentElement || p === document.head || (document.head && document.head.contains(p))))
++      return whole();               // the head or the page's element: the page again
++    if (parts.length > PRESS_PARTS)
++      parts = [document.body];
++    const out = [];
++    let bytes = 0;
++    for (const p of parts) {
++      const old = copyOf.get(p), path = pathOf(old);
++      if (path === null)
++        return whole();
++      out.push({p, old, path, tag: old.tagName.toLowerCase()});
++    }
++    for (const o of out) {
++      o.copy = clean(o.p, heard);
++      if (o.copy === null)
++        return whole();
++      o.html = o.copy.outerHTML;
++      bytes += o.html.length;
++    }
++    if (bytes > kept.outerHTML.length / 2 && !(out.length === 1 && out[0].p === document.body) && document.body) {
++      const old = copyOf.get(document.body), path = old && pathOf(old);
++      if (!path)
++        return whole();
++      const copy = clean(document.body, heard);
++      out.length = 0;
++      out.push({old, path, tag: "body", copy, html: copy.outerHTML});
++    }
++    for (const o of out)
++      o.old.replaceWith(o.copy);
++    return {url: location.href, changes: out.map(o => ({path: o.path, tag: o.tag, html: o.html}))};
++  }
++
+   // Cloudflare's check: its options in an inline script (the page's own
+   // scripts can't be read from here, their text can)
+   function checking() {
+@@ -80,8 +293,9 @@
+       return;
+     }
+     sent = true;
++    const html = snapshot();
+     chrome.runtime.sendMessage({snapshot: true, challenge: check, url: location.href, title: document.title,
+-                                html: snapshot()});
++                                html: html, press: token});
+   }
+ 
+   // live view's picture: the links and fields in the view (CSS px from its
+@@ -111,12 +325,26 @@
+     return {areas: out, typing: typing, dpr: window.devicePixelRatio || 1};
+   }
+ 
+-  // live view's "as a page": the snapshot of the page as it is now
++  // from the extension's background only (the page can't send these):
++  // live view's "as a page", its areas, and a press
+   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+-    if (msg.snapshot_now)
+-      chrome.runtime.sendMessage({snapshot: true, url: location.href, title: document.title, html: snapshot()});
++    if (sender.id !== chrome.runtime.id || sender.tab)
++      return;
++    if (msg.snapshot_now) {
++      const html = snapshot();
++      chrome.runtime.sendMessage({snapshot: true, url: location.href, title: document.title, html: html, press: token});
++    }
+     if (msg.areas)
+       reply(areas());
++    if (msg.press) {
++      if (!token || msg.press.page !== token) {
++        reply({gone: true, url: location.href});
++        return;
++      }
++      press(msg.press.el).then(r => reply(Object.assign({url: location.href}, r)),
++                               () => reply({none: true, url: location.href}));
++      return true;          // (answered later)
++    }
+   });
+ 
+   if (document.readyState === "complete")
+diff --git a/gateway/webgate-ext/main.js b/gateway/webgate-ext/main.js
+new file mode 100644
+index 0000000..d5d70ec
+--- /dev/null
++++ b/gateway/webgate-ext/main.js
+@@ -0,0 +1,37 @@
++// SPDX-License-Identifier: GPL-2.0-or-later
++// Copyright (C) 2026 AERA | Erez Yaary
++//
++// webgate's extension, in the page's own world from its start (Chrome
++// 111 or later: "world": "MAIN"): which elements the page's scripts
++// listen on for a press (click, mousedown, pointerdown, mouseup,
++// touchstart), so that the snapshot can mark them for EWeb (presses in a
++// snapshot, EWeb's protocol of 7 Dec 2026). It only notes them: nothing
++// here presses anything or talks to webgate. When content.js (the
++// extension's own world) dispatches "aera-gw-listeners" on the document,
++// each element noted is told by an "aera-gw-listener" event on it, which
++// content.js gathers; a page can send the same events, which at most marks
++// an element (a press still comes only from EWeb, through webgate)
++
++(function () {
++  const TYPES = new Set(["click", "mousedown", "pointerdown", "mouseup", "touchstart"]);
++  const noted = [], seen = new WeakSet();
++  const add = EventTarget.prototype.addEventListener;
++  EventTarget.prototype.addEventListener = function (type, fn, opts) {
++    try {
++      if (TYPES.has(String(type)) && !seen.has(this) && (this instanceof Element || this === document || this === window)) {
++        seen.add(this);
++        noted.push(new WeakRef(this));
++      }
++    } catch (e) {}
++    return add.call(this, type, fn, opts);
++  };
++  add.call(document, "aera-gw-listeners", () => {
++    for (const r of noted) {
++      const t = r.deref();
++      if (t === window || t === document)
++        document.documentElement.dispatchEvent(new CustomEvent("aera-gw-listener", {detail: "document"}));
++      else if (t && t.isConnected)
++        t.dispatchEvent(new CustomEvent("aera-gw-listener"));
++    }
++  });
++})();
+diff --git a/gateway/webgate-ext/manifest.json b/gateway/webgate-ext/manifest.json
+index 01595c3..9d7f770 100644
+--- a/gateway/webgate-ext/manifest.json
++++ b/gateway/webgate-ext/manifest.json
+@@ -1,10 +1,12 @@
+ {
+   "manifest_version": 3,
+   "name": "webgate",
+-  "version": "1.6",
++  "version": "1.7",
++  "minimum_chrome_version": "111",
+   "description": "AERA-Gateway's web service: each page this browser opens for EWeb, after its scripts have run, sent back to webgate on this Pi as a snapshot.",
+   "permissions": ["tabs", "cookies", "scripting", "alarms", "declarativeNetRequest"],
+   "host_permissions": ["<all_urls>"],
+   "background": {"service_worker": "background.js"},
+-  "content_scripts": [{"matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle"}]
++  "content_scripts": [{"matches": ["http://*/*", "https://*/*"], "js": ["main.js"], "run_at": "document_start", "world": "MAIN"},
++                      {"matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle"}]
+ }
+diff --git a/gateway/webgate.py b/gateway/webgate.py
+index 849796a..910a63f 100644
+--- a/gateway/webgate.py
++++ b/gateway/webgate.py
+@@ -149,6 +149,22 @@ a snapshot. The cookies the site sets then (a login) stay in the
+ browser; a cookie of EWeb's the site has changed is the site's. Any
+ other POST goes the plain way. Nothing of the form is logged.
+ 
++Presses in a snapshot (--browser; EWeb's protocol, decided 7 Dec 2026,
++EWeb's docs/DESIGN.md): a snapshot names the page as it stands in the
++browser's tab (X-Gateway-Press-Page), and marks each element the page's
++scripts take a press of (data-gw-press=N: a menu's button, a tab, Quick
++links). EWeb POSTs http://webgate/press, page=TOKEN&el=N, with its
++cookies for the page's site (handed to the browser as for a page, and
++taken out after); webgate-ext clicks the element in the tab, waits for
++the page to be quiet, and webgate answers with what changed
++(application/x-gateway-changes: "EWEB-CHANGES 1", then for each part a
++line "R PATH TAG BYTES" and its HTML, cleaned as a snapshot is), with
++"GO URL" when the press went to another page (its snapshot kept for that
++Atari's next snapshot request of URL, 60 s at most), 409 when the tab is
++on another page, 404 when there is no such element or nothing changed.
++The log names the host and the outcome, never the page, the element or
++what changed.
++
+ Live view (--browser), for what a snapshot can't do (a CAPTCHA, a login
+ made by scripts): EWeb opens http://webgate/live (webgate keeps the name
+ for itself), a page with a picture of the browser's screen as a picture
+@@ -887,6 +903,37 @@ class Bridge:
+ 
+ BRIDGE = Bridge()
+ 
++# presses in a snapshot (EWeb's protocol, decided 7 Dec 2026)
++PRESS_PAGE = re.compile(r"[0-9A-Fa-f-]{1,23}\Z")
++PRESS_TYPE = "application/x-gateway-changes"
++PRESS_MOST = 32         # parts of a page a press's answer names at most
++
++
++class Pressed:
++    """the page a press went to, as the browser shows it: kept for the one
++    Atari that pressed, for its next snapshot request of that very
++    address within KEEP seconds, so that the browser doesn't open it again"""
++    KEEP = 60
++
++    def __init__(self):
++        self.lock = threading.Lock()
++        self.kept = {}          # Atari's address -> (url, snapshot, when)
++
++    def keep(self, who, url, snap):
++        with self.lock:
++            self.kept[who] = (url, snap, time.monotonic())
++
++    def take(self, who, url):
++        with self.lock:
++            k = self.kept.get(who)
++            if k is None or k[0] != url or time.monotonic() - k[2] > self.KEEP:
++                return None
++            del self.kept[who]
++            return k[1]
++
++
++PRESSED = Pressed()
++
+ 
+ class Answer:
+     """an answer to send the Atari as it is: status, reason, header
+@@ -1199,6 +1246,9 @@ class Handler(BaseHTTPRequestHandler):
+         if not self.for_browser and u.hostname == "webgate" and u.path == "/prefetch":
+             self.prefetch(body)
+             return
++        if not self.for_browser and u.hostname == "webgate" and u.path == "/press":
++            self.press(body)
++            return
+         if not self.for_browser and u.hostname == "webgate" and u.path in ("", "/"):
+             # what this webgate takes: X-Gateway-Translate: 1 (EWeb sends
+             # the header only to a webgate that says so, which takes it out)
+@@ -1653,6 +1703,12 @@ class Handler(BaseHTTPRequestHandler):
+             return
+         if not self.browser_may_open(self.path):
+             return
++        if self.command == "GET":
++            kept = PRESSED.take(self.client_address[0], self.path)
++            if kept is not None:
++                # the page a press went to, as the browser shows it now
++                self.send_snap(kept, self.path, " (the page a press went to)")
++                return
+         more, why = {}, " (a snapshot)"
+         if self.command == "POST":
+             page = self.headers.get("Referer")
+@@ -1708,9 +1764,83 @@ class Handler(BaseHTTPRequestHandler):
+         self.send_header("Content-Length", str(len(body)))
+         self.send_header("Cache-Control", "no-store")
+         self.send_header("X-Gateway-Snapshot-URL", snap.get("url") or url)
++        if PRESS_PAGE.match(str(snap.get("press") or "")):
++            # the page as it stands in the browser's tab, whose presses
++            # are done there (POST http://webgate/press)
++            self.send_header("X-Gateway-Press-Page", snap["press"])
+         self.end_headers()
+         self.wfile.write(body)
+ 
++    def press(self, body):
++        """POST http://webgate/press, page=TOKEN&el=N (EWeb's protocol,
++        decided 7 Dec 2026: EWeb's docs/DESIGN.md, "Presses in a
++        snapshot"): element N of the snapshot TOKEN, which the page's
++        scripts take a press of (data-gw-press), clicked in the browser's
++        tab. The answer: what changed (application/x-gateway-changes), GO
++        and the address it went to (whose snapshot is kept for the Atari's
++        next snapshot request of it), 409 when the tab is on another page,
++        404 when there is no such element or nothing changed (the click is
++        then EWeb's own). The log names the host and the outcome only"""
++        if not Config.browser:
++            self.reply(404, "webgate: presses need the Gateway's browser (webgate --browser)\n")
++            return
++        q = dict(parse_qsl((body or b"").decode("ascii", "replace")))
++        page, el = q.get("page", ""), q.get("el", "")
++        if not PRESS_PAGE.match(page) or not el.isdigit() or len(el) > 9:
++            self.reply(400, "webgate: expected page=TOKEN&el=N\n")
++            return
++        more = {"press": {"page": page, "el": int(el)}}
++        cookies = browser_cookies(self.headers.get_all("Cookie") or [])
++        if cookies:
++            more["cookies"] = cookies
++        got = BRIDGE.ask("", Config.snapshot_wait, **more)
++        if got is None:
++            self.reply(504, "webgate: %s\n" % BRIDGE.why())
++            return
++        host = urlsplit(str(got.get("url") or "")).hostname or "-"
++        self.where = host
++        if got.get("gone"):
++            self.reply(409, "webgate: the browser is on another page\n")
++            return
++        if got.get("html") is not None:
++            # it went to a page (or changed more than a part says): its
++            # snapshot kept for the Atari, which asks for it next; only an
++            # address the browser may open (7.3)
++            url = str(got.get("url") or "")
++            if not self.browser_may_open(url, quiet=True):
++                self.reply(403, "webgate: won't show that page\n")
++                return
++            PRESSED.keep(self.client_address[0], url, got)
++            out = b"EWEB-CHANGES 1\nGO " + url.encode("utf-8", "replace") + b"\n"
++            self.send_body(200, out, PRESS_TYPE)
++            self.note(200, len(out), " (a press: GO)")
++            return
++        changes = got.get("changes") or []
++        out = [b"EWEB-CHANGES 1\n"]
++        for c in changes[:PRESS_MOST] if isinstance(changes, list) else []:
++            try:
++                path, tag, html = str(c["path"]), str(c["tag"]), str(c["html"]).encode("utf-8")
++            except (KeyError, TypeError):
++                continue
++            if not re.fullmatch(r"\d+(\.\d+)*", path) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9:_-]{0,40}", tag):
++                continue
++            out.append(b"R %s %s %d\n" % (path.encode(), tag.lower().encode(), len(html)) + html + b"\n")
++        if len(out) == 1:
++            self.reply(404, "webgate: nothing to press there\n")
++            return
++        data = b"".join(out)
++        packed = "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
++        self.send_response(200)
++        self.send_header("Content-Type", PRESS_TYPE)
++        if packed:
++            data = gzip.compress(data, 6)
++            self.send_header("Content-Encoding", "gzip")
++        self.send_header("Content-Length", str(len(data)))
++        self.send_header("Cache-Control", "no-store")
++        self.end_headers()
++        self.wfile.write(data)
++        self.note(200, len(data), " (a press: %d changed)" % (len(out) - 1))
++
+     def pass_on(self, resp, conn, u, port, first=b"", extra=()):
+         """the answer to the Atari as it comes, a piece at a time (first:
+         the start of its body, read already; extra: more headers)"""
+diff --git a/tests/webgate-browser.sh b/tests/webgate-browser.sh
+index 3ba3cb6..8d2adc2 100755
+--- a/tests/webgate-browser.sh
++++ b/tests/webgate-browser.sh
+@@ -4,7 +4,8 @@
+ # webgate and webgate-ext through a real headless Chromium (Playwright):
+ # EWeb's cookies handed over with a snapshot reach only that page, never
+ # Cloudflare's, never stay in the browser, never in the log; a form sent
+-# through the browser from its own page (decided 2 Dec 2026).
++# through the browser from its own page (decided 2 Dec 2026); presses in a
++# snapshot (EWeb's protocol, 7 Dec 2026).
+ #
+ #   tests/webgate-browser.sh      (needs node with playwright; uses 127.0.0.1:8281)
+ set -e
+@@ -23,6 +24,8 @@ done
+ node "$here/webgate-browser/browse.js" "$work/profile" "$port" "$site"
+ grep -q "snapshot" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: webgate logged no snapshot" >&2; exit 1; }
+ grep -q "a form, through the browser" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: webgate logged no form" >&2; exit 1; }
+-! grep -q "tea\|member\|sid\|user=\|login" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: a cookie, a field or a path is in webgate's log" >&2; exit 1; }
++grep -q "a press: 1 changed" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: webgate logged no press" >&2; exit 1; }
++grep -q "(the page a press went to)" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: the page a press went to wasn't the kept one" >&2; exit 1; }
++! grep -q "tea\|member\|sid\|user=\|login\|dropdown\|answered\|forum\|eweb=" "$work/serve.log" || { cat "$work/serve.log"; echo "FAIL: a cookie, a field or a path is in webgate's log" >&2; exit 1; }
+ grep -q "^POST /login .*sid=from-eweb$" "$work/site-heard.txt" || { cat "$work/site-heard.txt"; echo "FAIL: the form didn't carry EWeb's cookie" >&2; exit 1; }
+ echo "ok: webgate's log names no cookie, field or path"
+diff --git a/tests/webgate-browser/browse.js b/tests/webgate-browser/browse.js
+index eff880a..5b97776 100644
+--- a/tests/webgate-browser/browse.js
++++ b/tests/webgate-browser/browse.js
+@@ -14,7 +14,7 @@ const home = "http://127.0.0.1:" + site + "/";
+ 
+ function fail(why) { console.error("FAIL: " + why); process.exit(1); }
+ 
+-function snapshot(url, cookie, form, from) {
++function snapshot(url, cookie, form, from, got) {
+   const headers = {"X-Gateway-Snapshot": "1"};
+   if (cookie) headers.Cookie = cookie;
+   if (form) {
+@@ -27,12 +27,33 @@ function snapshot(url, cookie, form, from) {
+                             headers: headers, timeout: 60000}, r => {
+       let b = "";
+       r.on("data", d => b += d);
+-      r.on("end", () => ok([r.statusCode, b]));
++      r.on("end", () => { if (got) got.headers = r.headers; ok([r.statusCode, b]); });
+     }).on("error", no);
+     q.end(form || undefined);
+   });
+ }
+ 
++// a press in a snapshot, as EWeb sends it (EWeb's protocol, 7 Dec 2026)
++function press(page, el, cookie) {
++  const body = "page=" + page + "&el=" + el;
++  const headers = {"Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(body)};
++  if (cookie) headers.Cookie = cookie;
++  return new Promise((ok, no) => {
++    const q = http.request({host: "127.0.0.1", port: port, path: "http://webgate/press", method: "POST",
++                            headers: headers, timeout: 60000}, r => {
++      let b = "";
++      r.on("data", d => b += d);
++      r.on("end", () => ok([r.statusCode, b, r.headers["content-type"]]));
++    }).on("error", no);
++    q.end(body);
++  });
++}
++
++function mark(page, id) {
++  const m = new RegExp('<[a-z]+ [^>]*id="' + id + '"[^>]*data-gw-press="(\\d+)"').exec(page);
++  return m ? m[1] : null;
++}
++
+ (async () => {
+   const ctx = await chromium.launchPersistentContext(profile, {headless: false,
+     args: ["--headless=new", "--disable-extensions-except=" + ext, "--load-extension=" + ext]});
+@@ -68,6 +89,49 @@ function snapshot(url, cookie, form, from) {
+     if (JSON.stringify(after) !== JSON.stringify(["member=the-browsers-own", "sid=the-sites-login"]))
+       fail("after the form the browser holds " + JSON.stringify(after));
+     console.log("ok: a form sent from its page by the browser, the site's login kept, EWeb's cookie gone");
++    // presses: what the page's scripts take a press of is marked; a press
++    // brings back what it changed, or the page it went to
++    const got = {};
++    [status, page] = await snapshot(home + "forum", null, null, null, got);
++    const token = got.headers["x-gateway-press-page"];
++    if (status !== 200 || !/^[0-9a-f-]{1,23}$/.test(token || ""))
++      fail("the snapshot names no page for presses: " + status + " " + JSON.stringify(got.headers));
++    const ql = mark(page, "ql"), go = mark(page, "go"), deleg = mark(page, "deleg");
++    if (!ql || !go || !deleg || mark(page, "plain") || /<a [^>]*href="\/faq"[^>]*data-gw-press/.test(page))
++      fail("the presses aren't marked as they should be: " + page);
++    console.log("ok: Quick links, a scripted link and a line the document listens for marked; plain links not");
++    let kind;
++    [status, page, kind] = await press(token, ql, "eweb=while-pressed");
++    const lines = page.split("\n");
++    if (status !== 200 || kind !== "application/x-gateway-changes" || lines[0] !== "EWEB-CHANGES 1" ||
++        !/^R 1\.0\.0\.0 li \d+$/.test(lines[1]) || !page.includes("dropdown-visible") ||
++        !page.includes('style="display: block;"') || !page.includes("/faq") || page.includes("<script"))
++      fail("Quick links' press didn't bring the menu back: " + status + " " + kind + " " + page);
++    const n = Number(lines[1].split(" ")[3]);
++    if (Buffer.byteLength(page.slice(page.indexOf("\n", page.indexOf("\n") + 1) + 1)) !== n + 1)
++      fail("the part's length isn't its bytes: " + page);
++    const left = (await ctx.cookies(home)).map(c => c.name).sort();
++    if (JSON.stringify(left) !== JSON.stringify(["member", "sid"]))
++      fail("EWeb's cookie stayed after the press: " + JSON.stringify(left));
++    console.log("ok: Quick links pressed in the browser, the menu back as the part that changed");
++    [status, page] = await press(token, deleg);
++    if (status !== 200 || !/\nR 1\.0\.3 p \d+\n<p id="out">answered<\/p>\n$/.test(page))
++      fail("the document's listener didn't answer: " + status + " " + page);
++    console.log("ok: a press the document's own listener takes");
++    [status, page] = await press("0000", ql);
++    if (status !== 409)
++      fail("a press of another page wasn't 409: " + status);
++    [status, page] = await press(token, 99999);
++    if (status !== 404)
++      fail("a press of no element wasn't 404: " + status);
++    console.log("ok: another page's press 409, no such element 404");
++    [status, page] = await press(token, go);
++    if (status !== 200 || page !== "EWEB-CHANGES 1\nGO " + home + "b\n")
++      fail("the press that went elsewhere didn't say where: " + status + " " + page);
++    [status, page] = await snapshot(home + "b", null, null, null, got);
++    if (status !== 200 || !page.includes("jar[") || !got.headers["x-gateway-press-page"])
++      fail("the page it went to didn't come: " + status + " " + page);
++    console.log("ok: a press that went to another page, that page kept for the Atari's next request");
+   } finally {
+     await ctx.close();
+   }
+diff --git a/tests/webgate-browser/serve.py b/tests/webgate-browser/serve.py
+index fe19325..e7a3957 100644
+--- a/tests/webgate-browser/serve.py
++++ b/tests/webgate-browser/serve.py
+@@ -22,10 +22,37 @@ webgate.Config.snapshot_wait = 30
+ heard = open(os.path.join(work, "site-heard.txt"), "a")
+ 
+ 
++# a forum's page, made from scratch: Quick links a dropdown its script
++# opens (phpBB's way: .dropdown-visible on its container, the .dropdown
++# shown), a link its script sends elsewhere, and a line a listener on the
++# whole document answers (jQuery's delegation)
++FORUM = (b'<!DOCTYPE html><title>Forum</title><body><div id=page>'
++         b'<ul class=nav><li class="dropdown-container"><a href="#" class="dropdown-trigger" id=ql>Quick links</a>'
++         b'<div class="dropdown" style="display:none"><ul><li><a href="/faq">FAQ</a></li>'
++         b'<li><a href="/members">Members</a></li></ul></div></li></ul>'
++         b'<p><a href="#" id=go>Go on</a> <a href="/plain" id=plain>Plain</a></p>'
++         b'<span id=deleg style="cursor:pointer">Delegated</span><p id=out></p></div><script>'
++         b'document.querySelector(".dropdown-trigger").addEventListener("click", function (e) {'
++         b' e.preventDefault(); var c = this.parentNode; c.classList.toggle("dropdown-visible");'
++         b' c.querySelector(".dropdown").style.display = c.classList.contains("dropdown-visible") ? "block" : "none"; });'
++         b'document.getElementById("go").addEventListener("click", function (e) {'
++         b' e.preventDefault(); location.href = "/b"; });'
++         b'document.addEventListener("click", function (e) {'
++         b' if (e.target.id === "deleg") document.getElementById("out").textContent = "answered"; });'
++         b'</script>')
++
++
+ class Site(http.server.BaseHTTPRequestHandler):
+     def do_GET(self):
+         heard.write("%s %s\n" % (self.path, self.headers.get("Cookie")))
+         heard.flush()
++        if self.path == "/forum":
++            self.send_response(200)
++            self.send_header("Content-Type", "text/html")
++            self.send_header("Content-Length", str(len(FORUM)))
++            self.end_headers()
++            self.wfile.write(FORUM)
++            return
+         b = (b'<!DOCTYPE html><title>C</title><p id=p>no script</p><script>'
+              b'document.getElementById("p").textContent = "jar[" + document.cookie + "]"</script>')
+         self.send_response(200)
+-- 
+2.43.0
+
