@@ -14,7 +14,12 @@
  *   lock1k  the same in records of 1 KB, 16 times as many
  *   cpu1k   those records with no DSP asked for: what lock1k's asking costs
  *   ctr     AES-128 in counter mode (br_aes_big_ctr, tls.c's)
- *   ghash   GHASH over the record (br_ghash_ctmul, tls.c's)
+ *   ghash   GHASH over the record (br_ghash_ctmul, TLS.OVL 1.21's)
+ *   gctr    AES-128 in counter mode as TLS.OVL 1.22 does it (src/gcmfast.c:
+ *           T-tables, atari/gcm030.S): ctr's sum
+ *   gghash  GHASH as 1.22 does it (gcmfast.c's 8-bit tables): ghash's sum
+ *   gcm     a whole AES-128-GCM record opened as 1.22 does it (BearSSL's
+ *           ssl_rec_gcm.c's steps with gcmfast.c's parts)
  * and a sum of the bytes and the tag, which must not change with the
  * code. Lines go to the emulator's console as "TLB ...", the last
  * "TLB done".
@@ -26,6 +31,7 @@
 #include "bearssl.h"
 #include "../../src/chapol.c"
 #include "dsppoly.h"
+#include "../../src/gcmfast.c"
 
 long nf_on = 1;
 unsigned long pf_ms(void) { return tos_ms(); }
@@ -153,6 +159,38 @@ int main(void)
 	for (i = 0; i < REPS; i++)
 		br_ghash_ctmul(y, h, buf, REC);
 	report("ghash", pf_ms() - t, sum(y, 16));
+
+	fill();
+	{
+		const br_block_ctr_class *gk[1 + sizeof(br_aes_big_ctr_keys) / sizeof(void *)];
+		unsigned char hd[13], ft[16], tg[16];
+		gcm_ctr_vtable.init((const br_block_ctr_class **)gk, key, 16);
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			gk[0]->run((const br_block_ctr_class *const *)gk, iv, 1, buf, REC);
+		report("gctr", pf_ms() - t, sum(buf, REC));
+
+		fill();
+		memset(y, 0, 16);
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			gcm_ghash(y, h, buf, REC);
+		report("gghash", pf_ms() - t, sum(y, 16));
+
+		fill();
+		memset(hd, 1, sizeof(hd));
+		memset(ft, 2, sizeof(ft));
+		t = pf_ms();
+		for (i = 0; i < REPS; i++) {
+			memset(tg, 0, 16);
+			gcm_ghash(tg, h, hd, sizeof(hd));
+			gcm_ghash(tg, h, buf, REC);
+			gcm_ghash(tg, h, ft, sizeof(ft));
+			gk[0]->run((const br_block_ctr_class *const *)gk, iv, 2, buf, REC);
+			gk[0]->run((const br_block_ctr_class *const *)gk, iv, 1, tg, 16);
+		}
+		report("gcm", pf_ms() - t, sum(buf, REC) ^ sum(tg, 16));
+	}
 
 	say("TLB done");
 	return 0;

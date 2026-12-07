@@ -23,6 +23,9 @@ static void (*chapol_turn)(void);	/* between pieces; 0: none */
    0 from it, or none: the 68030 does it here */
 int (*tls_chapol_accel)(const void *key, const void *iv, void *data, unsigned long len, const void *aad,
 			unsigned long aad_len, void *tag, int encrypt, void (*turn)(void));
+/* every job done on the DSP (here for the programs that take chapol.c
+   without tls.c: TLSBENCH): tls.h */
+unsigned long tls_dsp_jobs;
 
 static uint32_t cp_le32(const unsigned char *p)
 {

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
 # TLSBENCH.PRG: a TLS record's ChaCha20, Poly1305, AES-CTR and GHASH on the
-# CPU, BearSSL built as TLS.OVL builds it (tlsbench.c):
+# CPU, BearSSL built as TLS.OVL builds it, and AES-GCM as TLS.OVL 1.22
+# does it (src/gcmfast.c, atari/gcm030.S) (tlsbench.c):
 #   make; python3 run.py WORK MACHINE
 CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc
@@ -20,14 +21,17 @@ RT      := $(B)/crt0.o $(B)/tos.o $(B)/libc.o $(B)/nf.o
 all: $(B)/TLSBENCH.PRG
 $(B)/TLSBENCH.PRG: $(B)/tlsbench.elf ../../tools/elf2tos.py
 	python3 ../../tools/elf2tos.py $< $@
-DSPO    := $(B)/polydsp.o $(B)/dsppoly.o
+DSPO    := $(B)/polydsp.o $(B)/dsppoly.o $(B)/gcm030.o
 $(B)/tlsbench.elf: $(RT) $(B)/tlsbench.o $(DSPO) ../../tlsovl/build/libbearssl.a
 	$(CC) $(LDFLAGS) -o $@ $(RT) $(B)/tlsbench.o $(DSPO) ../../tlsovl/build/libbearssl.a -lgcc
 ../../tlsovl/build/libbearssl.a: FORCE
 	$(MAKE) -C ../../tlsovl build/libbearssl.a
 FORCE:
-$(B)/tlsbench.o: tlsbench.c $(S)/chapol.c | $(B)
-	$(CC) $(CFLAGS) -c -o $@ $<
+# GCMFLAG=-DGCM_C_ONLY times gcmfast.c's C in place of atari/gcm030.S
+$(B)/tlsbench.o: tlsbench.c $(S)/chapol.c $(S)/gcmfast.c | $(B)
+	$(CC) $(CFLAGS) -DTLS_030 $(GCMFLAG) -c -o $@ $<
+$(B)/gcm030.o: $(A)/gcm030.S | $(B)
+	$(CC) -m68030 -c -o $@ $<
 $(B)/%.o: $(A)/%.c stub/plat.h | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/polydsp.o: $(S)/polydsp.c $(S)/polydsp.h | $(B)
