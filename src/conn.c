@@ -193,7 +193,12 @@ static int handshake(CONN *c, const char *host, char *err, int errlen)
 		      (listed(aes_hosts, host) ? 0 : TLS_CHACHA_ONLY), &retry, err, errlen);
 	c->tls_ms = pf_ms() - t0;
 	if (!t) {
-		if (retry == TLS_RETRY_ANY_CIPHER) {
+		if (retry == TLS_RETRY_68030) {
+			conn_log(c->name, " !! ", err, strlen(err));
+			conn_log(c->name, " -- ", "the DSP gave a wrong result: again on the 68030",
+				 strlen("the DSP gave a wrong result: again on the 68030"));
+			conn_tls_retry = 1;
+		} else if (retry == TLS_RETRY_ANY_CIPHER) {
 			conn_log(c->name, " -- ", "no ChaCha20 here: again with every cipher", 41);
 			note_host(aes_hosts, &next_aes, host);
 			conn_tls_retry = 1;

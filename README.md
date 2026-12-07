@@ -265,9 +265,15 @@ looks for the needle's first letter before comparing the rest (`tests/istr`).
 68000 code). `pf_wopen`, `pf_wwrite` and `pf_wclose` save a file a piece at a time, as `pf_save`
 does in one (`tests/futil`).
 A TLS connection takes a turn for GEM (`pf_idle`) every 40 ms wherever it works long: a record's
-ChaCha20-Poly1305 in 2 KB pieces (`src/chapol.c`, `tests/chapol` against BearSSL's), the DSP's
+ChaCha20-Poly1305 in 2 KB pieces (`src/chapol.c`, `tests/chapol` against BearSSL's), an AES-GCM
+record's AES-CTR and GHASH the same way (`src/gcmfast.c`: four T-tables, the rounds in 68030 assembly,
+`atari/gcm030.S`, and Shoup's 8-bit GHASH tables; `tests/gcm` against BearSSL's), the DSP's
 curves (`atari/dspec.c`, back to user mode between commands) and RSA (`atari/dsprsa.c`, the answer
 waited for in user mode), the chain's certificates, and a record that trickles in.
+A server's alert 20 or 47 after a connection whose work was partly the DSP's, or a curve's job that
+took over three times its usual turns with its self-test then wrong, leaves the DSP alone for the
+session (`tls_dsp_distrust`, `src/dsptrust.h`, `tests/dsptrust`, `tests/tlsfiles`'s dsp case): RSA,
+the curves and Poly1305 on the 68030, the connection tried again (`TLS_RETRY_68030`).
 
 ## People from EContact (17 Oct 2026)
 
