@@ -59,7 +59,8 @@ extern long snd_dma8_max;	/* the 8-bit DMA's highest rate for this track (0: its
 /* the STE's way: a file's frames (bpf bytes; the left's and right's top bytes at ol, orr;
    x 0x80 for unsigned 8-bit) into the ring at the DMA's rate, the nearest; the frames taken */
 long snd_put8_raw(const unsigned char *src, long nin, int bpf, int ol, int orr, unsigned char x);
-extern int snd_ext_use;	/* 0: the external clock not used (the Falcon's own alone) */
+/* 0: the external clock not used (the Falcon's own alone), and not measured: set before snd_init */
+extern int snd_ext_use;
 extern int snd_ta_stuck;	/* (with snd_ta_busy) Timer A read stopped but didn't count: the 200 Hz clock's */
 extern int snd_ta_busy;	/* the last measure timed by the 200 Hz clock (Timer A in use), not Timer A */
 extern long snd_ext_raw;	/* the DMA's rate on it at prescale 1, as measured (0: no clock) */
@@ -67,6 +68,29 @@ extern long snd_ext_clock;	/* the clock's frequency from that, Hz */
 extern int snd_gpio_dir, snd_gpio_data;	/* the DSP port's GPIO at the start */
 extern char snd_ext_note[];	/* what the measure tried, for the log */
 void snd_dac_volume(int att, int mute);	/* the Falcon's own output: att * 1.5 dB down; mute: silent */
+
+/* ---- the family's volume (sndvol.c; EPlay's, decided 17 Nov 2026): 0
+   silent to SND_VOL_MAX full (0 dB), logarithmic; the hardware takes its
+   share, the rest is a gain the program puts on its samples ---- */
+#define SND_VOL_MAX 24
+int snd_vol_att(int v);		/* v's attenuation in 1.5 dB steps (0 to 40) */
+long snd_gain_of(int att);	/* att 1.5 dB steps down as a Q15 gain (32768: as it is; 0 from 60) */
+/* an attenuation set where the hardware takes it: att 1.5 dB steps down
+   (0 up, any size: a program's own cut added, EPlay's ReplayGain on the
+   STE's LMC), mute silent. The hardware's share (the STE's LMC1992, all
+   of it; the codec to 22.5 dB on the XBIOS's sound alone; nothing on a
+   Falcon's matrix or a TT, the codec at 0 dB) set, the sound taken; the
+   gain left for the samples returned, Q15: 32768 as they are, 0 silent
+   (a program's boost goes on it). Again at each change and after each
+   snd_take or snd_resume. A program with a Falcon's codec at the volume
+   while no file is open (EPlay's) does that itself */
+long snd_set_att(int att, int mute);
+long snd_set_volume(int v);	/* snd_set_att(snd_vol_att(v), v <= 0) */
+/* a raw ring's bytes (snd_raw_ptr's, in form) times gain (Q15; over 32768
+   clipped): signed 8-bit through a table, 16-bit by a multiply. Nothing at
+   32768. The 8-bit table is made again at each new gain (15 ms on an 8 MHz
+   68000): no caller sets a new gain each block while a volume glides */
+void snd_scale(void *p, long bytes, int form, long gain);
 
 /* for a program's own work at the matrix beyond this (EPlay's FDI and its
    DSP's routing: sndcall.h has the XBIOS's calls) */

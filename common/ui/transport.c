@@ -334,14 +334,6 @@ void tp_text(short x, short y, const char *s, short cols, short pen, short fx)
 
 /* ---- the masks ---- */
 
-static short isqrt(long v)
-{
-	short r = 0;
-	while ((long)(r + 1) * (r + 1) <= v)
-		r++;
-	return r;
-}
-
 static int mask_new(TP_MASK *m, short w, short h)
 {
 	long n;
@@ -358,22 +350,53 @@ static int mask_new(TP_MASK *m, short w, short h)
 	return 1;
 }
 
+/* row y's pixels x0 to x1-1 set, a word at a time (a pixel at a time,
+   with the disc's square root counted up for each row, took 2 ms more of
+   EPlay's start on a Falcon than its bar.c did: the speed run, 6 Dec 2026) */
 static void mask_run(TP_MASK *m, short y, short x0, short x1)
 {
-	short x;
-	for (x = x0; x < x1; x++)
-		m->bits[y * m->wpl + (x >> 4)] |= 0x8000 >> (x & 15);
+	unsigned short *w, *e;
+	unsigned short a, b;
+	if (x1 <= x0)
+		return;
+	w = m->bits + (long)y * m->wpl + (x0 >> 4);
+	e = m->bits + (long)y * m->wpl + ((x1 - 1) >> 4);
+	a = (unsigned short)(0xffffu >> (x0 & 15));
+	b = (unsigned short)(0xffffu << (15 - ((x1 - 1) & 15)));
+	if (w == e) {
+		*w |= a & b;
+		return;
+	}
+	*w++ |= a;
+	while (w < e)
+		*w++ = 0xffff;
+	*e |= b;
 }
 
+/* a disc 2r across: row dy (-r to r-1) is 2dx wide, dx the whole square
+   root of (4r*r - (2dy+1)^2) / 4, which is r*r - ((2dy+1)^2 + 3) / 4 (an
+   odd number's square is one more than a multiple of 4). The root carried
+   from row to row (it moves by a little each row), the squares kept by
+   adding: no multiply, division or search in the loop, for the 68000 */
 int tp_mask_disc(TP_MASK *m, short r)
 {
-	short dy;
+	short dy, dx = 0;
+	long rr = (long)r * r, yy = 1 - 2L * r, y2 = yy * yy, sq = 0, v;
 	if (!mask_new(m, 2 * r, 2 * r))
 		return 0;
 	for (dy = -r; dy < r; dy++) {
-		long yy = 2 * dy + 1;
-		short dx = isqrt(((long)4 * r * r - yy * yy) / 4);
+		v = rr - ((y2 + 3) >> 2);
+		while (sq + 2 * dx + 1 <= v) {	/* (dx+1)^2 */
+			sq += 2 * dx + 1;
+			dx++;
+		}
+		while (sq > v) {
+			dx--;
+			sq -= 2 * dx + 1;
+		}
 		mask_run(m, dy + r, r - dx, r + dx);
+		y2 += 4 * yy + 4;		/* (yy+2)^2 */
+		yy += 2;
 	}
 	return 1;
 }

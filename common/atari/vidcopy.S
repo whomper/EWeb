@@ -11,8 +11,10 @@
 | copied a long at a time (a move.l (a0)+,(a2)+ is 20 cycles on a 68000:
 | 5 a byte; eight to a turn of dbra), a word for the odd one out. Returns
 | src past the frame. 68000 code: no multiply or divide, word-aligned
-| moves only (every run's data starts on an even byte).
+| moves only (every run's data starts on an even byte). Empty for the
+| ColdFire, whose code is vidcopy_cf.c's.
 
+#ifndef __mcoldfire__
 	.text
 	.globl	vid_frame
 vid_frame:
@@ -108,3 +110,4 @@ vid_frame6:
 	move.l	%a0,%d0
 	movem.l	(%sp)+,%d2-%d7/%a2
 	rts
+#endif

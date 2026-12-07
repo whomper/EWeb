@@ -80,6 +80,12 @@ const char *tls_describe(TLS *t);
 
 /* an RSA public-key operation x = x^e mod n done elsewhere (the Falcon's
    DSP): returns 1 if it did it, 0 to let BearSSL do it. NULL: none */
+/* a ChaCha20-Poly1305 record done elsewhere: chapol.c's (atari/dsppoly.c
+   sets it, the MAC on the Falcon's DSP); it gives 0 when the 68030 is to
+   do the record itself */
+extern int (*tls_chapol_accel)(const void *key, const void *iv, void *data, unsigned long len,
+			       const void *aad, unsigned long aad_len, void *tag, int encrypt,
+			       void (*turn)(void));
 extern int (*tls_rsa_accel)(unsigned char *x, size_t xlen,
 			    const unsigned char *n, size_t nlen,
 			    const unsigned char *e, size_t elen);

@@ -48,7 +48,11 @@ The network: m.network() puts FAKESTNG.PRG (made again with make in
 tools/fakesting whenever its source changed) in C:\\AUTO, starts serial_bridge.py
 on the other end of the serial port and gives Hatari's serial arguments;
 the Atari's TCP connections become this computer's. m.stop() ends the
-bridge. It works on real TOS too: FAKESTNG makes the cookie jar TOS
+bridge. m.network(hold_ms=N) (or AERA_FAKESTING_HOLDMS=N in the
+environment) has FAKESTNG hold every interrupt off for N ms (SR $2700)
+each time a packet comes in, as a network driver at IPL 7 would
+(C:\\FAKESTNG.INF, HOLDMS=N; 1 to 50): an app's behaviour under such holes.
+It works on real TOS too: FAKESTNG makes the cookie jar TOS
 1.04 lacks and turns off its XON/XOFF.
 
 NVDI: m.nvdi() installs the NVDI copy 5.03 (C:\\AUTO\\NVDI.PRG, NVDI.INF,
@@ -576,13 +580,22 @@ class Machine:
         self.with_accs = done
         return done
 
-    def network(self, rate=None):
-        """FAKESTNG and its bridge; Hatari's serial arguments"""
+    def network(self, rate=None, hold_ms=None):
+        """FAKESTNG and its bridge; Hatari's serial arguments. hold_ms (or
+        AERA_FAKESTING_HOLDMS): interrupts held off that long a packet"""
         fs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fakesting")
         prg = os.path.join(fs, "FAKESTNG.PRG")
         subprocess.run(["make", "-s", "-C", fs], check=True)     # rebuilt when its source changed
         os.makedirs(os.path.join(self.hd, "AUTO"), exist_ok=True)
         shutil.copy(prg, os.path.join(self.hd, "AUTO", "FAKESTNG.PRG"))
+        if hold_ms is None and os.environ.get("AERA_FAKESTING_HOLDMS"):
+            hold_ms = int(os.environ["AERA_FAKESTING_HOLDMS"])
+        inf = os.path.join(self.hd, "FAKESTNG.INF")
+        if hold_ms:
+            with open(inf, "w", newline="") as fh:
+                fh.write("HOLDMS=%d\r\n" % hold_ms)
+        elif os.path.exists(inf):
+            os.remove(inf)
         out, inp = self.hd.rstrip("/") + ".st_out", self.hd.rstrip("/") + ".st_in"
         for p in (out, inp):
             if os.path.exists(p):

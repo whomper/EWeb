@@ -8,6 +8,7 @@ frames decoded here, byte for byte, the window's surroundings untouched
 (f6: each group's six planes, planes 6 and 7 all ones).
 
     python3 test_vidcopy.py BUILD/test_vidcopy      (make test)
+    VIDCOPY_CPU=cfv4e python3 test_vidcopy.py BUILD/test_vidcopy_cf     (the ColdFire's, vidcopy_cf.c)
 """
 import os
 import struct
@@ -21,6 +22,7 @@ sys.path.insert(0, HERE)
 import videnc  # noqa: E402
 
 PROG = sys.argv[1]
+CPU = os.environ.get("VIDCOPY_CPU", "m68000")     # cfv4e: the ColdFire build (vidcopy_cf.c)
 failed = 0
 
 
@@ -67,7 +69,7 @@ def main():
             out = os.path.join(work, "%s_%s" % (fmt, size))
             subprocess.run([sys.executable, os.path.join(HERE, "videnc.py"), src, out + ".vid", fmt, "--secs", "2",
                             "--size", size], check=True, stdout=subprocess.DEVNULL)
-            r = subprocess.run(["qemu-m68k", "-cpu", "m68000", PROG, out + ".vid", out + ".scr"],
+            r = subprocess.run(["qemu-m68k", "-cpu", CPU, PROG, out + ".vid", out + ".scr"],
                                capture_output=True, text=True)
             vid = open(out + ".vid", "rb").read()
             got = open(out + ".scr", "rb").read() if r.returncode == 0 else b""

@@ -29,7 +29,8 @@ B       := build
 OUT     := tls.ovl
 MCPU    := -m68030
 LIBGCC  := -lgcc
-DSPSRC  := $(C)/src/ecdsp.c $(C)/ui/dsp.c $(C)/ui/dsp_ec.c $(C)/atari/dsprsa.c $(C)/atari/dspec.c
+DSPSRC  := $(C)/src/ecdsp.c $(C)/ui/dsp.c $(C)/ui/dsp_ec.c $(C)/atari/dsprsa.c $(C)/atari/dspec.c \
+           $(C)/src/polydsp.c $(C)/atari/dsppoly.c
 endif
 VERSION := $(shell cat VERSION)
 

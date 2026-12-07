@@ -54,8 +54,32 @@ static void turn_after(unsigned long ms)
 	}
 }
 
+/* the read-ahead's size: a record's, so the whole of the next one can
+   come while one is decrypted (halved to 2 KB where memory is short) */
+#ifndef TLS_AHEAD
+#define TLS_AHEAD 16384L
+#endif
+/* the read-ahead's looks at the socket: each one a STinG call (EPlay's
+   https station, 1.19: a look after each of the app's small reads and at
+   each turn of a record, on a link with nothing to overlap, cost it a
+   seventh of its rate). A look that finds nothing doubles the time to the
+   next, counted from its end, up to TLS_AHEAD_SLOW; one that finds bytes
+   brings it back to TLS_AHEAD_GAP */
+#ifndef TLS_AHEAD_GAP
+#define TLS_AHEAD_GAP 10UL
+#endif
+#ifndef TLS_AHEAD_SLOW
+#define TLS_AHEAD_SLOW 320UL
+#endif
+
+/* the connection whose record is being decrypted (pump), for its turns */
+static TLS *ahead_t;
+static void ahead_fill(TLS *t);
+
 static void record_turn(void)
 {
+	if (ahead_t)
+		ahead_fill(ahead_t);
 	turn_after(40);
 }
 
@@ -239,6 +263,15 @@ struct TLS {
 	unsigned char offered_id[32];
 	long got;			/* the answer's bytes read so far */
 	int lost, ended;		/* the socket closed under BearSSL; its end logged */
+	/* bytes read ahead from the socket while a record is decrypted
+	   (ahead_fill, at chapol.c's turns): BearSSL's one buffer holds
+	   one record, and meanwhile STinG's receive window (2920 bytes) was
+	   full and the sender waited, so the network's time and the
+	   decryption's were added, not overlapped. 0: none (no memory) */
+	unsigned char *ahead;
+	long acap, aoff, alen;
+	int aeof;			/* the socket closed while reading ahead */
+	unsigned long apoll, again;	/* its last look's end; the time to the next */
 	unsigned char iobuf[BR_SSL_BUFSIZE_MONO];
 };
 
@@ -1574,6 +1607,54 @@ static const br_x509_class xt_vtable = {
 	sizeof(XTIME), xt_start_chain, xt_start_cert, xt_append, xt_end_cert, xt_end_chain, xt_get_pkey
 };
 
+/* what the socket has, read into t->ahead where it has room, so STinG's
+   window opens again while the CPU works on a record */
+static void ahead_fill(TLS *t)
+{
+	long room, r;
+	unsigned long now;
+	if (!t->ahead || t->aeof)
+		return;
+	now = pf_ms();
+	if (now - t->apoll < t->again)
+		return;
+	if (!t->alen)
+		t->aoff = 0;
+	else if (t->aoff && t->aoff + t->alen > t->acap - 1024) {
+		memmove(t->ahead, t->ahead + t->aoff, (size_t)t->alen);
+		t->aoff = 0;
+	}
+	room = t->acap - t->aoff - t->alen;
+	if (room <= 0)
+		return;
+	r = net_read(t->sock, t->ahead + t->aoff + t->alen, room);
+	t->apoll = pf_ms();
+	if (r < 0)
+		t->aeof = 1;
+	else if (r == 0)
+		t->again = t->again ? (t->again < TLS_AHEAD_SLOW / 2 ? t->again * 2 : TLS_AHEAD_SLOW)
+				    : TLS_AHEAD_GAP;
+	else {
+		t->alen += r;
+		t->again = TLS_AHEAD_GAP;
+	}
+}
+
+/* the socket for BearSSL: what was read ahead first */
+static long sock_read(TLS *t, unsigned char *buf, long len)
+{
+	if (t->alen) {
+		long k = t->alen < len ? t->alen : len;
+		memcpy(buf, t->ahead + t->aoff, (size_t)k);
+		t->aoff += k;
+		t->alen -= k;
+		return k;
+	}
+	if (t->aeof)
+		return -1;
+	return net_read(t->sock, buf, len);
+}
+
 /* move records between BearSSL and the socket until `want` (a state
    bit) is possible. blocking: wait for it (with a timeout); otherwise
    return after one look at the socket. 1 ok, 0 not yet, -1 closed */
@@ -1605,7 +1686,7 @@ static int pump(TLS *t, unsigned want, int blocking)
 		if (st & BR_SSL_RECVREC) {
 			size_t len;
 			unsigned char *buf = br_ssl_engine_recvrec_buf(eng, &len);
-			long r = net_read(t->sock, buf, (long)len);
+			long r = sock_read(t, buf, (long)len);
 			if (r < 0) {
 				t->lost = 1;
 				br_ssl_engine_close(eng);
@@ -1616,7 +1697,9 @@ static int pump(TLS *t, unsigned want, int blocking)
 					turn_after(10);	/* the engine's step on this piece (a finished
 							   message's PRF: 70 ms) is a stretch of its own */
 				TRAIL("recv");
+				ahead_t = t;	/* a record whole: decrypted in the ack */
 				br_ssl_engine_recvrec_ack(eng, (size_t)r);
+				ahead_t = 0;
 				TRAIL("recv acked");
 				start = pf_ms();
 				/* bytes coming as fast as they are read keep this loop
@@ -1834,6 +1917,11 @@ TLS *tls_start(int sock, const char *host, int flags, int *retry, char *err, int
 		free(t);
 		return 0;
 	}
+	/* the read-ahead, as big as a record where there is room (TLS_AHEAD) */
+	for (t->acap = TLS_AHEAD; t->acap >= 2048 && !(t->ahead = malloc((size_t)t->acap)); t->acap /= 2)
+		;
+	if (!t->ahead)
+		t->acap = 0;
 	{
 		br_ssl_session_parameters sp;
 		const char *kx, *ciph;
@@ -1912,6 +2000,12 @@ long tls_read(TLS *t, void *buf, long max)
 	memcpy(buf, p, len);
 	br_ssl_engine_recvapp_ack(eng, len);
 	t->got += (long)len;
+	/* (no look at the socket here: 1.19 and 1.20 read ahead after each of
+	   the app's reads, and its next tls_read looked again, empty: a STinG
+	   call more for every read. EPlay's https station on Falcon-4:256
+	   through FAKESTNG fell from 55 to 45-50 per cent of the music's rate,
+	   nginx's AES-GCM from 45 to 39-42; without it, 1.18's again. The
+	   read-ahead is the decryption's: chapol.c's turns, record_turn) */
 	return (long)len;
 }
 
@@ -1947,6 +2041,7 @@ void tls_close(TLS *t)
 		return;
 	br_ssl_engine_close(&t->cc.eng);
 	pump(t, 0, 0);
+	free(t->ahead);
 	memset(t, 0, sizeof(*t));
 	free(t);
 }

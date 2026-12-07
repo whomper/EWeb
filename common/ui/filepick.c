@@ -435,12 +435,23 @@ static void info(void)
 
 /* ---- drawing ---- */
 
+/* the list's cell: the app's text font where it draws the list in one of its
+   own (text_at's), else the AES's. Weak: an app without it lays out as before */
+void filepick_cell(short *w, short *h) __attribute__((weak));
+static short cw_;			/* the cell's width (place's) */
+
 static void place(void)
 {
-	short x, y;
+	short x, y, w = gl_wchar, h = gl_hchar;
 	objc_offset(tree, O_LIST, &x, &y);
-	sw = 2 * gl_wchar;
-	rh = gl_hchar;
+	if (filepick_cell) {
+		filepick_cell(&w, &h);
+		if (w < 4 || h < 6)
+			w = gl_wchar, h = gl_hchar;
+	}
+	cw_ = w;
+	sw = 2 * gl_wchar;			/* (the slider's arrows: the system font's) */
+	rh = h;
 	lr.x = x + 1;
 	lr.y = y + 1;
 	lr.w = tree[O_LIST].ob_width - 2;
@@ -466,7 +477,7 @@ static void draw_obj(short o)
    name (12 cells) is never cut; a long name (MiNT) that doesn't fit ends in "..." */
 static void name_at(short x, short y, const char *name, short stop, short fl)
 {
-	long n = (long)strlen(name), room = (stop - x) / gl_wchar - 1;
+	long n = (long)strlen(name), room = (stop - x) / cw_ - 1;
 	if (room < 12)
 		room = 12;
 	if (n <= room) {
@@ -474,7 +485,7 @@ static void name_at(short x, short y, const char *name, short stop, short fl)
 		return;
 	}
 	text_at(x, y, name, room - 3, (short)room, fl);
-	text_at(x + (short)(room - 3) * gl_wchar, y, "...", 3, 3, fl);
+	text_at(x + (short)(room - 3) * cw_, y, "...", 3, 3, fl);
 }
 
 /* a place's document: its name as shown, without its ".pdf", then its pages and date ("126p 01.12.26"), or in
@@ -513,8 +524,8 @@ static void place_row(DENT *e, short x, short y, short end, short fl)
 			snprintf(right, sizeof(right), "%s", dt);
 	}
 	k = strlen(right);
-	name_at(x + 2 * gl_wchar + 4, y, nm, end - (short)(k + 1) * gl_wchar, fl);
-	text_at(end - (short)k * gl_wchar, y, right, (long)k, (short)k, fl);
+	name_at(x + 2 * cw_ + 4, y, nm, end - (short)(k + 1) * cw_, fl);
+	text_at(end - (short)k * cw_, y, right, (long)k, (short)k, fl);
 }
 #endif
 
@@ -557,7 +568,7 @@ static void row_at(int r, GRECT *clip)
 		short c = e->sel ? 0 : 1, fh = rh >= 12 ? 8 : rh - 3;
 		f.x = x + 1;
 		f.y = y + (rh - fh - 2) / 2 + 2;
-		f.w = gl_wchar + 6;
+		f.w = cw_ + 6;
 		f.h = fh;
 		frame(&f, c);
 		line_col(f.x + 2, f.y - 2, f.x + 5, f.y - 2, c);
@@ -565,17 +576,17 @@ static void row_at(int r, GRECT *clip)
 		if (IN_PLACE && PLACE->shown) {	/* (the place's own names: UTF-8 for the Library, as its documents') */
 			char nm[DL_NAME];
 			PLACE->shown(e->name, nm, sizeof(nm));
-			name_at(x + 2 * gl_wchar + 4, y, nm, lr.x + w - 4 - 8 * gl_wchar, fl);
+			name_at(x + 2 * cw_ + 4, y, nm, lr.x + w - 4 - 8 * cw_, fl);
 		} else
 #endif
-			name_at(x + 2 * gl_wchar + 4, y, e->name, lr.x + w - 4 - 8 * gl_wchar, fl);
+			name_at(x + 2 * cw_ + 4, y, e->name, lr.x + w - 4 - 8 * cw_, fl);
 	} else {
 		dl_size_text(e->size, sz);
-		name_at(x + 2 * gl_wchar + 4, y, e->name, lr.x + w - 4 - (short)(9 + strlen(sz)) * gl_wchar, fl);
-		text_at(lr.x + w - 4 - (short)(9 + strlen(sz)) * gl_wchar, y, sz, (long)strlen(sz), 6, fl);
+		name_at(x + 2 * cw_ + 4, y, e->name, lr.x + w - 4 - (short)(9 + strlen(sz)) * cw_, fl);
+		text_at(lr.x + w - 4 - (short)(9 + strlen(sz)) * cw_, y, sz, (long)strlen(sz), 6, fl);
 	}
 	dl_date_text(e->date, dt);
-	text_at(lr.x + w - 4 - 8 * gl_wchar, y, dt, 8, 8, fl);
+	text_at(lr.x + w - 4 - 8 * cw_, y, dt, 8, 8, fl);
 #ifdef FP_PLACES
 keys:
 #endif
@@ -599,10 +610,16 @@ static void slider(void)
 	s = t;
 	s.h = ah;
 	frame(&s, 1);
-	text_at(s.x + gl_wchar / 2, s.y, "\x01", 1, 1, TX_LTR);
+	/* the arrows are the system font's characters, centred in a box a row
+	   high (the AES's cell: as before) */
+	if (filepick_cell)
+		font_sys_push();
+	text_at(s.x + gl_wchar / 2, s.y + (ah - gl_hchar) / 2, "\x01", 1, 1, TX_LTR);
 	s.y = t.y + t.h - ah;
 	frame(&s, 1);
-	text_at(s.x + gl_wchar / 2, s.y, "\x02", 1, 1, TX_LTR);
+	text_at(s.x + gl_wchar / 2, s.y + (ah - gl_hchar) / 2, "\x02", 1, 1, TX_LTR);
+	if (filepick_cell)
+		font_sys_pop();
 	if (dl.nview > rows) {
 		short ty = t.y + ah, th = t.h - 2 * ah, h = (short)((long)th * rows / dl.nview), y;
 		if (h < 6)
