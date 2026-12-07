@@ -1771,7 +1771,10 @@ void tls_dsp_distrust(const char *why)
 	tls_chapol_accel = 0;
 	tls_set_ec(0, 0);
 	ec_real = ec_impl;		/* the rest of a handshake under way too */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-truncation"	/* why is at most 79: msg cuts it, as meant */
 	snprintf(msg, sizeof(msg), "the DSP gave a wrong result: using the 68030 (%s)", why);
+#pragma GCC diagnostic pop
 	step("%s", msg);
 }
 
