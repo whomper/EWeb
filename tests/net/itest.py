@@ -109,6 +109,15 @@ def snapshots():
                     # (one link in the view, and a field with the keyboard)
                     c.request("POST", "/shot?id=%s&w=1024" % w["id"], body=jpeg, headers={
                         "X-Live-Areas": json.dumps({"areas": [[100, 50, 200, 40]], "typing": True, "dpr": 1})})
+                elif w.get("press"):
+                    # a press in a snapshot (EWeb's protocol, 7 Dec 2026):
+                    # Quick links pressed in the browser's tab, its menu
+                    # back as the part that changed (the body's second)
+                    jobs.append(w)
+                    c.request("POST", "/snapshot?id=" + w["id"], body=json.dumps(
+                        {"url": "http://localhost:%d/site/cf/forum" % HTTP, "changes": [
+                            {"path": "1.1", "tag": "ul",
+                             "html": "<ul id=menu><li><a href=/site/faq>Frequently asked</a></li></ul>"}]}).encode())
                 elif "/site/cf/" in w["url"]:
                     asked.append(w["url"])
                     jobs.append(w)
@@ -124,8 +133,11 @@ def snapshots():
                     # (the forum's login form, sent from EWeb's copy of it)
                     form = ("<form method=post action=/site/cf/login><input name=user value=erez>"
                             "<input type=submit name=go value=Go></form>" if w["url"].endswith("/form") else "")
+                    if w["url"].endswith("/forum"):
+                        # (Quick links, which the page's scripts open: marked)
+                        form = "<a href=# id=ql data-gw-press=1>Quick links</a><ul id=menu></ul>"
                     c.request("POST", "/snapshot?id=" + w["id"], body=json.dumps(
-                        {"url": w["url"], "title": title, "challenge": click,
+                        {"url": w["url"], "title": title, "challenge": click, "press": "abc123",
                          "html": "<!DOCTYPE html><title>%s</title><p>the forum%s" % (title, form)}).encode())
                 else:
                     url = w["url"] or "https://localhost:%d/site/now.html" % HTTPS
@@ -252,6 +264,15 @@ def snapshots():
                   'title "Through the Pi: sent user=erez&go=Go"' in out and len(fj) == 1 and
                   fj[0]["url"].endswith("/site/cf/login") and fj[0].get("from", "").endswith("/site/cf/form") and
                   "stopped a form" not in out, "%r\n%s" % (fj, out))
+            if "def press(self, body)" in open(WEBGATE).read():
+                # a press in a snapshot (decided 7 Dec 2026): Quick links
+                # pressed in the Pi's browser, only its menu back
+                del jobs[:]
+                rc, out = through(cf + "forum", "-R", "-K", "ql")
+                pj = [j.get("press") for j in jobs if j.get("press")]
+                check("the Pi's browser: a press done there, only what changed back", rc == 0 and
+                      "press ql: changed" in out and "Frequently asked" in out and
+                      pj == [{"page": "abc123", "el": 1}], "%r\n%s" % (pj, out))
             # EWeb's cookies handed to the Gateway's browser (the owner,
             # 2 Dec 2026: his imported AtariAge login): the site's own login
             # with the page's job, Cloudflare's pass never, another site's

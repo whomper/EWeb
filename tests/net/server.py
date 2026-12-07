@@ -1001,7 +1001,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif p == "/site/cf/setother":
             self.send(200, b"<!DOCTYPE html><title>Other</title><p>Another site's.", extra=[
                 ("Set-Cookie", "other_site=7; Max-Age=3600; Path=/")])
-        elif p in ("/site/cf/", "/site/cf/next", "/site/cf/click"):
+        elif p in ("/site/cf/", "/site/cf/next", "/site/cf/click", "/site/cf/forum"):
             CF_SEEN.append(p)
             self.send(403, CF_CHECK, extra=[("cf-mitigated", "challenge"), ("Cache-Control", "no-store")])
         elif p == "/site/cf/seen":
