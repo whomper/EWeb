@@ -253,6 +253,11 @@ const bc_album *bc_find(int id)
 	return NULL;
 }
 
+static int hexv(char c)
+{
+	return c >= '0' && c <= '9' ? c - '0' : (c | 32) >= 'a' && (c | 32) <= 'f' ? (c | 32) - 'a' + 10 : -1;
+}
+
 int bc_m3u(const bc_album *a, int from, SBUF *out)
 {
 	int i, n = 0;
@@ -276,7 +281,23 @@ int bc_m3u(const bc_album *a, int from, SBUF *out)
 			sb_adds(out, a->t[i].title);
 			sb_adds(out, "\r\n");
 		}
-		sb_adds(out, a->t[i].url);
+		if (!strncmp(a->t[i].url, "file:///", 8) && a->t[i].url[8] && a->t[i].url[9] == ':') {
+			/* a file on the disk: its path (C:\MUSIC\ONE.MP3), as EPlay
+			   opens one, its %XX undone */
+			char path[512];
+			const char *u = a->t[i].url + 8;
+			int k = 0;
+			for (; *u && *u != '?' && *u != '#' && k < (int) sizeof path - 1; u++) {
+				if (*u == '%' && hexv(u[1]) >= 0 && hexv(u[2]) >= 0) {
+					path[k++] = (char) (hexv(u[1]) * 16 + hexv(u[2]));
+					u += 2;
+				} else
+					path[k++] = *u == '/' ? '\\' : *u;
+			}
+			path[k] = 0;
+			sb_adds(out, path);
+		} else
+			sb_adds(out, a->t[i].url);
 		sb_adds(out, "\r\n");
 		n++;
 	}
@@ -440,6 +461,27 @@ static int au_join(const URL *base, const char *s, size_t n, char *out, int size
 		}
 	}
 	*o = 0;
+	if (!strncmp(base->href, "file:///", 8)) {
+		/* a page on the disk (url.c joins http's and https's only;
+		   file:///C:/... on the Atari, file:///home/... for ewrender): a
+		   file: address as it is, a path from the drive's root, or one
+		   beside the page; "../" left as it is (a folder up isn't looked
+		   for) */
+		const char *h = base->href, *d = strrchr(h, '/');
+		int k;
+		if (!strncasecmp(raw, "file:", 5))
+			k = snprintf(out, (size_t) size, "%s", raw);
+		else if (strchr(raw, ':') != NULL && strcspn(raw, ":") < strcspn(raw, "/?#"))
+			goto web;	/* (another scheme: http:, https:) */
+		else if (raw[0] == '/' && raw[1] != '/')
+			k = snprintf(out, (size_t) size, "%.*s%s", h[8] && h[9] == ':' ? 10 : 7, h, raw);
+		else if (raw[0] == '/')
+			goto web;
+		else
+			k = snprintf(out, (size_t) size, "%.*s%s", (int) (d - h + 1), h, raw);
+		return k > 0 && k < size;
+	}
+web:
 	if (!url_parse(up, raw, base) || !up->special || (int) strlen(up->href) >= size)
 		return 0;
 	memcpy(out, up->href, strlen(up->href) + 1);

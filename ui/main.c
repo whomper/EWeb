@@ -4680,3 +4680,12 @@ int busy_turn(void)
 	return quit || conn_stop;
 }
 
+/* EWeb ends for a program started in its place (play.c: EPlay on a
+   single-tasking AES, the guidelines' 4.6): as the user's Quit, but the
+   program that started EWeb isn't started again over it */
+void quit_for_other(void)
+{
+	back_path[0] = 0;
+	user_quit = 1;
+	quit = 1;
+}

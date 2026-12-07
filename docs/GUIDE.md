@@ -1090,18 +1090,22 @@ there at once; where the window was, when you quit:
   the cover, the title, the artist and the tracks, each with **Play**, and
   **Play the album**: Bandcamp's own page is made by scripts far too big
   for EWeb. Play hands the tracks, from the one chosen on, to EPlay, which
-  streams them as Bandcamp's own player does (128 kbit/s MP3). EPlay is to
-  be running first on plain TOS; under MiNT or MagiC EWeb starts it when
-  the system finds `EPLAY.PRG` (where it looks for programs, or in EWeb's
-  folder). The list of tracks is `eweb.m3u` in EWeb's folder (not in the
-  ST edition)
+  streams them as Bandcamp's own player does (128 kbit/s MP3). A running
+  EPlay gets them at once; else EWeb starts it when the system finds
+  `EPLAY.PRG` (where it looks for programs, or in EWeb's folder): beside
+  EWeb under MiNT or MagiC, and on plain TOS, which runs one program at a
+  time, in EWeb's place: EWeb ends and EPlay starts with the tracks (the
+  accessory asks for EPlay to be started first). The list of tracks is
+  `eweb.m3u` in EWeb's folder (not in the ST edition)
 - **A page with audio on it** (a podcast's episodes, links to MP3 files, a
   player): a line at its top says how many tracks EPlay can play, with
   **Play in EPlay** for all of them from the first; a page that is an album
   (named so in its own data) shows as a page of EWeb's own, as a Bandcamp
   album does. A link to an MP3, WAV or AIFF file, or an .m3u playlist, has
   **Play in EPlay** in its menu (the right button). Audio in other forms
-  (Ogg, FLAC, AAC and the like) isn't counted in (not in the ST edition)
+  (Ogg, FLAC, AAC and the like) isn't counted in. A page on the disk with
+  links to audio files on the disk works the same way: EPlay gets their
+  paths (not in the ST edition)
 - **"EWeb's fonts are missing"**: put `EWEB.FNT` next to `EWEB.PRG`
 - **A secure site fails**: check that `TLS.OVL`, `CACERT.PEM` and
   `ROOTS.DAT` are next to `EWEB.PRG`, and the Atari's clock is right;

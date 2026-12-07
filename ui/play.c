@@ -8,8 +8,10 @@
  * EPlay: by VA_START when it runs ("EPLAY   ", the STE edition's
  * "EPLAYST "), else started with it where the AES runs programs side by
  * side (MiNT, MagiC).
- * On plain TOS a program started would take EWeb's place: EPlay is to be
- * running first, and an alert says so. A file of its own, linked last.
+ * On plain TOS EPlay is started in EWeb's place: EWeb ends and the AES
+ * starts EPlay with the list (the owner, 7 Dec 2026); the accessory can't
+ * end, and an alert says to start EPlay first. A file of its own, linked
+ * last.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +24,8 @@
 #include "alert.h"
 #include "av.h"
 #include "bandcamp.h"
+
+extern short _is_acc;		/* crt0: started by TOS as an accessory */
 
 /* EPLAY.PRG where the AES looks for a program (shel_find: the current
    folder, the program's, PATH, the boot drive's root; common's gem.c since
@@ -64,22 +68,35 @@ void play_tracks(const char *about)
 		win_status("Playing in EPlay.");
 		return;
 	}
-	if (aes_count() != 1 || get_cookie(0x4D616758L)) {	/* (MiNT, MagiC: side by side) */
-		if (eplay_path(prog, sizeof prog)) {
-			static char tail[128];
-			int k = (int) strlen(m3u);
-			if (k > 120)
-				k = 120;
-			tail[0] = (char) k;
-			memcpy(tail + 1, m3u, (size_t) k);
-			tail[k + 1] = 0;
+	if (eplay_path(prog, sizeof prog)) {
+		static char tail[128];
+		int k = (int) strlen(m3u), side = aes_count() != 1 || get_cookie(0x4D616758L);
+		if (!side && _is_acc) {
+			/* (an accessory can't end for it: the program in front would) */
+			log_event("play: start EPlay first");
+			alert(1, "[1][EPlay plays this page's audio.|Start EPlay first, then|Play again.][ OK ]");
+			return;
+		}
+		if (k > 120)
+			k = 120;
+		tail[0] = (char) k;
+		memcpy(tail + 1, m3u, (size_t) k);
+		tail[k + 1] = 0;
+		if (side) {	/* (MiNT, MagiC: side by side) */
 			shel_write(1, 1, get_cookie(0x4D616758L) ? 100 : 1, prog, tail);
 			win_status(al->album ? "EPlay is starting with the album." : "EPlay is starting.");
 			log_event("play: EPlay started");
 			return;
 		}
-		alert(1, "[1][EPlay plays this page's audio,|and EWeb can't find it: start|EPlay first, then Play again.][ OK ]");
-		return;
+		/* plain TOS: EPlay in EWeb's place, started by the AES once EWeb
+		   has ended (the owner, 7 Dec 2026: EWEB.PRG and EPlay can't run
+		   together there; the guidelines' 4.6, as EMail starts EWeb) */
+		if (shel_write(1, 1, 0, prog, tail) > 0) {
+			log_event("play: EWeb ends for EPlay");
+			quit_for_other();
+			return;
+		}
 	}
-	alert(1, "[1][EPlay plays this page's audio.|Start EPlay first, then|Play again.][ OK ]");
+	log_event("play: no EPlay");
+	alert(1, "[1][EPlay plays this page's audio,|and EWeb can't find EPLAY.PRG|or start it.][ OK ]");
 }

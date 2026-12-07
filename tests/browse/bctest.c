@@ -130,6 +130,19 @@ int main(void)
 		check(au_find("https://x.example/", "<html><body><a href=\"a.html\">a</a></body></html>", 47) == NULL,
 		      "a page with no audio: none");
 	}
+	/* a page on the disk (the owner, 7 Dec 2026): its links to files on
+	   the disk listed for EPlay as their paths */
+	{
+		static const char pg[] = "<html><body><a href=\"MUSIC/ONE.MP3\">One</a> <a href=\"My%20Tunes/two.wav\">2</a>"
+			"<a href=\"http://x.example/3.mp3\">3</a></body></html>";
+		bc_album *c = au_find("file:///C:/PLAY.HTM", pg, (long) sizeof pg - 1);
+		SBUF l;
+		sb_init(&l);
+		check(c != NULL && c->n == 3 && bc_m3u(c, 0, &l) == 3 && l.s != NULL &&
+		      strstr(l.s, "\r\nC:\\MUSIC\\ONE.MP3\r\n") != NULL && strstr(l.s, "\r\nC:\\My Tunes\\two.wav\r\n") != NULL &&
+		      strstr(l.s, "\r\nhttp://x.example/3.mp3\r\n") != NULL, "a disk page's files as paths, %20 undone");
+		sb_free(&l);
+	}
 	printf("bctest: %s\n", fails ? "failed" : "all passed");
 	return fails != 0;
 }

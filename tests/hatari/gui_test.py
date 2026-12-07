@@ -80,7 +80,7 @@ from PIL import Image  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/gui")
 WHICH = sys.argv[2:] or ["browse", "scripts", "screens", "st", "gateway", "live", "falcon", "falcon4", "deep", "refresh",
-                         "details", "wide", "bmdrag", "boxes", "dialogs", "translate", "firebee"]
+                         "details", "wide", "bmdrag", "playtos", "boxes", "dialogs", "translate", "firebee"]
 # GUI_SLOT=N gives the rigs their own ports (the test server's untrusted
 # and ECDSA ones are HTTPS + 1 and + 2) and X display, so two trees can
 # run them at once
@@ -3096,6 +3096,77 @@ def bmdrag():
             xvfb.terminate()
 
 
+def playtos():
+    """a page's audio to EPlay on a single-tasking AES (ui/play.c; the
+    owner, 7 Dec 2026: on plain TOS EWeb and EPlay can't run together):
+    on the Falcon's TOS 4.04, C:\\PLAY.HTM's two links to audio files on
+    the disk, "Play in EPlay" pressed: EWeb ends and EPlay is started in
+    its place with C:\\EWEB.M3U, which lists both (EPlay's stand-in,
+    tests/hatari/backtrip/eplay.c: EPlay itself isn't run beside EWeb, the
+    guidelines' 1.2); without EPLAY.PRG, EWeb says so and stays"""
+    xvfb = machines.xvfb(DISPLAY)
+    stand = os.path.join(OUT, "stand")
+    subprocess.run(["make", "-s", "-C", os.path.join(HERE, "backtrip"), "B=" + stand], check=True, capture_output=True)
+    page = ("<!doctype html><title>tracks</title><body><h1>Two tracks</h1>"
+            "<p><a href=\"MUSIC/ONE.MP3\">One</a></p><p><a href=\"MUSIC/TWO.MP3\">Two</a></p>")
+    try:
+        for eplay in (True, False):
+            name = "playtos" if eplay else "playtos-none"
+            hd = hd_for(name, "file:///C:/PLAY.HTM")
+            with open(os.path.join(hd, "PLAY.HTM"), "w") as f:
+                f.write(page)
+            os.makedirs(os.path.join(hd, "MUSIC"))
+            for t in ("ONE.MP3", "TWO.MP3"):
+                open(os.path.join(hd, "MUSIC", t), "wb").write(b"\xff\xfb" + bytes(400))
+            if eplay:
+                shutil.copy(os.path.join(stand, "EPLAY.PRG"), os.path.join(hd, "EPLAY.PRG"))
+            r = Run(name, "Falcon:16", hd, windowed=True)
+            try:
+                ev = r.wait(r"shown file:///C:/PLAY\.HTM ", 300)
+                m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
+                if not check("%s: the page shown" % name, m is not None and " links 3 " in ev, str(ev)):
+                    continue
+                area, top = tuple(int(m.group(i)) for i in range(1, 5)), int(m.group(5))
+                time.sleep(2)
+                p = link_point("file://" + os.path.join(hd, "PLAY.HTM"), area, top, "Play in EPlay")
+                if not check("%s: Play in EPlay found" % name, p is not None, str(p)):
+                    continue
+                r.mouse.click(*p)
+                if eplay:
+                    for _ in range(120):
+                        time.sleep(0.5)
+                        if "EPLAY list" in open(r.log, errors="replace").read():
+                            break
+                    time.sleep(1)
+                    log = [l.strip() for l in open(r.log, errors="replace")]
+                    check("playtos: the page's two tracks written for EPlay",
+                          any(l.endswith("play: 2 tracks to EPlay") for l in log), str(r.events()[-5:]))
+                    check("playtos: EWeb ends for EPlay", any(l.endswith("play: EWeb ends for EPlay") for l in log) and
+                          any(re.match(r"EWEB .*quit$", l) for l in log), str(r.events()[-5:]))
+                    started = [l for l in log if l.startswith("EPLAY started ")]
+                    check("playtos: EPlay started with EWeb's track list",
+                          bool(started) and started[0].upper().endswith("C:\\EWEB.M3U"), str(started))
+                    check("playtos: the list there, #EXTM3U first", "EPLAY list #EXTM3U" in log,
+                          str([l for l in log if l.startswith("EPLAY")]))
+                    m3u = open(os.path.join(hd, "eweb.m3u"), errors="replace").read()
+                    check("playtos: both files in it", "ONE.MP3" in m3u.upper() and "TWO.MP3" in m3u.upper(), m3u)
+                    r.shot(0)
+                else:
+                    ev = r.wait(r"play: no EPlay$", 60)
+                    check("playtos-none: no EPLAY.PRG: EWeb says so", ev is not None, str(r.events()[-5:]))
+                    r.shot(0)
+                    r.key(RETURN)
+                    time.sleep(2)
+                    r.key(Q, (CTRL,))
+                    check("playtos-none: EWeb stays, then quits", r.wait(r"quit$", 120) is not None,
+                          str(r.events()[-5:]))
+            finally:
+                r.end()
+    finally:
+        if xvfb is not None:
+            xvfb.terminate()
+
+
 def bar(r):
     """what the status bar says now: win_status() logs each change ("status ...")"""
     said = [e for e in r.events() if e == "status" or e.startswith("status ")]
@@ -3536,6 +3607,8 @@ if "details" in WHICH:
         details()
     else:
         skip("details: needs Xvfb and xdotool")
+if "playtos" in WHICH:
+    playtos()
 if "bmdrag" in WHICH:
     if shutil.which("Xvfb") and shutil.which("xdotool"):
         bmdrag()

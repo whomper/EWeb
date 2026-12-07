@@ -4495,8 +4495,11 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		   og:audio, <audio>, links to audio files): an album EWeb's own
 		   page, its tracks for EPlay (decided 27 Nov 2026), else a line
 		   at the page's top to play it in EPlay (1.30; the owner, 28 Nov
-		   2026: "something that is generic") */
-		if (!google && !drive && f->status == 200 && f->data != NULL && !as_source &&
+		   2026: "something that is generic"); a page on the disk's too,
+		   which has no status (its links to audio files on the disk:
+		   the owner, 7 Dec 2026) */
+		if (!google && !drive && (f->status == 200 || (f->status == 0 && has_scheme(f->url, "file"))) &&
+		    f->data != NULL && !as_source &&
 		    (bca = au_find(f->url, f->data, f->len)) != NULL && bca->album)
 			drive = 4;
 		if (bca != NULL && !bca->cover[0]) {
