@@ -4,7 +4,7 @@
    shipped places, found by comparing the two builds' maps */
 #define CP_MAIN_SOURCE_WINDOW "6"
 #define CP_MAIN_VIEW_SOURCE "166"
-#define CP_MAIN_DETAILS "78"
+#define CP_MAIN_DETAILS "76"
 #define CP_MAIN_PICTURES_DSP_INIT "200"
 #define CP_MAIN_COMMAND "210"
 #define CP_MAIN_APP_RUN "210"
@@ -116,3 +116,4 @@
 #define CP_PRESS_PRESS_APPLY "80"
 #define CP_BANDCAMP_AU_JOIN "174"
 #define CP_BANDCAMP_BC_M3U "160"
+#define CP_MAIN_PAGE_CLICK "234"

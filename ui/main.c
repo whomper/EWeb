@@ -2223,6 +2223,7 @@ static void scripted(int r, int load)
 
 int page_click(int32_t x, int32_t y, int detail)
 {
+	CODE_PAD(loading < -30000, CP_MAIN_PAGE_CLICK);
 	int cancelled = 0, load = 0, r;
 	if (loading || br.d == NULL || br.d->js == NULL)
 		return 0;
