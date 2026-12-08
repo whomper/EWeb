@@ -50,6 +50,8 @@ typedef struct {
 	char security[96];		/* "TLS 1.2, ECDHE-RSA, ChaCha20-Poly1305", "" if plain */
 	SBUF headers;			/* the last answer's header lines, "Name: value\n" */
 	HTTPTIME t;
+	int too_big;			/* failed: its body was more than maxbody (2), or
+					   more than the memory had room for (3) */
 } HTTPRESP;
 
 typedef struct {

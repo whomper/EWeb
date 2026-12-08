@@ -288,6 +288,7 @@ typedef struct {
 	int te_other;			/* a transfer coding that isn't chunked: read to the close */
 	long clen;			/* -1: not given */
 	int bad;			/* a header that can't be believed */
+	int huge;			/* a Content-Length of 2 GB or more */
 	char location[URL_MAX];
 } RHDR;
 
@@ -307,7 +308,7 @@ static long digits(const char *v)
 		return -1;
 	for (; *p >= '0' && *p <= '9'; p++) {
 		if (n > (0x7fffffffL - 9) / 10)
-			return -1;
+			return -2;	/* 2 GB or more: more than a long holds */
 		n = n * 10 + (*p - '0');
 	}
 	while (*p == ' ' || *p == '\t')
@@ -360,6 +361,12 @@ static void header(const char *l, HTTPRESP *rs, RHDR *h)
 		v++;
 	if (is_name(l, n, "Content-Length")) {
 		long len = digits(v);
+		if (len == -2) {
+			/* (a file of 2 GB or more: more than TOS keeps in one file,
+			   and than a long counts, so not read; said as itself) */
+			h->huge = 1;
+			return;
+		}
 		if (len < 0 || (h->clen >= 0 && h->clen != len))
 			h->bad = 1;	/* unreadable, or two that differ */
 		h->clen = len;
@@ -616,6 +623,11 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 		snprintf(err, errlen, "%s sent a length that can't be right", hostport);
 		goto fail;
 	}
+	if (h->huge && rs->status >= 200 && rs->status < 300 && strcmp(method, "HEAD") != 0) {
+		snprintf(err, errlen, "the file from %s is 2 GB or more, more than a file on an Atari's disk can be",
+			 hostport);
+		goto fail;
+	}
 	if (rq->refuse && rs->status >= 200 && rs->status < 300 && refused(rs->mime, rq->refuse)) {
 		snprintf(err, errlen, "%s sent %s, which EWeb doesn't show", hostport, rs->mime);
 		goto fail;
@@ -679,6 +691,7 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 			goto body_err;
 		}
 		if (!b.to_sink && !b.discard && !sb_reserve(b.body, h->clen)) {
+			rs->too_big = 3;
 			str_copy(err, "not enough memory for the server's answer", errlen);
 			goto fail;
 		}
@@ -719,6 +732,7 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 		plain_len = plain.len;
 		if (good <= 0) {
 			sb_free(&plain);
+			rs->too_big = good == -3 ? 3 : good < 0 && good != -2 ? 2 : 0;
 			if (good == -2)
 				str_copy(err, "stopped", errlen);
 			else if (good == -3)
@@ -758,6 +772,7 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 	return ok;
 
 body_err:
+	rs->too_big = b.failed == 2 || b.failed == 3 ? b.failed : 0;
 	if (b.failed == 3)
 		snprintf(err, errlen, "there isn't the memory for the page from %s (%ld KB came)", hostport,
 			 b.body ? b.body->len >> 10 : 0L);

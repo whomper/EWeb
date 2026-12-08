@@ -105,7 +105,10 @@ Pages:
                  kept an hour, which the browser mustn't do), held.bin (4
                  MB, sent as nginx and Apache send a file: the connection
                  ended when a piece can't go within a second, as their
-                 send timeouts end it after 60 s); links.html,
+                 send timeouts end it after 60 s); huge.txt and
+                 hugechunk.txt (10 MB of text/plain, more than EWeb keeps
+                 in memory: the first with its length, the second chunked);
+                 links.html,
                  <a download> links to the page's own site and to the other
                  name of the same server (localhost and 127.0.0.1), and
                  buttons whose scripts click two of them (a.click());
@@ -454,6 +457,7 @@ def echo_page(method, ctype, body):
 
 
 BIG = bytes(rnd.randrange(256) for _ in range(2 << 20))
+HUGE = b"".join(b"%07d a line of a big text file\n" % i for i in range(10 << 20 >> 5))
 PICS_PAGE = (b"<!DOCTYPE html><html><head><title>Pictures</title><style>body{background:#fff;font-family:sans-serif}"
              b".wide{max-width:100%}</style></head><body><h1>Pictures</h1>"
              b"<p>A photo: <img src=photo.jpg width=240 height=160 alt='a photo'> with text after it.</p>"
@@ -918,6 +922,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             host, _, port = self.headers.get("Host", "localhost").rpartition(":")
             other = ("127.0.0.1" if host == "localhost" else "localhost") + ":" + port
             self.send(200, DL_PAGE.replace("OTHER", other).encode())
+        elif p in ("/site/dl/huge.txt", "/site/dl/hugechunk.txt"):
+            # a file EWeb would show, bigger than it keeps in memory (8 MB):
+            # saved as it comes (1.40; "too big" before)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            if p.endswith("chunk.txt"):
+                self.send_header("Transfer-Encoding", "chunked")
+            else:
+                self.send_header("Content-Length", str(len(HUGE)))
+            self.end_headers()
+            if self.command != "HEAD":
+                if p.endswith("chunk.txt"):
+                    for k in range(0, len(HUGE), 65536):
+                        self.wfile.write(b"%x\r\n" % len(HUGE[k:k + 65536]) + HUGE[k:k + 65536] + b"\r\n")
+                    self.wfile.write(b"0\r\n\r\n")
+                else:
+                    self.wfile.write(HUGE)
         elif p == "/site/dl/starts.html":
             self.send(200, DL_STARTS)
         elif p == "/site/dl/held.bin":

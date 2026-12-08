@@ -738,6 +738,15 @@ try:
         rc, data, out = save("-stream", "http://localhost:%d/site/dl/cutnr.bin" % HTTP)
         check("the browser: a file streamed, lost part-way, no ranges: not saved", data is None and
               "connection lost" in out, out)
+        # a file EWeb would show, more than it keeps in memory: saved as it
+        # comes (1.40), with its length (told from its headers) or chunked
+        # (found too big as it comes, then fetched again into the file)
+        rc, data, out = save("-stream", "http://localhost:%d/site/dl/huge.txt" % HTTP)
+        check("the browser: a text file of 10 MB opened, streamed", rc == 0 and data == server.HUGE and
+              "save size: %d\n" % len(server.HUGE) in out, out)
+        rc, data, out = save("-stream", "http://localhost:%d/site/dl/hugechunk.txt" % HTTP)
+        check("the browser: a chunked text file of 10 MB opened, streamed", rc == 0 and data == server.HUGE and
+              "save size: -1\n" in out, out)
         rc, data, out = save("-stream", "http://localhost:%d/site/dl/report" % HTTP)
         check("the browser: an attachment opened, streamed", rc == 0 and data == server.REPORT and
               "saved link: 0 %d REPORT20.TXT \n" % len(server.REPORT) in out, out)

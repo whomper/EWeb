@@ -1079,13 +1079,14 @@ there at once; where the window was, when you quit:
   view**, on the Pi's browser's own screen. The page also links to the
   Internet Archive's copy, if it has one
 - **A Google Drive file's link** shows a page of EWeb's own with the
-  file's name and **Download**: Drive's own page is made by a script far
+  file's name, its size and **Download**: Drive's own page is made by a script far
   too big for EWeb. A file shared with anyone downloads at once; a very
   big one first asks whether to download it without Google's virus check
 - **A shared folder's link** (Google Drive, Dropbox, Box, iCloud Drive)
   shows a page of EWeb's own, as dark as the home page: each file with its
-  type, name, size and **Download**, each folder with **Open**. A Drive
-  folder gives the date each file last changed, not its size. Dropbox shows
+  type, name, size, the date it last changed and **Download**, each folder
+  with **Open** (Drive gives a single file's size but not its date, Dropbox
+  neither). Dropbox shows
   a folder's list only to its own scripts, so the page has **Download all**,
   every file in one ZIP file. A Box folder lists every file, page after
   page, without **Download all**. iCloud Drive gives the file only to its

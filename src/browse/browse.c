@@ -1154,8 +1154,12 @@ static int drive_file(const FETCH *f, char *id, int idsize, char *name, int nsiz
    2026: share.c): its name and a link to Google's plain download of it,
    which needs no script (a big file comes first to Google's "can't scan
    it for viruses" page, a form EWeb sends) */
-static void drive_page(SBUF *s, const char *url, const char *id, const char *name)
+static void box_size(char *out, int size, const char *p);
+static void drive_dates(const FETCH *f, share *sh) __attribute__((noinline));
+
+static void drive_page(SBUF *s, const FETCH *f, const char *id, const char *name)
 {
+	const char *url = f->url, *v;
 	share *sh = calloc(1, sizeof *sh);
 	share_item *it;
 	if (sh == NULL)
@@ -1169,6 +1173,10 @@ static void drive_page(SBUF *s, const char *url, const char *id, const char *nam
 	str_copy(it->name, name[0] ? name : "The file", sizeof it->name);
 	share_type(it->type, sizeof it->type, it->name);
 	snprintf(it->url, sizeof it->url, "https://drive.usercontent.google.com/download?id=%s&export=download", id);
+	/* its size, as the page's settings give it (the original file's
+	   bytes); Drive's file page has no date */
+	if ((v = find_text(f->data, f->len, "\"docs-oifsb\":")) != NULL)
+		box_size(it->size, sizeof it->size, v + 13);
 	sh->note = "A very big file first asks whether to download it without Google's virus check; "
 		   "one that isn't shared with everyone asks to sign in.";
 	share_page(s, sh, http_gateway[0] != 0);
@@ -1266,7 +1274,8 @@ static int drive_folder(browser *b, const FETCH *f, const char *id, share *sh)
 		share_item *it = &sh->it[sh->n];
 		char eid[96], href[512];
 		const char *h, *q, *t, *next;
-		p += 35;
+		p += 34;	/* (the ID's first letter: 35 lost it before 1.40, every file's
+				   Download went to an ID that isn't there) */
 		g_id(p, eid, sizeof eid);
 		next = find_text(p, (long) (e - p), "<div class=\"flip-entry\" id=\"entry-");
 		if (next == NULL)
@@ -1280,8 +1289,8 @@ static int drive_folder(browser *b, const FETCH *f, const char *id, share *sh)
 			continue;
 		copy_ent(t + 18, q, it->name, sizeof it->name);
 		if ((t = find_text(q, (long) (next - q), "flip-entry-last-modified\"><div>")) != NULL &&
-		    (q = memchr(t + 32, '<', (size_t) (next - t - 32))) != NULL)
-			copy_ent(t + 32, q, it->size, sizeof it->size);	/* (its date: Drive gives no size) */
+		    (q = memchr(t + 31, '<', (size_t) (next - t - 31))) != NULL)
+			copy_ent(t + 31, q, it->date, sizeof it->date);	/* (as Drive writes it) */
 		if (strstr(href, "drive.google.com/drive/folders/") != NULL) {
 			it->folder = 1;
 			str_copy(it->url, href, sizeof it->url);
@@ -1312,7 +1321,7 @@ static int drive_folder(browser *b, const FETCH *f, const char *id, share *sh)
 	}
 	free(g->data);
 	free(g);
-	sh->note = "Drive gives a folder's files without their sizes: the date beside each is when it last changed.";
+	drive_dates(f, sh);
 	return 1;
 }
 
@@ -1667,9 +1676,13 @@ static int page_head(void *ud, HTTPRESP *rs)
 	   it says: attachment, or the name of a file to be saved ("inline"
 	   on a page is kept, as without the header) */
 	f->disposed = f->attach || (t == 0 && f->name[0] && !page);
-	if (page_stream && (f->attach || !(page || strncmp(rs->mime, "image/", 6) == 0)) &&
+	/* one that says it is bigger than a page or a picture may be in
+	   memory saved as it comes too, whatever its type (a 40 MB text
+	   file, a disk image sent as text/plain: "too big" before 1.40) */
+	const char *cl = http_header_at(rs, "Content-Length");
+	int big = cl != NULL && strtol(cl, NULL, 10) > HTTP_MAXBODY;
+	if (page_stream && (f->attach || big || !(page || strncmp(rs->mime, "image/", 6) == 0)) &&
 	    strlen(rs->url.href) < sizeof ((browser *) 0)->dl.url) {
-		const char *cl = http_header_at(rs, "Content-Length");
 		f->to_save = 1;
 		str_copy(f->url, rs->url.href, sizeof f->url);
 		str_copy(f->mime, rs->mime[0] ? rs->mime : "application/octet-stream", sizeof f->mime);
@@ -2026,6 +2039,20 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 			pv_rs = NULL;
 			net_busy--;
 			f->nomem = !ok && strstr(f->err, "memory") != NULL;
+			if (!ok && page_stream && rs->too_big && !f->to_save && rs->status >= 200 && rs->status < 300 &&
+			    strlen(rs->url.href) < sizeof b->dl.url &&
+			    (rs->too_big == 2 || !(rs->mime[0] == 0 || !strcmp(rs->mime, "text/html") ||
+						   !strcmp(rs->mime, "application/xhtml+xml")))) {
+				/* it said no length (or a packed one) and came to more
+				   than memory keeps: saved instead, fetched again as it
+				   comes by br_save_url (a page that hadn't the room is
+				   tried again once the kept pages go, load_post) */
+				f->to_save = 1;
+				f->nomem = 0;
+				str_copy(f->url, rs->url.href, sizeof f->url);
+				str_copy(f->mime, rs->mime[0] ? rs->mime : "application/octet-stream", sizeof f->mime);
+				f->save_len = -1;
+			}
 			ms = pf_ms() - t0;
 			/* how fast answers come, from one big enough to tell */
 			if (ok && body.len >= 8192 && ms > 0)
@@ -4442,7 +4469,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 	room_b = NULL;
 	if (room_gone)
 		gone = b->p == NULL;
-	if (!r && f->nomem && !room_gone && !conn_stop && post == NULL && make_room(b)) {
+	if (!r && f->nomem && !f->to_save && !room_gone && !conn_stop && post == NULL && make_room(b)) {
 		/* it didn't fit beside the pages kept and the one shown (a page
 		   loaded again on a small machine): they go, and once more (not
 		   a form sent, which the server may have had; nor one whose room
@@ -4560,7 +4587,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 				bc_html(&src, bca, cover, own_style);
 			}
 			else if (drive)
-				drive_page(&src, f->url, did, dname);
+				drive_page(&src, f, did, dname);
 #endif
 			else
 				cf_page(&src, f->url, f->check, cf_wall(f) ? "Cloudflare" : "Imperva", b->snapshot,
@@ -7691,6 +7718,8 @@ static void box_items(const char *data, long len, const char *base, const char *
 			sz = v + 11;
 		if (sz != NULL)
 			box_size(it->size, sizeof it->size, sz);
+		if ((v = find_text(o, (long) (oe - o), "\"contentUpdated\":")) != NULL && v[17] >= '0' && v[17] <= '9')
+			share_date(it->date, sizeof it->date, strtoul(v + 17, NULL, 10));
 		if (tid[0] == 'd') {
 			it->folder = 1;
 			snprintf(it->url, sizeof it->url, "%s/folder/%s", base, tid + 2);
@@ -7749,6 +7778,8 @@ static int box_share(browser *b, const FETCH *f, share *sh)
 		share_type(it->type, sizeof it->type, it->name);
 		if ((v = find_text(d, (long) (e - d), "\"itemSize\":")) != NULL)
 			box_size(it->size, sizeof it->size, v + 11);
+		if ((v = find_text(d, (long) (e - d), "\"contentUpdated\":")) != NULL && v[17] >= '0' && v[17] <= '9')
+			share_date(it->date, sizeof it->date, strtoul(v + 17, NULL, 10));
 		snprintf(it->url, sizeof it->url,
 			 "https://%s/index.php?rm=box_download_shared_file&shared_name=%s&file_id=f_%ld", sh->host,
 			 shared, id);
@@ -7917,5 +7948,120 @@ int br_bookmark_remove_url(const browser *b, const char *link, char *out, int si
 			return 1;
 		}
 	return 0;
+}
+
+/* ---------------------------------------------------------------- Drive's sizes and dates */
+
+/* a character of the folder page's _DRIVE_ivd, a JavaScript string of
+   JSON (its brackets and quotes as \x5b and \x22, / as \/): the next one
+   at *p, unescaped, or -1 at e */
+static int ivd_ch(const char **p, const char *e)
+{
+	const char *q = *p;
+	int c, k, v;
+	if (q >= e)
+		return -1;
+	c = (unsigned char) *q++;
+	if (c == '\\' && q < e) {
+		if ((*q == 'x' || *q == 'u') && e - q > (*q == 'x' ? 2 : 4)) {
+			int n = *q == 'x' ? 2 : 4;
+			for (v = 0, k = 1; k <= n; k++) {
+				int h = q[k];
+				h = h >= '0' && h <= '9' ? h - '0' : (h | 32) >= 'a' && (h | 32) <= 'f' ? (h | 32) - 'a' + 10 : -1;
+				if (h < 0)
+					break;
+				v = v * 16 + h;
+			}
+			if (k > n) {
+				*p = q + n + 1;
+				return v < 128 ? v : '?';
+			}
+		}
+		c = (unsigned char) *q++;	/* \/ \\ \' and the others: the character */
+	}
+	*p = q;
+	return c;
+}
+
+/* an item of _DRIVE_ivd, from its [ at p: the 11th field (when it last
+   changed, in ms since 1970) and the 14th (its bytes, as digits), as
+   Drive's folder page has them (gdrive-folder, 26 Nov 2026) */
+static void ivd_item(const char *p, const char *e, share_item *it, int sized)
+{
+	int depth = 0, k = 0, c, fresh = 0;
+	while ((c = ivd_ch(&p, e)) >= 0) {
+		if (c == '"') {		/* a string, to its end */
+			while ((c = ivd_ch(&p, e)) >= 0 && c != '"')
+				if (c == '\\')
+					ivd_ch(&p, e);
+			fresh = 0;
+			continue;
+		}
+		if (c == '[')
+			depth++;
+		else if (c == ']' && --depth <= 0)
+			return;
+		else if (c == ',' && depth == 1) {
+			k++;
+			fresh = 1;
+			continue;
+		} else if (fresh && depth == 1 && c >= '0' && c <= '9') {
+			const char *n = p - 1;
+			int nd = 0;
+			while (n + nd < e && n[nd] >= '0' && n[nd] <= '9')
+				nd++;
+			if (k == 10 && nd == 13) {
+				char sec[11];
+				memcpy(sec, n, 10);	/* (seconds: the ms' first ten digits) */
+				sec[10] = 0;
+				share_date(it->date, sizeof it->date, strtoul(sec, NULL, 10));
+			} else if (k == 13 && sized) {
+				box_size(it->size, sizeof it->size, n);
+				return;
+			}
+		}
+		fresh = 0;
+	}
+}
+
+/* a Drive folder's items' sizes and dates, from its own page's
+   _DRIVE_ivd (the embedded view has a date as Drive writes it, and no
+   size): each item found there by its ID; a Google document's size is
+   none (Drive's is a token 1024, and its export is made as it is asked) */
+static void drive_dates(const FETCH *f, share *sh)
+{
+	const char *s = find_text(f->data, f->len, "_DRIVE_ivd'] = '"), *e;
+	int i, sized = 0;
+	if (s == NULL)
+		return;
+	s += 16;
+	if ((e = find_text(s, (long) (f->data + f->len - s), "';")) == NULL)
+		return;
+	for (i = 0; i < sh->n; i++) {
+		share_item *it = &sh->it[i];
+		static const char *const at[] = { "download?id=", "/folders/", "/d/" };
+		char key[120];
+		const char *u = NULL, *q;
+		int j, n = 0, file = 0;
+		for (j = 0; j < 3 && u == NULL; j++)
+			if ((u = strstr(it->url, at[j])) != NULL) {
+				u += strlen(at[j]);
+				file = j == 0;	/* (a file's download: its size too) */
+			}
+		if (u == NULL)
+			continue;
+		while ((u[n] >= '0' && u[n] <= '9') || ((u[n] | 32) >= 'a' && (u[n] | 32) <= 'z') || u[n] == '-' ||
+		       u[n] == '_')
+			n++;
+		if (n < 10 || n > 96)
+			continue;
+		snprintf(key, sizeof key, "\\x5b\\x22%.*s\\x22,", n, u);
+		if ((q = find_text(s, (long) (e - s), key)) == NULL)
+			continue;
+		ivd_item(q, e, it, file);
+		sized |= it->size[0] != 0;
+	}
+	if (!sized)
+		sh->note = "Drive gives this folder's files without their sizes.";
 }
 #endif

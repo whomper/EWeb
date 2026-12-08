@@ -2053,9 +2053,14 @@ real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`,
 `box-folder`, `box-files`):
 - **Google Drive**: a file (`drive_page`: its name from `og:title`, the download from
   `drive.usercontent.google.com`); a folder (`drive_folder`: Google's embedded view of it,
-  `embeddedfolderview?id=`, a plain page with each entry's ID, name and date; Drive gives no sizes
-  there, so the date is shown; a folder opens this page again; Google's documents as Word's,
-  Excel's or PowerPoint's file through `export?format=`).
+  `embeddedfolderview?id=`, a plain page with each entry's ID, name and date; a folder opens this
+  page again; Google's documents as Word's, Excel's or PowerPoint's file through `export?format=`).
+  From 1.40 each item's size and date (the owner, 8 Dec 2026) come from the folder's own page,
+  `_DRIVE_ivd` (a JavaScript string of JSON: an item's 11th field when it last changed, in ms, its
+  14th its bytes; `drive_dates`, `ivd_item`), a Google document without a size (Drive's is a token
+  1024); a file's page gives its size (`docs-oifsb`) but no date. The embedded view's ID was read
+  one letter late before 1.40 (every file's Download went to an ID that isn't there), and its date
+  one digit late.
 - **Dropbox** (`dropbox_share`): the name from the page's title; a file is its address with `dl=1`,
   a folder's files one ZIP file the same way (Download all). Its list is given only to its scripts,
   by a private call with a session token, which EWeb doesn't make.
@@ -2064,7 +2069,7 @@ real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`,
   the Gateway's browser.
 - **Box** (`box_share`, 3 Dec 2026): its page comes with the folder's list as JSON
   (`Box.postStreamData`: the shared name, and each item's `typedID`, name and size, 20 a page, the
-  others at `?page=N`, read up to 200 items); a folder opens as `/folder/ID` on the same link, a file
+  others at `?page=N`, read up to 200 items; from 1.40 each one's date, `contentUpdated`); a folder opens as `/folder/ID` on the same link, a file
   downloads from `index.php?rm=box_download_shared_file&shared_name=...&file_id=f_ID` (a redirect
   to Box's file); sizes past 2 GB in GB or TB (a 68030's `long` holds no more). Box's Download all is
   a zip made through its API by its scripts, so there is none. Tried on the USDA's NAIP folder
@@ -2509,7 +2514,13 @@ unpacked and saved as a tar under its `.GZ` name. Now:
   nothing packed, and what a server packs anyway was always saved as it came.
 
 Not done: a file EWeb doesn't show, opened by a plain click, still comes into memory (up to 8 MB)
-before the file selector; streaming it to the disk too is the audit's other download item. A
+before the file selector; streaming it to the disk too is the audit's other download item (done
+since: the download box, 9 Nov 2026; and from 1.40 a file EWeb would show, a page or a picture,
+that is bigger than it keeps in memory is saved as it comes too: its Content-Length over
+`HTTP_MAXBODY` in `page_head`, else, chunked or packed, found too big as it comes,
+`HTTPRESP.too_big`, and fetched again into the file; a page that hadn't the room is still tried
+again once the kept pages go). A file of 2 GB or more is refused at its headers, named as such
+(`RHDR.huge`): more than a TOS file holds and than a `long` counts. A
 `data:` link with `download` isn't saved (EWeb opens no `data:` page).
 
 Measured: nothing here runs on a hot path but the layout's look at a link's attributes, which now

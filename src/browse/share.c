@@ -23,7 +23,8 @@ static const char share_style[] =
 	"table{width:100%;border-collapse:collapse}"
 	"td{padding:7px 4px;border-bottom:1px solid #333;vertical-align:middle}"
 	"td.t{width:46px;font-family:monospace;font-size:12px;color:#e2a76f}"
-	"td.s{width:80px;text-align:right;color:#a3a3a3;font-size:13px}"
+	"td.s{width:92px;text-align:right;color:#a3a3a3;font-size:13px}"
+	".d{color:#777;font-size:12px}"
 	"td.g{width:96px;text-align:right}"
 	".btn{display:inline-block;border:1px solid #b87333;color:#e2a76f;padding:2px 10px;font-size:13px}"
 	".all{margin:14px 0 0;display:flex;justify-content:space-between;align-items:center;color:#a3a3a3;"
@@ -133,6 +134,13 @@ void share_page(SBUF *s, const share *sh, int gateway)
 			esc(s, it->name);
 			sb_adds(s, "</a></td><td class=s>");
 			esc(s, it->size);
+			if (it->date[0]) {
+				/* (the date under the size: no column of its own,
+				   the name's room kept 320 pixels wide) */
+				sb_adds(s, it->size[0] ? "<br><span class=d>" : "<span class=d>");
+				esc(s, it->date);
+				sb_adds(s, "</span>");
+			}
 			sb_adds(s, "</td><td class=g><a class=btn href=\"");
 			esc(s, it->url);
 			sb_adds(s, it->folder ? "\">Open</a></td></tr>" : "\">Download</a></td></tr>");
@@ -160,6 +168,20 @@ void share_page(SBUF *s, const share *sh, int gateway)
 	sb_adds(s, "</div><div class=addr>");
 	esc(s, sh->page);
 	sb_adds(s, "</div></div></body></html>");
+}
+
+void share_date(char *out, int size, unsigned long secs)
+{
+	static const char mon[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
+	/* the civil date of a day count (Howard Hinnant's days_from_civil,
+	   inverted), in whole numbers */
+	long z = (long) (secs / 86400UL) + 719468L, era = z / 146097L;
+	long doe = z - era * 146097L;
+	long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+	long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+	long mp = (5 * doy + 2) / 153, d = doy - (153 * mp + 2) / 5 + 1;
+	long m = mp < 10 ? mp + 3 : mp - 9, y = yoe + era * 400 + (m <= 2);
+	snprintf(out, size, "%ld %.3s %ld", d, mon + (m - 1) * 3, y);
 }
 
 #endif

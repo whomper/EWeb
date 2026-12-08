@@ -483,7 +483,7 @@ static void https(void)
 	done(&r);
 	say("HTTP/1.1 200 OK\r\nContent-Length: 99999999999999\r\n\r\nhello");
 	one(&r, u, 0);
-	want_err("a huge length", &r, "length that can't be right");
+	want_err("a huge length (2 GB or more: 1.40 names it)", &r, "2 GB or more");
 	done(&r);
 	say("HTTP/1.1 200 OK\r\nContent-Length: 2000000\r\n\r\nhello");
 	memset(&rq, 0, sizeof(rq));
