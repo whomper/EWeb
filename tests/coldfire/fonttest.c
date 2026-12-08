@@ -70,6 +70,18 @@ int sb_reserve(SBUF *b, long n)
 	b->cap = b->len + n + 1;
 	return 1;
 }
+/* the C library's (font.c names EWEB.FNT's path with it since 1.38; the
+   rig's libc.c has no strncpy) */
+#include <string.h>
+char *strncpy(char *d, const char *s, size_t n)
+{
+	size_t i = 0;
+	for (; i < n && s[i]; i++)
+		d[i] = s[i];
+	for (; i < n; i++)
+		d[i] = 0;
+	return d;
+}
 static void say(const char *s)
 {
 	out(s);
