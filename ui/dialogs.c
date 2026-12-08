@@ -251,12 +251,8 @@ langs_job translate_job;
 int translate_job_on;
 
 /* a language's name for the button: the Gateway's as last asked, else
-   the commonest's, else its code (the Gateway's list on the heap from its
-   first asking: 2.5 KB a 4 MB Falcon's pages need, 1.40) */
-static struct known_list {
-	char code[TR_LANGS_MAX][TR_LANG];
-	char name[TR_LANGS_MAX][LANGS_NAME];
-} *known;
+   the commonest's, else its code */
+static char known_code[TR_LANGS_MAX][TR_LANG], known_name[TR_LANGS_MAX][LANGS_NAME];
 static int nknown;
 
 static void lang_label(const char *code, char *out, int size)
@@ -268,8 +264,8 @@ static void lang_label(const char *code, char *out, int size)
 	};
 	int i;
 	for (i = 0; i < nknown; i++)
-		if (!strcmp(known->code[i], code)) {
-			str_copy(out, known->name[i], size);
+		if (!strcmp(known_code[i], code)) {
+			str_copy(out, known_name[i], size);
 			return;
 		}
 	for (i = 0; i < (int) (sizeof names / sizeof names[0]); i++)
@@ -330,11 +326,6 @@ static void choose_language(SETTINGS *s, void *user)
 		say_no_gateway(err);
 		return;
 	}
-	if (known == NULL && (known = malloc(sizeof *known)) == NULL) {
-		sb_free(&list);
-		say_no_gateway("there isn't the memory for its list");
-		return;
-	}
 	nknown = 0;
 	for (p = list.s; p != NULL && *p && n < TR_LANGS_MAX; p = *e ? e + 1 : e) {
 		TR_LANGINFO li;
@@ -349,13 +340,13 @@ static void choose_language(SETTINGS *s, void *user)
 		snprintf(li.name, sizeof li.name, "%.*s", (int) (e - tab - 1), tab + 1);
 		if (li.name[0] && li.name[strlen(li.name) - 1] == '\r')
 			li.name[strlen(li.name) - 1] = 0;
-		str_copy(known->code[nknown], li.code, TR_LANG);
-		langs_name(&li, known->name[nknown]);
+		str_copy(known_code[nknown], li.code, TR_LANG);
+		langs_name(&li, known_name[nknown]);
 		if (!strcmp(li.code, s_to))
 			sel = n;
 		/* (popup_m's labels: the words, the chosen one with the check
 		   mark in front: popup.h) */
-		snprintf(lab[n], sizeof lab[n], "%s%s", strcmp(li.code, s_to) ? "" : "\x08", known->name[nknown]);
+		snprintf(lab[n], sizeof lab[n], "%s%s", strcmp(li.code, s_to) ? "" : "\x08", known_name[nknown]);
 		labp[n] = lab[n];
 		nknown++;
 		n++;
@@ -370,7 +361,7 @@ static void choose_language(SETTINGS *s, void *user)
 	objc_offset(t, to_btn, &bx, &by);
 	k = popup_m(bx, (short) (by - 3 - sel * (gl_hchar + 2)), labp, n);
 	if (k >= 0 && k < nknown) {
-		str_copy(s_to, known->code[k], sizeof s_to);
+		str_copy(s_to, known_code[k], sizeof s_to);
 		to_text();
 		log_event("translate into %s", s_to);
 	}
