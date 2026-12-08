@@ -287,8 +287,9 @@ typedef struct {
 	int encoding;			/* 1 gzip, 2 deflate, 3 something else */
 	int te_other;			/* a transfer coding that isn't chunked: read to the close */
 	long clen;			/* -1: not given */
-	int bad;			/* a header that can't be believed */
-	int huge;			/* a Content-Length of 2 GB or more */
+	int bad;			/* 1: a header that can't be believed; 2: a
+					   Content-Length of 2 GB or more (one field: the
+					   record kept small) */
 	char location[URL_MAX];
 } RHDR;
 
@@ -364,11 +365,11 @@ static void header(const char *l, HTTPRESP *rs, RHDR *h)
 		if (len == -2) {
 			/* (a file of 2 GB or more: more than TOS keeps in one file,
 			   and than a long counts, so not read; said as itself) */
-			h->huge = 1;
+			h->bad |= 2;
 			return;
 		}
 		if (len < 0 || (h->clen >= 0 && h->clen != len))
-			h->bad = 1;	/* unreadable, or two that differ */
+			h->bad |= 1;	/* unreadable, or two that differ */
 		h->clen = len;
 	} else if (is_name(l, n, "Transfer-Encoding")) {
 		/* chunked when it is the last coding */
@@ -619,11 +620,11 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 	}
 	if (phases())
 		conn_phase(GATE_RECEIVE, h->clen);
-	if (h->bad) {
+	if (h->bad & 1) {
 		snprintf(err, errlen, "%s sent a length that can't be right", hostport);
 		goto fail;
 	}
-	if (h->huge && rs->status >= 200 && rs->status < 300 && strcmp(method, "HEAD") != 0) {
+	if ((h->bad & 2) && rs->status >= 200 && rs->status < 300 && strcmp(method, "HEAD") != 0) {
 		snprintf(err, errlen, "the file from %s is 2 GB or more, more than a file on an Atari's disk can be",
 			 hostport);
 		goto fail;
