@@ -3,7 +3,7 @@
 /*
  * m68k_extra.c - for build/m68k/svgrender, soft float as EWEB.PRG would
  * run it: the float functions libsvgtiny calls beyond musl's
- * (third_party/libm, built soft float here), and the two of pic.c's the
+ * (common's third_party/libm, built soft float here), and the two of pic.c's the
  * readers use (not the decoders).
  */
 #include <math.h>

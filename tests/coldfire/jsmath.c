@@ -2,7 +2,7 @@
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
  * jsmath.c - EWEBJSFB.OVL's numbers as ColdFire code: musl's maths
- * (third_party/libm, built as the overlay builds it) and atari/cfmath.c's
+ * (common's third_party/libm, built as the overlay builds it) and atari/cfmath.c's
  * 64-bit integers to and from doubles, under qemu-m68k -cpu cfv4e (common's
  * tests/coldfire rt.S and libc.c: no C library), against the host's build
  * of the same sources (-DHOST). Every answer's bits are folded into one sum

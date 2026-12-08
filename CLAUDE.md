@@ -236,11 +236,11 @@ AERA Orchestrator stay complete, with the evidence.
   accessory loaded, started or fetched (decided 8 Nov 2026, the guidelines' 1.2): the AERA Orchestrator's family
   checks run them together.
   **Screens deeper than the Falcon's** (a card's 15, 24 or 32 bits under NVDI or fVDI; DESIGN.md):
-  the page drawn in 5-6-5 and each row widened to the screen's form (`ui/tcpix.c`, `make` in
+  the page drawn in 5-6-5 and each row widened to the screen's form (common's `ui/tcpix.c`, `make` in
   `ui/screen.c`), or on 8 bits a colour (24 or 32) drawn at 32 bits (`bpp` 32 in
   `src/gfx/canvas.c`, `DEEP(c)`, none in `EWEBST.PRG`; `tc_row32`), the form seen by drawing
   pure colours and reading them back (`seen_form`): after changing them, `make test`
-  (`tests/screen/tctest.c`, `tests/layout/deep32.py`: ewrender `--deep`) and `tests/aranym/deep.py`
+  (common's `tests/tcpix`, built as `tctest`; `tests/layout/deep32.py`: ewrender `--deep`) and `tests/aranym/deep.py`
   (ARAnyM with fVDI at 32, 24 and 16 bits under FreeMiNT and XaAES; `apt install aranym`).
   **Dialogs** have the AES's 3D look where it has one (the guidelines' 5.6: common's `dlg_3d`,
   called by `db_end` in common's `dlgbuild.c`; Settings is the family's, common's `settings.c`, its pages
@@ -465,7 +465,8 @@ AERA Orchestrator stay complete, with the evidence.
   DESIGN.md, The FireBee edition.
 - **A release** carries what EWeb needs and nothing else (decided 24 Oct 2026), as two zips and no
   loose files (the guidelines' 7.4; decided 22 Nov 2026), from `make dist`: `eweb-x.y.zip` with
-  `EWEB.PRG`, `EWEB60.PRG`, `EWEBJS.OVL`, `EWEBJS60.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL`, `TLS.OVL`, `EWEBST.PRG`, `EWEB.FNT`,
+  `EWEB.PRG`, `EWEB60.PRG`, `EWEBJS.OVL`, `EWEBJS60.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL`, `TLS.OVL`, `TLS060.OVL` (TLS.OVL's
+  68060 build, in this zip only: the guidelines' 7.4, 8 Dec 2026), `EWEBST.PRG`, `EWEB.FNT`,
   `EWEB.HYP`, `CACERT.PEM`, `ROOTS.DAT` and the icon (`icons/`: `make icons`, from the family's
   drawing `common/icons/EWEB.txt`), and `eweb-x.y-firebee.zip` with the same names, its `EWEB.PRG`,
   `EWEBJS.OVL`, `EWEBTW.OVL`, `EWEBBM.OVL` and `TLS.OVL` the ColdFire builds (`EWEBFB.PRG`, `EWEBJSFB.OVL`, `EWEBTWFB.OVL`,
@@ -495,7 +496,7 @@ AERA Orchestrator stay complete, with the evidence.
   Pi compiled by webgate's aerajsc, `tools/jsc`, which AERA-Gateway builds from its `jsc/` copy):
   after changing that, or QuickJS, `make test` (`tests/js/kept.py`), `make bc68k` (the Pi's code
   the 68030's very bytes) and `make itest` (`/site/kept.html`, with `WEBGATE=` a webgate that has
-  `--js-socket`, and without). On the Atari QuickJS and `third_party/libm` (musl's maths) are built with
+  `--js-socket`, and without). On the Atari QuickJS and common's `third_party/libm` (musl's maths) are built with
   `-m68881` and run only with an FPU (the `_FPU` cookie); with `js.c` they are `EWEBJS.OVL`, a file
   of their own that `EWEB.PRG` loads when a site's scripts first run (`atari/js_ovl.c`, made by
   `atari/ovl.ld` and common's `tools/mkovl.py` with `ovl_load_tail` and `ovl_imports`, the family's since 1 Dec 2026; DESIGN.md, One EWEB.PRG for every Falcon), so `EWEB.PRG`

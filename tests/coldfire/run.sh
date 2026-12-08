@@ -13,15 +13,15 @@ B=build/cftest
 CC=m68k-linux-gnu-gcc
 GCCINC=$($CC -print-file-name=include)
 RT=common/tests/coldfire
-LIBM=third_party/libm
+LIBM=common/third_party/libm
 mkdir -p $B/cf $B/host $B/030
 F030="-m68030 -m68881 -DJS_FPU_DOUBLE -U__FLT_EVAL_METHOD__ -D__FLT_EVAL_METHOD__=0 -O2 -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-tree-loop-distribute-patterns -nostdinc -isystem $GCCINC -Iatari -Iatari/include -Icommon/atari/include"
 CF="-mcpu=5475 -O2 -ffreestanding -fno-builtin -fno-pic -fno-pie -fno-tree-loop-distribute-patterns -nostdinc -isystem $GCCINC -Iatari/include -Icommon/atari/include"
-M="-I$LIBM/eweb -include $LIBM/eweb/features.h -I$LIBM/src -w"
+M="-I$LIBM/include -include $LIBM/include/features.h -I$LIBM/src -w"
 # (on the host musl's headers but features.h, the C library's own)
 mkdir -p $B/hinc
-for h in math.h fenv.h endian.h; do cp $LIBM/eweb/$h $B/hinc/; done
-HOSTM="-O2 -fno-builtin -include $LIBM/eweb/features.h -I$B/hinc -I$LIBM/src -w"
+for h in math.h fenv.h endian.h; do cp $LIBM/include/$h $B/hinc/; done
+HOSTM="-O2 -fno-builtin -include $LIBM/include/features.h -I$B/hinc -I$LIBM/src -w"
 $CC -mcpu=5475 -c -o $B/cf/rt.o $RT/rt.S
 $CC $CF -I$RT -Icommon/src -c -o $B/cf/libc.o $RT/libc.c
 $CC -m68030 -c -o $B/030/rt.o $RT/rt.S

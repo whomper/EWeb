@@ -109,7 +109,7 @@ GENERATED := $(GEN)/libparserutils/aliases.inc $(GEN)/libhubbub/entities.inc \
 
 # ---------------------------------------------------------------- targets
 
-all: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/NSBENCH.TTP binary/EWGET.TTP \
+all: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/NSBENCH.TTP binary/EWGET.TTP \
      binary/ROOTS.DAT
 
 bench: build/host/nsbench build/host/ewget
@@ -201,6 +201,11 @@ build/$(1)/ewb/%.o: src/%.c $$(EWB_HDRS) VERSION
 	$(2) $$(filter-out -w,$(3)) $(if $(filter tos st,$(1)),-DEW_TOS) $$(EWB_FLAGS) $$(NSINC) $$(ST_O2) -c $$< -o $$@
 endef
 
+# third-party code on the Atari: its warnings its own, but never -w, which
+# silences these errors too (a function called undeclared is an int one:
+# common's vdecovl/README.md)
+TP_ERR      := -Werror=implicit-function-declaration -Werror=int-conversion \
+               -Werror=incompatible-pointer-types -Werror=return-type
 HOST_CFLAGS := -O2 -g -std=gnu99 -DNDEBUG -w
 M68K_CFLAGS := -m68030 -m68881 -O2 -std=gnu99 -DNDEBUG -w
 # make test's build: NetSurf's assertions on, AddressSanitizer and UBSan
@@ -689,6 +694,12 @@ TOSNET_OBJ := $(patsubst src/net/%.c,build/tos/net/%.o,$(NET_SRC)) \
 binary/TLS.OVL: common/tlsovl/tls.ovl
 	@mkdir -p binary
 	cp $< $@
+# and its 68060 build, loaded on a CT60/CT63 (tls_ovl.c: _CPU 60, no _CF_;
+# TLS.OVL where it isn't there): the 68030's has instructions a 68060 traps
+# (the guidelines' 7.4, 8 Dec 2026; the standard zip's only)
+binary/TLS060.OVL: common/tlsovl/tls060.ovl
+	@mkdir -p binary
+	cp $< $@
 
 # EWEBFB.PRG, the FireBee's (ColdFire, -mcpu=5475; decided 10 Nov 2026): the
 # same sources as EWEB.PRG, made from its own rules by tools/mkfirebee.py
@@ -761,16 +772,16 @@ build/tos/pic/%.o: common/src/%.c $(NET_HDRS)
 	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) $(COMMON_WARN) -c $< -o $@
 build/tos/pic/%.o: $(LJ)/src/%.c $(wildcard $(LJ)/src/*.h $(LJ)/config/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -w -c $< -o $@
+	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) $(TP_ERR) -c $< -o $@
 build/tos/pic/%.o: common/third_party/nsgif/src/%.c common/third_party/nsgif/include/nsgif.h
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG -w -c $< -o $@
+	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG $(TP_ERR) -c $< -o $@
 build/tos/pic/wp/%.o: $(WP)/src/%.c $(wildcard $(WP)/src/*/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG -w -c $< -o $@
+	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG $(TP_ERR) -c $< -o $@
 build/tos/pic/wp/aera/%.o: $(WP)/aera/%.c $(wildcard $(WP)/src/*/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG -w -c $< -o $@
+	$(M68KCC) $(TOSNET_CFLAGS) $(PIC_INC) -DNDEBUG $(TP_ERR) -c $< -o $@
 HOSTPIC_SRC := $(addprefix common/src/,$(addsuffix .c,$(PIC_C)))
 HOSTPIC_3P  := $(addprefix $(LJ)/src/,$(addsuffix .c,$(LJ_C))) common/third_party/nsgif/src/gif.c \
                common/third_party/nsgif/src/lzw.c $(addprefix $(WP)/src/,$(addsuffix .c,$(filter-out aera/%,$(WP_C)))) \
@@ -794,7 +805,7 @@ build/asan/pic.a: $(HOSTPIC_SRC) $(HOSTPIC_3P) $(NET_HDRS)
 # JavaScript (src/js): QuickJS (third_party/quickjs, CONFIG_EWEB) on EWeb's
 # document. On the Atari it is built for the FPU (-m68881: libgcc's
 # soft-float doubles are PIC code, and JavaScript's numbers are all
-# doubles) with musl's maths (third_party/libm) and the shims in
+# doubles) with musl's maths (common/third_party/libm) and the shims in
 # atari/include/js; EWEB.PRG runs it only when there is an FPU. The ST
 # edition and formtest have js_none.c.
 QJS      := third_party/quickjs
@@ -806,8 +817,9 @@ QJS_SRCS := $(sort $(wildcard $(QJS)/*.c $(QJS)/*.h))
 QJS_SUM  := $(shell cat $(QJS_SRCS) | sha256sum | cut -c1-8)
 QJS_DEF  := -DCONFIG_EWEB -DCONFIG_VERSION=\"$(shell cat $(QJS)/VERSION)\" -DCONFIG_EWEB_SUM=\"$(QJS_SUM)\"
 QJS_HDRS := $(wildcard $(QJS)/*.h)
-LIBM     := third_party/libm
-LIBM_C   := $(basename $(notdir $(wildcard $(LIBM)/src/*.c)))
+LIBM     := common/third_party/libm
+# (frexp and fabsf are VDEC's: the overlays are linked whole, so not them)
+LIBM_C   := $(filter-out frexp fabsf,$(basename $(notdir $(wildcard $(LIBM)/src/*.c))))
 JS_FLAGS  = $(EWB_FLAGS) $(NSINC) -I$(QJS) $(QJS_DEF)
 host_JS  := build/host/js/js.o $(addprefix build/host/qjs/,$(addsuffix .o,$(QJS_C)))
 # the Pi's compiler of scripts for EWeb (webgate, AERA-Gateway's jsc/:
@@ -839,17 +851,17 @@ build/%/js/js_none.o: src/js/js_none.c src/js/js.h src/doc/doc.h
 TOSJS_FPU    := -DJS_FPU_DOUBLE -U__FLT_EVAL_METHOD__ -D__FLT_EVAL_METHOD__=0
 TOSJS_CFLAGS := -m68030 -m68881 -O2 -std=gnu99 -DNDEBUG -DEW_TOS -ffreestanding -fno-builtin -fno-pic -fno-pie \
                 -fno-tree-loop-distribute-patterns -fno-asynchronous-unwind-tables -nostdinc -isystem $(GCCINC) \
-                -U__linux__ -U__gnu_linux__ -U__GLIBC__ -Iatari/include/js -I$(LIBM)/eweb -Iatari/include \
+                -U__linux__ -U__gnu_linux__ -U__GLIBC__ -Iatari/include/js -I$(LIBM)/include -Iatari/include \
                 -Icommon/atari/include $(TOSJS_FPU)
 tos_JS := build/tos/js/js.o build/tos/js/js_libc.o $(addprefix build/tos/qjs/,$(addsuffix .o,$(QJS_C))) \
           $(addprefix build/tos/libm/,$(addsuffix .o,$(LIBM_C) eweb_fpu))
-build/tos/qjs/%.o: $(QJS)/%.c $(QJS_HDRS) $(wildcard atari/include/js/*.h atari/include/js/sys/*.h $(LIBM)/eweb/*.h)
+build/tos/qjs/%.o: $(QJS)/%.c $(QJS_HDRS) $(wildcard atari/include/js/*.h atari/include/js/sys/*.h $(LIBM)/include/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSJS_CFLAGS) $(QJS_DEF) -w -c $< -o $@
-build/tos/libm/%.o: $(LIBM)/src/%.c $(wildcard $(LIBM)/src/*.h $(LIBM)/eweb/*.h)
+	$(M68KCC) $(TOSJS_CFLAGS) $(QJS_DEF) $(TP_ERR) -c $< -o $@
+build/tos/libm/%.o: $(LIBM)/src/%.c $(wildcard $(LIBM)/src/*.h $(LIBM)/include/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(TOSJS_CFLAGS) -include features.h -I$(LIBM)/src -w -c $< -o $@
-build/tos/libm/eweb_fpu.o: $(LIBM)/eweb/eweb_fpu.c
+	$(M68KCC) $(TOSJS_CFLAGS) -include features.h -I$(LIBM)/src $(TP_ERR) -c $< -o $@
+build/tos/libm/eweb_fpu.o: $(LIBM)/fpu.c
 	@mkdir -p $(@D)
 	$(M68KCC) $(TOSJS_CFLAGS) $(NET_WARN) -c $< -o $@
 build/tos/js/js.o: src/js/js.c $(EWB_HDRS) $(QJS_HDRS) VERSION
@@ -866,14 +878,14 @@ build/st/js/js_none.o: src/js/js_none.c src/js/js.h src/doc/doc.h
 # software through its traps, left out; the FPU the 68060's own)
 T060JS_CFLAGS := $(subst -m68030 -m68881,-m68060,$(filter-out $(TOSJS_FPU),$(TOSJS_CFLAGS)))
 t060_JS := $(subst build/tos/,build/t060/,$(tos_JS))
-build/t060/qjs/%.o: $(QJS)/%.c $(QJS_HDRS) $(wildcard atari/include/js/*.h atari/include/js/sys/*.h $(LIBM)/eweb/*.h)
+build/t060/qjs/%.o: $(QJS)/%.c $(QJS_HDRS) $(wildcard atari/include/js/*.h atari/include/js/sys/*.h $(LIBM)/include/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(T060JS_CFLAGS) $(QJS_DEF) -w -c $< -o $@
+	$(M68KCC) $(T060JS_CFLAGS) $(QJS_DEF) $(TP_ERR) -c $< -o $@
 build/t060/qjs/quickjs.o: $(QJS_SRCS)
-build/t060/libm/%.o: $(LIBM)/src/%.c $(wildcard $(LIBM)/src/*.h $(LIBM)/eweb/*.h)
+build/t060/libm/%.o: $(LIBM)/src/%.c $(wildcard $(LIBM)/src/*.h $(LIBM)/include/*.h)
 	@mkdir -p $(@D)
-	$(M68KCC) $(T060JS_CFLAGS) -include features.h -I$(LIBM)/src -w -c $< -o $@
-build/t060/libm/eweb_fpu.o: $(LIBM)/eweb/eweb_fpu.c
+	$(M68KCC) $(T060JS_CFLAGS) -include features.h -I$(LIBM)/src $(TP_ERR) -c $< -o $@
+build/t060/libm/eweb_fpu.o: $(LIBM)/fpu.c
 	@mkdir -p $(@D)
 	$(M68KCC) $(T060JS_CFLAGS) $(NET_WARN) -c $< -o $@
 build/t060/js/js.o: src/js/js.c $(EWB_HDRS) $(QJS_HDRS) VERSION
@@ -1071,6 +1083,10 @@ tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_
 build/tos/gem/%.o: ui/%.c ui/*.h $(EWB_HDRS) VERSION
 	@mkdir -p $(@D)
 	$(M68KCC) $(GEM_CFLAGS) $(NET_WARN) $(NET_VER) -c $< -o $@
+# (common's since 1.40, moved from here: built as when it was EWeb's)
+build/tos/gem/tcpix.o: common/ui/tcpix.c common/ui/tcpix.h
+	@mkdir -p $(@D)
+	$(M68KCC) $(GEM_CFLAGS) $(NET_WARN) -c $< -o $@
 build/tos/gem/common/%.o: common/ui/%.c ui/*.h $(NET_HDRS)
 	@mkdir -p $(@D)
 	$(M68KCC) $(GEM_CFLAGS) $(COMMON_WARN) -c $< -o $@
@@ -1086,7 +1102,7 @@ build/tos/gem/common/dspjpeg.o: common/dsp/jpeg_prog.h common/dsp/dither_prog.h 
 build/tos/gem/common/cpucheck.o: common/atari/cpucheck.c
 	@mkdir -p $(@D)
 	$(M68KCC) $(subst $(TOS_CPU),-m68000,$(GEM_CFLAGS)) $(COMMON_WARN) -c $< -o $@
-# a graphics card's screen (ui/tcpix.c, ui/deep.c) linked last, after
+# a graphics card's screen (common's ui/tcpix.c, ui/deep.c) linked last, after
 # everything a Falcon runs: in the middle it moved the canvas and made it
 # 7% slower on the stock Falcon (the 68030's caches; DESIGN.md)
 DEEP_OBJ   := build/tos/gem/tcpix.o build/tos/gem/deep.o build/tos/rt/onstack.o build/tos/rt/pad_onstack.o \
@@ -1178,13 +1194,16 @@ build/st/pic/%.o: common/src/%.c $(NET_HDRS)
 	$(M68KCC) $(STNET_CFLAGS) $(STPIC_INC) $(COMMON_WARN) $(ST_O2) -c $< -o $@
 build/st/pic/%.o: common/third_party/tjpgd/%.c common/third_party/tjpgd/*.h
 	@mkdir -p $(@D)
-	$(M68KCC) $(STNET_CFLAGS) $(STPIC_INC) -w -c $< -o $@
+	$(M68KCC) $(STNET_CFLAGS) $(STPIC_INC) $(TP_ERR) -c $< -o $@
 build/st/pic/%.o: common/third_party/nsgif/src/%.c common/third_party/nsgif/include/nsgif.h
 	@mkdir -p $(@D)
-	$(M68KCC) $(STNET_CFLAGS) $(STPIC_INC) -DNDEBUG -w -c $< -o $@
+	$(M68KCC) $(STNET_CFLAGS) $(STPIC_INC) -DNDEBUG $(TP_ERR) -c $< -o $@
 build/st/gem/%.o: ui/%.c ui/*.h $(EWB_HDRS) VERSION
 	@mkdir -p $(@D)
 	$(M68KCC) $(STGEM_CFLAGS) $(NET_WARN) $(NET_VER) $(ST_O2) -c $< -o $@
+build/st/gem/tcpix.o: common/ui/tcpix.c common/ui/tcpix.h
+	@mkdir -p $(@D)
+	$(M68KCC) $(STGEM_CFLAGS) $(NET_WARN) $(ST_O2) -c $< -o $@
 build/st/gem/common/%.o: common/ui/%.c ui/*.h $(NET_HDRS)
 	@mkdir -p $(@D)
 	$(M68KCC) $(STGEM_CFLAGS) $(COMMON_WARN) -c $< -o $@
@@ -1376,11 +1395,11 @@ build/asan/sitetest: $(SITE_SRC) $(asan_EWB) $(asan_EC) $(asan_PU) $(NET_HDRS) b
 		$(asan_EWB) $(asan_EC) $(asan_PU) build/asan/js/js_none.o build/asan/pic.a build/host/libbearssl.a
 
 # a true-colour screen's form: the canvas's 5-6-5 made 15, 24 and 32 bits
-# (ui/tcpix.c, tests/screen/tctest.c)
-build/asan/tctest: tests/screen/tctest.c ui/tcpix.c ui/tcpix.h
+# (common's ui/tcpix.c and its tests/tcpix)
+build/asan/tctest: common/tests/tcpix/test_tcpix.c common/ui/tcpix.c common/ui/tcpix.h
 	@mkdir -p $(@D)
-	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined -Wall -Wextra -Werror -Iui -o $@ \
-		tests/screen/tctest.c ui/tcpix.c
+	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined -Wall -Wextra -Werror -Icommon/ui -o $@ \
+		common/tests/tcpix/test_tcpix.c common/ui/tcpix.c
 # the canvas's pixels made the interleaved planes' words (ui/c2p.h,
 # tests/screen/c2ptest.c), here and as the 68030's code
 build/asan/c2ptest: tests/screen/c2ptest.c ui/c2p.h
@@ -1724,7 +1743,7 @@ build/m68k/jsbench: tests/bench/jsbench.c $(m68k_JS) build/m68k/ewb/doc/doc.o bu
 build/m68k/jsbench: build/m68k/libm/fmod.o
 build/m68k/libm/fmod.o: $(LIBM)/src/fmod.c
 	@mkdir -p $(@D)
-	$(M68KCC) $(M68K_CFLAGS) -include $(LIBM)/eweb/features.h -I$(LIBM)/src -c $< -o $@
+	$(M68KCC) $(M68K_CFLAGS) -include $(LIBM)/include/features.h -I$(LIBM)/src -c $< -o $@
 build/m68k/atheap/libc.o: common/atari/libc.c common/tests/heap/stub/tos.h
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -O2 -DHEAP_TEST -Icommon/tests/heap/stub -c $< -o $@
@@ -1863,7 +1882,7 @@ build/m68k/tiny/%.o: $(TINY)/src/%.c $(GEN)/libsvgtiny/autogenerated_colors.c te
 build/m68k/svglibm/%.o: $(LIBM)/src/%.c
 	@mkdir -p $(@D)
 	$(SVG_M68K) -w -ffreestanding -fno-builtin -nostdinc -isystem $(GCCINC) -U__linux__ -U__gnu_linux__ \
-		-U__GLIBC__ -Iatari/include/js -I$(LIBM)/eweb -Iatari/include -Icommon/atari/include -I$(LIBM)/src \
+		-U__GLIBC__ -Iatari/include/js -I$(LIBM)/include -Iatari/include -Icommon/atari/include -I$(LIBM)/src \
 		-include features.h -c $< -o $@
 build/m68k/svgrender: $(SVGR_SRC) $(SVG_HDRS) tests/svg/m68k_extra.c \
 		$(patsubst $(TINY)/src/%.c,build/m68k/tiny/%.o,$(TINY_SRC)) $(addprefix build/m68k/svglibm/,$(addsuffix .o,$(SVG_LIBM))) \
@@ -1904,17 +1923,17 @@ build/photo/PHOTO.JPG: tests/bench/mkphoto.py
 # Two packages and nothing else (the guidelines' 7.4; decided 22 Nov 2026:
 # "Remove all files from root and just have two ZIP files, one for each
 # platform" and "rename all other FB files into their standard filename"):
-# eweb-x.y.zip for the ST, TT and Falcon, and eweb-x.y-firebee.zip with
+# eweb-x.y.zip for the ST, TT and Falcon (tls060.ovl in it only), and eweb-x.y-firebee.zip with
 # the same names, its eweb.prg, ewebjs.ovl, ewebtw.ovl, ewebbm.ovl and tls.ovl the ColdFire
 # builds (EWEBFB.PRG, EWEBJSFB.OVL, EWEBTWFB.OVL, EWEBBMFB.OVL, TLSFB.OVL), with the fonts, the guide, the
 # certificates and the icons. EUpdate fetches the one for its machine.
 FB_DIST := $(if $(CF_CC),EWEBFB.PRG EWEBJSFB.OVL EWEBTWFB.OVL EWEBBMFB.OVL TLSFB.OVL)
 SHARED_DIST := EWEB.FNT EWEB.HYP CACERT.PEM ROOTS.DAT
-dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/EWEB.HYP \
+dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/EWEB.HYP \
 		binary/CACERT.PEM binary/ROOTS.DAT $(addprefix binary/,$(FB_DIST))
 	rm -rf dist
 	mkdir -p dist/zip/icons
-	for f in EWEB.PRG EWEB60.PRG EWEBJS.OVL EWEBJS60.OVL EWEBTW.OVL EWEBBM.OVL TLS.OVL EWEBST.PRG $(SHARED_DIST); do \
+	for f in EWEB.PRG EWEB60.PRG EWEBJS.OVL EWEBJS60.OVL EWEBTW.OVL EWEBBM.OVL TLS.OVL TLS060.OVL EWEBST.PRG $(SHARED_DIST); do \
 		cp binary/$$f dist/zip/$$(echo $$f | tr A-Z a-z) || exit 1; done
 	cp binary/EWEB.PRG dist/zip/eweb.acc	# (the accessory: the same file, guidelines 2.1)
 	for f in EWEB.RSC EWEBNV.RSC EWEB.ICN EWEBMK.ICN; do \

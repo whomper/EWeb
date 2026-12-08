@@ -3,7 +3,7 @@
 /*
  * deep.c - a graphics card's screen, seen (ui/screen.c's use of it: a
  * screen deeper than the Falcon's, DESIGN.md). Linked after everything
- * else with ui/tcpix.c, so the code a Falcon runs keeps its place: the
+ * else with common's ui/tcpix.c, so the code a Falcon runs keeps its place: the
  * canvas moved 0x1090 bytes made it 7% slower on the stock Falcon (its
  * 256-byte caches), though not one instruction of it changed.
  */

@@ -58,7 +58,6 @@ atari/                the C library pieces NetSurf and QuickJS need beyond commo
 third_party/netsurf/  NetSurf's libparserutils, libwapcaplet, libhubbub, libcss (MIT; EWEB.PRG takes only
                       libparserutils: Hubbub and LibCSS are the yardsticks of nsbench, h5test and csscmp)
 third_party/quickjs/  QuickJS, the JavaScript engine (MIT)
-third_party/libm/     musl's maths functions, for QuickJS on the Atari (MIT)
 tools/                mkfont.py (EWEB.FNT), mkhelp.py (EWEB.HYP), mkentities.py (the HTML parser's
                       named characters), mktbicons.py and mkthrobber.py (the toolbar's pictures and
                       throbber), mkhome.py (the home page), mkovl.py (EWEBJS.OVL, EWEBTW.OVL), bump.py (a release), sync-common.sh and

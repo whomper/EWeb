@@ -9,17 +9,17 @@ FireBee. Hatari has no such screen.
 
 For each depth EWeb starts by itself (XAAES.CNF's run line) on a page of
 colour swatches (HOME=), and the run passes when:
-  - EWeb's log (NatFeats) names the screen's form (ui/tcpix.c) and says
+  - EWeb's log (NatFeats) names the screen's form (common's ui/tcpix.c) and says
     it is ready in true colour, with the page shown;
   - each swatch on the screen is the colour EWeb draws it: at 24 and 32
     bits the page's own (drawn at 32 bits, DESIGN.md, True 32 bits), at
-    15 and 16 its 5-6-5 widened as ui/tcpix.c widens it (within the
+    15 and 16 its 5-6-5 widened as common's ui/tcpix.c widens it (within the
     emulator's own widening of its 5-bit parts).
 Then Edit > Find's dialog is opened over the page (^F) and closed
 (Return), and the swatches are checked again (the page put back under
 it). Pictures of the window are kept in build/aranym (DEPTH.png,
 DEPTH-dialog.png, DEPTH-find.png). fVDI's ARAnyM driver has no 15-bit
-mode (it gives 16): 15 bits are tests/screen/tctest.c's.
+mode (it gives 16): 15 bits are tctest's (common's tests/tcpix).
 
 Needs aranym (apt install aranym), Xvfb, mtools (mformat, mcopy) and
 ImageMagick's import; FreeMiNT from common/tests/xaaes/fetch.py's

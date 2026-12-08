@@ -2004,7 +2004,7 @@ the DOM grows past "lean".
   68882, a TT's, a Falcon with an FPU card), and has no FPU instruction outside `src/js`, QuickJS and
   its maths, so it runs as before on a Falcon without one. A soft-float build (EWeb's own double
   routines) is possible later if Falcons without an FPU should have scripts. The maths are musl's
-  (`third_party/libm`), the C library calls QuickJS needs beyond common's `atari/js_libc.c`.
+  (common's `third_party/libm`), the C library calls QuickJS needs beyond common's `atari/js_libc.c`.
   The ST edition has none of it (`js_none.c`; 1.8 KB more than before, for the layout's and forms'
   shared changes).
 - **Size:** 874 KB of `EWEB.PRG`'s 1.62 MB of code: QuickJS 764 KB (the engine 667, Unicode's
@@ -5675,7 +5675,7 @@ the fast machines without a FireBee too (a CT60, ARAnyM), not for the FireBee al
 - **How.** The canvas stays 5-6-5, the Falcon's own (`src/gfx`, unchanged). On a screen of
   another form its rows are drawn into rows of their own (`tc_buf`, in the heap: TT RAM where
   there is some) and each row is widened as it is made the screen's (`make` in `ui/screen.c`,
-  `tc_row` in `ui/tcpix.c`: three tables, a colour's 5 or 6 bits to where the screen keeps its
+  `tc_row` in `ui/tcpix.c` (common's since 1.40): three tables, a colour's 5 or 6 bits to where the screen keeps its
   8, ORed), into the ST RAM rows `vro_cpyfm` copies from, and into the kept page. On the Falcon's
   own 5-6-5 (TOS's VDI, NVDI's) nothing changes: no table, no copy, the same code as 1.0.
 - **The screen's form.** NVDI's and fVDI's `vq_scrninfo` say where each colour's bits go (taken
@@ -5691,7 +5691,7 @@ the fast machines without a FireBee too (a CT60, ARAnyM), not for the FireBee al
   window of 800 x 600 at 32 bits kept 4,410 KB of ST RAM in ARAnyM (`kept page`), twice the
   Falcon's at 16 bits; a machine with such a card has the memory. `tc_buf` is the screen's
   height of 5-6-5 rows besides (940 KB at 800 x 600).
-- **Tested.** `make test` has `tests/screen/tctest.c` (80 checks: the Falcon's form copied as it
+- **Tested.** `make test` has `tctest`, common's `tests/tcpix` since 1.40 (80 checks: the Falcon's form copied as it
   is; 5-6-5 the other way round; 5-5-5 in 15 and 16 bits, either byte order; 24 bits R G B and
   B G R; 32 bits ARGB, BGRA, RGBA and with no `vq_scrninfo`; an answer that makes no sense; and
   each form seen as the VDI shows it made the same form again). `tests/aranym/deep.py` runs

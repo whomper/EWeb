@@ -21,7 +21,7 @@ numbers are all doubles, and libgcc's soft-float doubles are
 position-independent code that EWeb's freestanding link can't take.
 `EWEB.PRG` runs scripts only when the `_FPU` cookie says there is one;
 the ST edition has none of it (`src/js/js_none.c`). The maths functions
-are musl's (`third_party/libm`), the few C library calls the system
+are musl's (common's `third_party/libm`), the few C library calls the system
 hasn't are `atari/js_libc.c` with the headers in `atari/include/js`.
 
 ## Local changes

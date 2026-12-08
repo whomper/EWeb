@@ -81,6 +81,20 @@ jobs:
           v=$(cat VERSION)
           std="dist/eweb-$v.zip" fb="dist/eweb-$v-firebee.zip"
           test -f "$std"
+          # what each package holds (7.4): tls060.ovl beside tls.ovl in the
+          # standard one only (the 68060's, 8 Dec 2026)
+          python3 - "$std" "$fb" <<'PY'
+          import sys, zipfile, os
+          std, fb = sys.argv[1], sys.argv[2]
+          need = {'eweb.prg', 'eweb.acc', 'eweb60.prg', 'ewebjs.ovl', 'ewebjs60.ovl', 'ewebtw.ovl', 'ewebbm.ovl',
+                  'tls.ovl', 'tls060.ovl', 'ewebst.prg', 'eweb.fnt', 'eweb.hyp', 'cacert.pem', 'roots.dat'}
+          names = set(zipfile.ZipFile(std).namelist())
+          if need - names: sys.exit('the standard zip lacks ' + ' '.join(sorted(need - names)))
+          if os.path.exists(fb):
+              names = set(zipfile.ZipFile(fb).namelist())
+              if 'tls.ovl' not in names or 'tls060.ovl' in names:
+                  sys.exit("the FireBee's zip must have tls.ovl and no tls060.ovl")
+          PY
           if [ -f "$fb" ]; then
             gh release create "$TAG" "$fb" --target "$GITHUB_SHA" --title "${GITHUB_REPOSITORY#*/} $v" \
               --notes-file "$RUNNER_TEMP/notes.md"

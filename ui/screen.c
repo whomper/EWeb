@@ -14,7 +14,7 @@
  *   RRRRRGGG GGGBBBBB (bytes swapped where NVDI says the card has them so).
  * - A card's true colour of another form (15, 24 or 32 bits: NVDI's,
  *   fVDI's): the canvas is 5-6-5 rows of their own (tc_buf), each widened
- *   to the screen's form (ui/tcpix.c) as it is copied; on a screen of 8
+ *   to the screen's form (common's ui/tcpix.c) as it is copied; on a screen of 8
  *   bits a colour (24 or 32: a card's, the FireBee's) the page is drawn
  *   at 32 bits, a byte a colour, and only its pixels' bytes placed
  *   (DESIGN.md, Screens deeper than the Falcon's).
