@@ -348,6 +348,9 @@ void snd_update(void)
 	if (played + d > written) {
 		if (!snd_underruns++)
 			snd_first_under = played;
+		if (raw)
+			snd_silent += played + d - written;	/* (old sound, not the program's:
+								   counted as silence, as snd.c) */
 		written = played + d;
 		wpos = (played + d - pos0) % ring_n;	/* (where the DMA is now) */
 	}

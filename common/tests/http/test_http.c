@@ -9,8 +9,10 @@
  * one closed meanwhile) and EPlay's (a POST's body and headers, a POST
  * redirected, the key sent only to its own host and never past a
  * redirect, Accept for any document, a document to a sink in pieces and
- * one stopped when the reader has enough), the idle hook called while a
- * request waits, under AddressSanitizer.
+ * one stopped when the reader has enough) and EVideo's (a part of a
+ * document: Range: asked, a 206 checked against it, a 200 from a server
+ * that keeps no ranges, a 416's length, the range kept past a redirect),
+ * the idle hook called while a request waits, under AddressSanitizer.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -324,11 +326,79 @@ static void t_eplay(void)
 	sb_free(&b);
 }
 
+/* ---- EVideo's: a part of a document (an MP4 read where it plays) ---- */
+static int ranged(const char *answer, long from, long to, int flags, SBUF *b, HTTPRESP *rs, char *err)
+{
+	HTTPREQ q;
+	reset();
+	script(0, answer, -1);
+	sb_reset(b);
+	memset(&q, 0, sizeof(q));
+	q.url = "http://media.test/film.mp4";
+	q.flags = flags;
+	q.range_from = from;
+	q.range_to = to;
+	return http_request(&q, b, 1 << 20, rs, err, 200);
+}
+
+static void t_evideo(void)
+{
+	SBUF b;
+	HTTPRESP rs;
+	char err[200];
+	HTTPREQ q;
+	sb_init(&b);
+
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 1000-1004/123456\r\nContent-Length: 5\r\n\r\nmoov!",
+		     1000, 1004, HTTP_ANY | HTTP_GZIP, &b, &rs, err) && rs.status == 206 && rs.ranged &&
+	      rs.range_first == 1000 && rs.range_last == 1004 && rs.range_total == 123456 && !strcmp(b.s, "moov!"),
+	      "a part: 206, its Content-Range read");
+	check(strstr(sent[0], "Range: bytes=1000-1004\r\n") && !strstr(sent[0], "Accept-Encoding"),
+	      "Range: asked, never packed");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 4096-4099/*\r\nContent-Length: 4\r\n\r\nmdat",
+		     4096, -1, HTTP_ANY, &b, &rs, err) && rs.ranged && rs.range_total == -1 && !strcmp(b.s, "mdat") &&
+	      strstr(sent[0], "Range: bytes=4096-\r\n"), "to the end: bytes=N-, a length not known");
+	check(ranged("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n0123456789", 4, 7, HTTP_ANY, &b, &rs, err) &&
+	      rs.status == 200 && !rs.ranged && b.len == 10, "a 200 to a part: the whole, and no ranges said");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-4/100\r\nContent-Length: 5\r\n\r\nftyp!",
+		     50, 54, HTTP_ANY, &b, &rs, err) == 0 && strstr(err, "another part"), "a 206 from elsewhere refused");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 50-99/100\r\nContent-Length: 50\r\n\r\n"
+		     "01234567890123456789012345678901234567890123456789", 50, 59, HTTP_ANY, &b, &rs, err) == 0,
+	      "a 206 longer than asked refused");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 50-54/100\r\nContent-Length: 4\r\n\r\nabcd",
+		     50, 54, HTTP_ANY, &b, &rs, err) == 0, "a 206 whose length isn't its range's refused");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: lines 1-2/3\r\nContent-Length: 2\r\n\r\nab",
+		     1, 2, HTTP_ANY, &b, &rs, err) == 0, "a Content-Range that isn't one refused");
+	check(get("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-1/9\r\nContent-Length: 2\r\n\r\nab",
+		  "http://media.test/x", HTTP_ANY, &b, &rs, err) == 0, "a 206 to a request for the whole refused");
+	check(!strstr(sent[0], "Range:"), "no Range: when none is asked");
+	check(ranged("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */123456\r\nContent-Length: 0\r\n\r\n",
+		     200000, -1, HTTP_ANY, &b, &rs, err) && rs.status == 416 && !rs.ranged && rs.range_total == 123456,
+	      "past the end: 416, the length said");
+	check(ranged("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 0-3/77\r\nContent-Length: 4\r\n\r\nftyp",
+		     0, -1, HTTP_ANY, &b, &rs, err) == 1 && strstr(sent[0], "Range: bytes=0-\r\n") && rs.range_total == 77,
+	      "0 to -1: the whole asked as a part, the length learnt");
+
+	reset();
+	script(0, "HTTP/1.1 302 Found\r\nLocation: http://cdn.test/f.mp4\r\nConnection: close\r\nContent-Length: 0\r\n\r\n", -1);
+	script(1, "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 10-12/50\r\nContent-Length: 3\r\n\r\nxyz", -1);
+	sb_reset(&b);
+	memset(&q, 0, sizeof(q));
+	q.url = "http://media.test/f.mp4";
+	q.flags = HTTP_ANY;
+	q.range_from = 10;
+	q.range_to = 12;
+	check(http_request(&q, &b, 1 << 20, &rs, err, sizeof(err)) && rs.ranged && !strcmp(b.s, "xyz") &&
+	      strstr(sent[1], "Range: bytes=10-12\r\n"), "the range kept past a redirect");
+	sb_free(&b);
+}
+
 int main(void)
 {
 	str_copy(http_user_agent, "EPlay/1.72 (Atari)", sizeof(http_user_agent));
 	t_eupdate();
 	t_eplay();
+	t_evideo();
 	http_close_all();
 	printf(fails ? "FAILED\n" : "all passed\n");
 	return fails != 0;

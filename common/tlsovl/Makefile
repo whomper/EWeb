@@ -17,8 +17,23 @@ C       := ..
 # code throughout, no DSP (a FireBee has none: BearSSL's curves, rsa030 and
 # the i31 loop in ColdFire assembly), and ll64.c for the 64-bit arithmetic
 # the 68020 libgcc would give
+# CPU=68060: TLS.OVL for a 68060 (CT60, CT63) in build-060/, committed as
+# tls060.ovl: the 68030 build's, the DSP's code too, but with no instruction
+# a 68060 traps (its 64-bit mulu.l: 582 places in the 68030 build, each a
+# trap into the 060 support package on a real CT6x, an exception where there
+# is none): -m68060 code, the montgomery loops' 16-bit products (the
+# ColdFire's) and ll64.c. tls_ovl.c loads it on _CPU 60 without _CF_ where
+# it is beside the program, else tls.ovl (8 Dec 2026)
 CPU     ?= 68030
-ifeq ($(CPU),5475)
+ifeq ($(CPU),68060)
+B       := build-060
+OUT     := tls060.ovl
+MCPU    := -m68060
+LIBGCC  := $(B)/ll64.o
+DSPSRC  := $(C)/src/ecdsp.c $(C)/ui/dsp.c $(C)/ui/dsp_ec.c $(C)/atari/dsprsa.c $(C)/atari/dspec.c \
+           $(C)/src/polydsp.c $(C)/atari/dsppoly.c
+GCMOBJ  := $(B)/gcm030.o
+else ifeq ($(CPU),5475)
 B       := build-5475
 OUT     := tlsfb.ovl
 MCPU    := -mcpu=5475

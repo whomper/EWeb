@@ -21,7 +21,11 @@
  *                  a socket read as STinG's is (non-blocking, a segment at
  *                  most): the same bytes, with the read-ahead of records
  *                  while one is decrypted (TLS_AHEAD); gcm: in AES-128-GCM
- *                  (src/gcmfast.c), the read-ahead at its turns too
+ *                  (src/gcmfast.c), the read-ahead at its turns too; and
+ *                  tls_waiting (TLS.OVL 1.24): a quarter of the way the
+ *                  socket held, what comes from the read-ahead and BearSSL
+ *                  alone matches it (0: nothing more; never more than it
+ *                  said; never growing), and 0 at the end
  *   dsp DIR        a DSP stand-in that gives a wrong shared secret: the
  *                  server's alert ends the handshake, the DSP is left
  *                  alone for the session (TLS_RETRY_68030, the log's
@@ -164,6 +168,7 @@ static long sting_cost_us, sting_pace, sting_had;
 static unsigned long sting_t0;
 static long app_us;
 static int net_mode, net_writes, net_drop = 2;	/* hung up at that write */
+static int net_hold;		/* ahead: the socket gives nothing (tls_waiting's checks) */
 static long net_at;
 
 long net_write(int h, const void *buf, long n)
@@ -189,6 +194,8 @@ long net_read(int h, void *buf, long max)
 	if (net_mode == NET_STING) {	/* STinG's: what has come, a segment at most */
 		long seg = max > 1460 ? 1460 : max;
 		sting_calls++;
+		if (net_hold)		/* (held: what came stays in the kernel) */
+			return sting_empty++, 0;
 		if (sting_cost_us)	/* FAKESTNG's call over the serial line */
 			usleep((useconds_t)sting_cost_us);
 		if (sting_pace) {	/* a link of sting_pace bytes a second */
@@ -498,6 +505,48 @@ static int retry_test(const char *dir)
 	return 0;
 }
 
+/* tls_waiting at the read-ahead's edge: the server's bytes left to come
+   into the kernel, the read-ahead filled, then the socket held: the app's
+   reads take only what tls_waiting counted. Gives the bytes read */
+static long held_reads(TLS *t, char *to)
+{
+	long w, w0, r, got = 0, most = 0;
+	int k, empty = 0, bad_zero = 0, bad_more = 0, grew = 0;
+	usleep(300000);
+	for (k = 0; k < 64 && (w = tls_waiting(t)) <= 0; k++) {
+		r = tls_read(t, to + got, 1000);	/* (until the read-ahead holds some) */
+		if (r < 0)
+			break;
+		got += r;
+	}
+	net_hold = 1;
+	w0 = w = tls_waiting(t);
+	for (k = 0; k < 4096 && empty < 2; k++) {
+		long before = w;
+		r = tls_read(t, to + got, 1000);
+		w = tls_waiting(t);
+		if (r < 0)
+			break;
+		if (before == 0 && r > 0)
+			bad_zero++;	/* (bytes it didn't count) */
+		if (r > before)
+			bad_more++;
+		if (w > before)
+			grew++;
+		if (before > most)
+			most = before;
+		empty = r ? 0 : empty + 1;
+		got += r;
+	}
+	net_hold = 0;
+	printf("  held: %ld bytes waiting, %ld read from them, %ld still counted\n", w0, got, w);
+	check(w0 > 0, "tls_waiting: the read-ahead's bytes counted");
+	check(!bad_zero, "tls_waiting: 0, and nothing more to read without the socket");
+	check(!bad_more && !grew, "tls_waiting: never less than a read gives, never growing");
+	check(most <= 16384 + 16384 + 1024, "tls_waiting: no more than the read-ahead and a record");
+	return got;
+}
+
 /* a file of 400 KB over TLS, read as an app reads it */
 static int ahead_test(const char *dir, const char *cipher)
 {
@@ -507,9 +556,10 @@ static int ahead_test(const char *dir, const char *cipher)
 	TLS *t;
 	pid_t srv;
 	long n = 0, r, body = -1, i;
-	int s, tries;
+	int s, tries, held = 0;
 	FILE *f;
 	printf("== ahead (%s)\n", cipher);
+	check(tls_waiting(0) == -1, "tls_waiting: -1 without a connection");
 	snprintf(tls_seed_path, sizeof(tls_seed_path), "%s/SEED.DAT", dir);
 	snprintf(key, sizeof(key), "%s/key.pem", dir);
 	snprintf(crt, sizeof(crt), "%s/crt.pem", dir);
@@ -570,6 +620,11 @@ static int ahead_test(const char *dir, const char *cipher)
 		check(tls_write(t, req, (long)strlen(req)) == (long)strlen(req), "the request sent");
 		sting_t0 = t1 = pf_ms(), sting_had = 0, sting_calls = sting_empty = 0;
 		for (tries = 0; tries < 2000000 && n < want_n + 4096; tries++) {
+			if (!held && n >= want_n / 4) {
+				n += held_reads(t, got + n);
+				held = 1;
+				continue;
+			}
 			r = tls_read(t, got + n, 1000);	/* an app's small reads */
 			if (r < 0)
 				break;
@@ -591,6 +646,7 @@ static int ahead_test(const char *dir, const char *cipher)
 		       sting_empty, pf_ms() - t1);
 		check(strstr(tls_describe(t), strstr(cipher, "GCM") ? "AES-128-GCM" : "ChaCha20") != 0,
 		      "the cipher asked for");
+		check(r < 0 && tls_waiting(t) == 0, "tls_waiting: 0 once all is read and the server closed");
 	}
 	free(got);
 	if (t)

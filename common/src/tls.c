@@ -1655,6 +1655,20 @@ static long sock_read(TLS *t, unsigned char *buf, long len)
 	}
 	if (t->aeof)
 		return -1;
+	/* nothing read ahead: one look at the socket takes all it has, up to
+	   the read-ahead's room, not a record's 5-byte header and then its
+	   body (two STinG calls a record, CNbyte_count and CNget_block each:
+	   a station's small records, some 160 bytes at 128 kbit/s, came at
+	   33 % of the music's rate on Falcon-4:16 through FAKESTNG, 37 % so).
+	   The look is one the read would make anyway: none is added */
+	if (t->ahead && len < t->acap) {
+		long r = net_read(t->sock, t->ahead, t->acap);
+		if (r <= 0)
+			return r;
+		t->aoff = 0;
+		t->alen = r;
+		return sock_read(t, buf, len);
+	}
 	return net_read(t->sock, buf, len);
 }
 
@@ -2106,4 +2120,21 @@ void tls_close(TLS *t)
 	free(t->ahead);
 	memset(t, 0, sizeof(*t));
 	free(t);
+}
+
+/* the bytes come and not yet read by the program: the read-ahead's
+   (sock_read takes all the socket has, up to 16 KB, since 1.23: on a
+   station behind, the backlog is there, not in the stack) and the plain
+   text BearSSL holds decrypted. Neither the socket's nor a record half
+   come is counted: net_avail has the socket's. -1 without a connection */
+long tls_waiting(TLS *t)
+{
+	size_t len = 0;
+	long n;
+	if (!t)
+		return -1;
+	n = t->ahead ? t->alen : 0;
+	if (br_ssl_engine_current_state(&t->cc.eng) & BR_SSL_RECVAPP)
+		(void)br_ssl_engine_recvapp_buf(&t->cc.eng, &len);
+	return n + (long)len;
 }

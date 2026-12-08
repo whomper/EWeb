@@ -109,4 +109,9 @@ extern int tls_dsp_bad;
 extern int (*tls_dsp_recheck)(void);
 void tls_dsp_distrust(const char *why);
 
+/* the bytes come on t and not yet read: TLS's read-ahead and the text
+   decrypted (not the socket's: net_avail); -1 none, or a TLS.OVL from
+   before 1.24 */
+long tls_waiting(TLS *t);
+
 #endif

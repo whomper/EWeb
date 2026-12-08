@@ -229,6 +229,37 @@ static void pump(void)
 	int n = 0;
 	flush(16);
 	while (n < 2048 && in_ready()) {
+		/* a data frame's bytes in a run, straight into its ring: byte by
+		   byte through rx_byte they cost a Falcon-4 some 450 cycles each,
+		   a 128 kbit/s station over http 67 % of the music's rate (the
+		   rest of its CPU the stand-in's), 100 % so. The frame's last
+		   byte still goes through rx_byte (its end, HOLDMS=) */
+		if (rx_type == 'D' && rx_pos >= 3 && rx_left > 1 && rx_cn < NCONN && conn[rx_cn].open) {
+			long hd = conn[rx_cn].head, tl = conn[rx_cn].tail, k = rx_left - 1;
+			short h = io->ibufhd, t = io->ibuftl, sz = io->ibufsiz;
+			unsigned char *rb = conn[rx_cn].buf;
+			const char *ib = io->ibuf;
+			int run = 0;
+			while (k > 0 && h != t && run < 512) {
+				long nx = (hd + 1) & (RXSIZE - 1);
+				if (++h >= sz)
+					h = 0;
+				if (nx != tl) {
+					rb[hd] = (unsigned char)ib[h];
+					hd = nx;
+				}
+				k--;
+				run++;
+			}
+			io->ibufhd = h;
+			conn[rx_cn].head = hd;
+			rx_left -= run;
+			rx_pos += run;
+			n += run;
+			if (tos_hz200() - start >= 4)
+				break;
+			continue;
+		}
 		rx_byte(in_byte());
 		if ((++n & 63) == 0 && tos_hz200() - start >= 4)
 			break;

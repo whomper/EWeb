@@ -651,8 +651,10 @@ static long measure(short pre)
 	   sent no frame for 2 s, until the watchdog's restart put it back
 	   (the hub, 5 Nov 2026, on the owner's TOS; EmuTOS didn't show it) */
 	Supexec(snd_put_regs);
-	if (m_t > 0)
-		return (long)((long long)m_n * TA_HZ / m_t);
+	if (m_t > 0)	/* (m_n * TA_HZ / m_t in 32 bits: a long long divide is
+			   libgcc's 68020 __divdi3, an illegal instruction on a 68000;
+			   the remainder < m_t times TA_HZ fits) */
+		return m_n / m_t * TA_HZ + m_n % m_t * TA_HZ / m_t;
 	return m_t < 0 ? m_n * 1000 / -m_t : 0;
 }
 
@@ -1168,6 +1170,10 @@ void snd_update(void)
 	if (played + d > written) {	/* past what was written: it played old sound */
 		if (!snd_underruns++)
 			snd_first_under = played;
+		if (snd_raw)
+			snd_silent += played + d - written;	/* (not the program's sound: counted
+								   as silence, a clock of the sound
+								   played holds there, EVideo's) */
 		written = played + d;
 		wpos = p;
 	}
