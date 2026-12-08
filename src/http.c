@@ -13,7 +13,10 @@
  * as far as its newest episodes). Everything a server sends is checked
  * before it is used (the guidelines, 7.1): the status line, a header
  * line's length and their number, Content-Length, every chunk's size, the
- * body against the caller's limit, a redirect's address.
+ * body against the caller's limit, a redirect's address. A part of a
+ * document (Range: for EVideo's MP4s, 8 Dec 2026): a 206 is taken only
+ * with a Content-Range that is the part asked for, a 200 is the whole
+ * document from a server that keeps no ranges.
  */
 #include <stdlib.h>
 #include <string.h>
@@ -386,14 +389,49 @@ static int body_chunked(CONN *c, SBUF *out, long max, SBUF *line)
 typedef struct {
 	long length;		/* Content-Length, -1 none */
 	int chunked, gzip, close;
+	long cr_first, cr_last, cr_total;	/* Content-Range: -1 each when not said */
+	int cr_bad;		/* a Content-Range there, but not one */
 	char location[MAXURL];
 } HEAD;
+
+/* Content-Range's "bytes A-B/N", its N a star when the length isn't
+   known, or a 416's "bytes" star "/N"; 0 when it isn't one */
+static int content_range(const char *v, HEAD *h)
+{
+	char a[16], b[16], n[16];
+	const char *s = v, *dash, *slash;
+	if (strncasecmp(s, "bytes", 5) || (s[5] != ' ' && s[5] != '\t'))
+		return 0;
+	for (s += 5; *s == ' ' || *s == '\t'; s++)
+		;
+	slash = strchr(s, '/');
+	if (!slash || strlen(slash + 1) >= sizeof(n))
+		return 0;
+	str_copy(n, slash + 1, sizeof(n));
+	h->cr_total = !strcmp(n, "*") ? -1 : number(n);
+	if (h->cr_total < 0 && strcmp(n, "*"))
+		return 0;
+	if (*s == '*' && s + 1 == slash)
+		return h->cr_total >= 0;	/* (a 416's: the length alone) */
+	dash = strchr(s, '-');
+	if (!dash || dash > slash || dash - s >= (long)sizeof(a) || slash - dash - 1 >= (long)sizeof(b))
+		return 0;
+	memcpy(a, s, (size_t)(dash - s));
+	a[dash - s] = 0;
+	memcpy(b, dash + 1, (size_t)(slash - dash - 1));
+	b[slash - dash - 1] = 0;
+	h->cr_first = number(a);
+	h->cr_last = number(b);
+	return h->cr_first >= 0 && h->cr_last >= h->cr_first &&
+	       (h->cr_total < 0 || h->cr_last < h->cr_total);
+}
 
 static int headers(CONN *c, SBUF *line, HEAD *h, HTTPRESP *rs)
 {
 	int n;
 	memset(h, 0, sizeof(*h));
 	h->length = -1;
+	h->cr_first = h->cr_last = h->cr_total = -1;
 	for (n = 0;; n++) {
 		char *v;
 		if (get_line(c, line) < 0)
@@ -428,6 +466,11 @@ static int headers(CONN *c, SBUF *line, HEAD *h, HTTPRESP *rs)
 				return 0;
 			}
 			str_copy(h->location, v, sizeof(h->location));
+		} else if (!strcasecmp(line->s, "Content-Range")) {
+			if (!content_range(v, h)) {
+				h->cr_first = h->cr_last = h->cr_total = -1;
+				h->cr_bad = 1;
+			}
 		} else if (!strcasecmp(line->s, "X-RateLimit-Remaining")) {
 			rs->rate_left = number(v);
 		}
@@ -449,7 +492,10 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 	c->timeout_ms = q->timeout_ms > 0 ? q->timeout_ms : 60000;
 	SBUF req, line, packed;
 	int ok = 0, closed = 0, tries, flags = q->flags;
+	int ranged = !post && (q->range_from > 0 || q->range_to != 0);
 	long status = -1;
+	if (ranged)
+		flags &= ~HTTP_GZIP;	/* (a part of the packed document is no use) */
 	*again = 0;
 	sb_init(&req);
 	sb_init(&line);
@@ -478,6 +524,10 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		  flags & HTTP_GZIP ? "Accept-Encoding: gzip\r\n" : "");
 	if (auth)
 		sb_printf(&req, "Authorization: %s\r\n", auth);
+	if (ranged && q->range_to >= 0)
+		sb_printf(&req, "Range: bytes=%ld-%ld\r\n", q->range_from, q->range_to);
+	else if (ranged)
+		sb_printf(&req, "Range: bytes=%ld-\r\n", q->range_from);
 	if (post)
 		sb_printf(&req, "Content-Type: %s\r\nContent-Length: %ld\r\n", q->ctype ? q->ctype : "application/json",
 			  (long)strlen(q->post));
@@ -512,6 +562,21 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		goto out;
 	}
 	rs->status = (int)status;
+	rs->range_first = h->cr_first;
+	rs->range_last = h->cr_last;
+	rs->range_total = h->cr_total;
+	rs->ranged = 0;
+	if (status == 206) {
+		/* only the part asked for: its first byte where it was asked, its
+		   last no further, and never one when none was asked */
+		if (!ranged || h->cr_bad || h->cr_first != q->range_from ||
+		    (q->range_to >= 0 && h->cr_last > q->range_to) ||
+		    (h->length >= 0 && h->length != h->cr_last - h->cr_first + 1)) {
+			str_copy(c->err, "the server sent another part than the one asked for", sizeof(c->err));
+			goto out;
+		}
+		rs->ranged = 1;
+	}
 	if (status == 204 || status == 304) {
 		ok = 1;
 	} else {

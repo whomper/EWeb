@@ -24,6 +24,14 @@
 typedef struct {
 	int status;		/* 200, 404 ... */
 	long rate_left;		/* X-RateLimit-Remaining, -1 when not said */
+	/* a ranged request's answer: 1 when the server sent the range asked
+	   for (206, its Content-Range checked against it); 0 when it sent the
+	   whole document (a 200: the server keeps no ranges) */
+	int ranged;
+	/* Content-Range's: the bytes sent, first and last, and the document's
+	   whole length (-1 each when not said; a 416's "bytes * /n" gives the
+	   length alone) */
+	long range_first, range_last, range_total;
 } HTTPRESP;
 
 typedef struct {
@@ -39,6 +47,13 @@ typedef struct {
 	/* the most a wait for the server may take, ms (0: conn.c's 60 s; a
 	   media library's 15 s, its server on the LAN) */
 	long timeout_ms;
+	/* a part of the document (a video's MP4, read where it is played):
+	   the bytes range_from to range_to, both counted; range_to -1: to its
+	   end. Both 0: the whole of it (so bytes 0 to 0 alone can't be asked;
+	   0 to -1 asks for all of it as a range, to learn whether the server
+	   keeps ranges and the length). Asked in a GET with Range:, kept
+	   across redirects, never packed (no Accept-Encoding with it) */
+	long range_from, range_to;
 } HTTPREQ;
 
 /* the request, its answer's body appended to body, unpacked, at most max

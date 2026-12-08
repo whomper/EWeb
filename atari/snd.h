@@ -169,7 +169,10 @@ int snd_resume(void);
 int snd_paused(void);
 /* (from the tick) fewer than lead frames written ahead: silence put in up
    to lead. A stretch of it counts once in snd_underruns; its frames in
-   snd_silent, so the program's own place is snd_played() - snd_silent */
+   snd_silent, so the program's own place is snd_played() - snd_silent.
+   Frames the DMA played past what was written (a tick too late: the
+   XBIOS's, from GEM's turns) count in snd_silent too, the ring's old sound
+   not the program's */
 void snd_quiet(long lead);
 extern long snd_silent;
 

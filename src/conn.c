@@ -884,3 +884,20 @@ void conn_close_flush(CONN *c)
 	net_close_wait(c->h, 30);
 	free(c);
 }
+
+/* the bytes come and not yet read (conn.h). net_avail is atari/net_tos.c's,
+   weak: a program or test with a network of its own and no net_avail
+   links as before, and the stack's bytes count none */
+extern long net_avail(int slot) __attribute__((weak));
+long conn_waiting(CONN *c)
+{
+	long n, w;
+	if (!c)
+		return -1;
+	n = c->len - c->pos;
+	if (c->tls && (w = tls_waiting(c->tls)) > 0)
+		n += w;
+	if (net_avail && (w = net_avail(c->h)) > 0)
+		n += w;
+	return n;
+}
