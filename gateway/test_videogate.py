@@ -5,7 +5,7 @@
 aeravid, a stand-in yt-dlp (a script that answers as yt-dlp -J does) and
 the video on a small web server here; the stream read as EVideo reads it.
 Jellyfin's source against a stand-in Jellyfin on the loopback (the real
-one is the Pi's own, not this test's).
+one is the Gateway's own, not this test's).
 
     python3 video/test_videogate.py [AERAVID]       (make test builds aeravid)
 
@@ -58,7 +58,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             return super().send_head()
         size = os.path.getsize(path)
         a, _, b = rng[6:].partition("-")
-        start, end = int(a or 0), int(b) if b else size - 1
+        start, end = int(a or 0), min(int(b), size - 1) if b else size - 1   # (a range past the end: to the end)
         if start >= size:
             self.send_error(416)
             return None
@@ -274,6 +274,16 @@ def main():
         check((ver, fmt, w, h, fps, snd, rate, dur) == (1, 4, 320, 180, 1250, 0, 0, 4000),
               "the head: %s" % ((ver, fmt, w, h, fps, snd, rate, dur),))
         check(title == "A test card ? café ?", "the title in Latin-1, ? for what it lacks: %r" % title)
+        check(pk[0][1] == 0, "the head's flags 0: the title Latin-1")
+        # tenc=utf8: every script kept (Hebrew, decided 7 Dec 2026), the head marked
+        s2, _, b2 = g.get("/play?" + q(url=url, fmt="st4", w=320, h=200, fps=1250, tenc="utf8"))
+        pk2, _ = packets(b2)
+        tl2 = struct.unpack(">H", pk2[0][2][20:22])[0] if pk2 else 0
+        t2 = pk2[0][2][22:22 + tl2].decode("utf-8", "replace") if pk2 else ""
+        check(s2 == 200 and pk2[0][1] == 1 and t2 == "A test card \u2013 caf\u00e9 \u6f22",
+              "tenc=utf8: the title in UTF-8, the head's flags 1 (%r)" % t2)
+        s3, _, b3 = g.get("/play?" + q(url=url, fmt="st4", w=320, h=200, fps=1250, tenc="koi8"))
+        check(s3 == 400 and b"tenc" in b3, "tenc=koi8: 400")
         vs = [p for p in pk if p[0] == "V"]
         times = [struct.unpack(">L", p[2][:4])[0] for p in vs]
         check(45 <= len(vs) <= 50 and times == sorted(times) and times[0] == 0, "%d frames for 4 s at 12.5, in time order" % len(vs))
@@ -506,7 +516,44 @@ def main():
         s, pk, whole, hd, aps, data = sound(both, "s8m@12517", at=2)
         check(s == 200 and abs(len(data) - 2 * 12517) <= 12517 // 12 and struct.unpack(">L", aps[0][2][:4])[0] == 0,
               "at=2: the sound's last 2 s, its times from 0 (%d bytes)" % len(data))
-        for bad in ("s8m", "s8m@1000", "s8m@99999", "s32@12517", "S8M@12517"):
+        # G.711 u-law (m8m, m8s): a byte a sample, the Atari expanding it to 16 bits; the tone at
+        # its level (0.8: about 26000), its silence 0xFF
+        def ulaw(c):
+            u = ~c & 0xFF
+            t = (((u & 0x0F) << 3) + 0x84) << ((u & 0x70) >> 4)
+            return 0x84 - t if u & 0x80 else t - 0x84
+        s, pk, whole, hd, aps, data = sound(both, "m8m@12517")
+        sig = [ulaw(c) for c in data[12517:14517]]
+        check(s == 200 and hd[5:7] == (16, 12517) and abs(len(data) - 4 * 12517) <= 12517 // 12 and
+              contiguous(aps, 12517, 1) and 24000 < max(sig) < 28000 and -28000 < min(sig) < -24000,
+              "m8m: u-law mono, the tone at 16-bit's level (%d to %d), a byte a sample" % (min(sig), max(sig)))
+        s, pk, whole, hd, aps, data = sound(url, "m8s@12517")
+        check(s == 200 and hd[5] == 32 and abs(len(data) - 4 * 12517 * 2) <= 12517 * 2 // 12 and
+              data and all(c == 0xFF for c in data),
+              "m8s: a video without sound, u-law's silence (0xFF), %d bytes" % len(data))
+        # 12-bit (p12m, p12s): two samples in three bytes, the first's 12 bits then the second's; the
+        # tone at its level, the times of whole groups, silence 0
+        def unpack12(b):
+            out = []
+            for i in range(0, len(b) - 2, 3):
+                a = b[i] << 4 | b[i + 1] >> 4
+                c = (b[i + 1] & 15) << 8 | b[i + 2]
+                out += [(a - 4096 if a & 2048 else a) << 4, (c - 4096 if c & 2048 else c) << 4]
+            return out
+        s, pk, whole, hd, aps, data = sound(both, "p12m@12517")
+        sig = unpack12(data[3 * 12517 // 2 // 3 * 3:][:3000])
+        times = all(struct.unpack(">L", p[2][:4])[0] == n * 1000 // 12517
+                    for p, n in zip(aps, [0] + list(__import__("itertools").accumulate((p[4] - 4) * 2 // 3 for p in aps))))
+        check(s == 200 and hd[5:7] == (64, 12517) and abs(len(data) - 4 * 12517 * 3 // 2) <= 12517 // 8 and
+              all((p[4] - 4) % 6 == 0 for p in aps) and times and 25000 < max(sig) < 27000 and -27000 < min(sig) < -25000,
+              "p12m: 12-bit mono, three bytes for two samples, the tone at its level (%d to %d)" % (min(sig), max(sig)))
+        s, pk, whole, hd, aps, data = sound(url, "p12s@12517")
+        check(s == 200 and hd[5] == 128 and abs(len(data) - 4 * 12517 * 3) <= 12517 * 3 // 12 and data and not any(data),
+              "p12s: a video without sound, 12-bit stereo's silence, %d bytes" % len(data))
+        import videogate as vg
+        check(vg.pack12(struct.pack(">4h", 32767, -32768, 16, -9)) == bytes((0x7f, 0xf8, 0x00, 0x00, 0x1f, 0xff)),
+              "pack12: the extremes clipped to 12 bits, 16 one step, -9 rounded to -1")
+        for bad in ("s8m", "s8m@1000", "s8m@99999", "s32@12517", "S8M@12517", "m8x@12517", "m8m", "p12x@12517"):
             s, _, b = g.get("/play?" + q(url=both, fmt="st4", w=160, h=96, fps=1250, snd=bad))
             check(s == 400 and b"snd:" in b, "400 for snd=%s" % bad)
     finally:
@@ -557,7 +604,7 @@ def main():
         check(s == 403 and b"home network" in b, "without --allow-local, a home address: 403 (%r)" % b.strip())
     finally:
         g.stop()
-    # Jellyfin on the loopback (no --allow-local: it is the Pi's own, not the home network)
+    # Jellyfin on the loopback (no --allow-local: it is the Gateway's own, not the home network)
     jport = free_port()
     jh = lambda *a, **k: StandInJellyfin(*a, directory=www, **k)  # noqa: E731
     jsrv = http.server.ThreadingHTTPServer(("127.0.0.1", jport), jh)
@@ -628,7 +675,25 @@ def main():
     g = Gate(work, ["--jellyfin-port", str(jport)])
     try:
         s, _, b = g.get("/info?" + q(jf=JF_EP, key=JF_KEY))
-        check(s == 502 and b"Jellyfin isn't answering on the Pi." in b, "Jellyfin not running: 502, said so (%r)" % b.strip())
+        check(s == 502 and b"Jellyfin isn't answering on the Gateway." in b, "Jellyfin not running: 502, said so (%r)" % b.strip())
+    finally:
+        g.stop()
+    # a Gateway too slow for the video (its ffmpeg giving the frames at half their rate): the frames
+    # left out late, and the log saying the time went on ffmpeg, with the machine's load
+    slow = os.path.join(work, "slow-ffmpeg")
+    with open(slow, "w") as f:
+        f.write("#!%s\nimport subprocess, sys, time\n"
+                "p = subprocess.Popen(['ffmpeg'] + sys.argv[1:], stdout=subprocess.PIPE, close_fds=False)\n"
+                "while True:\n    b = p.stdout.read(65536)\n    if not b: break\n"
+                "    sys.stdout.buffer.write(b); sys.stdout.buffer.flush(); time.sleep(0.04)\n" % sys.executable)
+    os.chmod(slow, 0o755)
+    g = Gate(work, ["--allow-local", "--ffmpeg", slow])
+    try:
+        s, _, b = g.get("/play?" + q(url=url, fmt="tc16", w=320, h=200, fps=2500))
+        time.sleep(0.5)
+        glog = [l for l in open(os.path.join(work, "gate.log")).read().splitlines() if "watched a video" in l]
+        check(s == 200 and glog and "left out late" in glog[-1] and "waiting on ffmpeg (the Gateway's load" in glog[-1],
+              "a slow Gateway: the log says frames were left out, waiting on ffmpeg (%s)" % (glog[-1:] or "no line"))
     finally:
         g.stop()
     # only the Atari named by --allow

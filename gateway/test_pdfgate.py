@@ -133,6 +133,30 @@ def final(answer):
     return int(head.split()[1]), head.decode(), body
 
 
+
+class NagleTest(unittest.TestCase):
+    def test_accepted_socket_has_nodelay(self):
+        """each answer at once (TCP_NODELAY on the accepted socket, EPDF's OK
+        of 9 Dec 2026): with Nagle a kept-open connection's answers waited
+        about 44 ms for the Atari's delayed ACK"""
+        from http.server import ThreadingHTTPServer
+        seen = []
+
+        class Probe(pdfgate.Handler):
+            def handle(self):
+                seen.append(self.connection.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Probe)
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with socket.create_connection(srv.server_address, timeout=3) as c:
+                c.recv(1)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(seen, [1])
+
 class Gate(unittest.TestCase):
     real = None
 
@@ -216,6 +240,19 @@ class Gate(unittest.TestCase):
             status, _, body = final(post(self.port, q, PDF))
             self.assertEqual(status, 400, q)
 
+    def test_truecolour(self):
+        """truecolour=1 (EPDF 2.60; decided 8 Dec 2026) is aerapdf's
+        --true-colour, for a 15 to 32-bit screen; without it, none; any
+        other value refused"""
+        status, _, body = final(post(self.port, "?pages=colour&truecolour=1", PDF))
+        self.assertEqual(status, 200)
+        self.assertTrue(body.endswith(b" --true-colour"), body)
+        status, _, body = final(post(self.port, "?pages=colour", PDF))
+        self.assertNotIn(b"--true-colour", body)
+        for q in ("?truecolour=0", "?truecolour=2", "?truecolour=", "?truecolour=yes"):
+            status, _, body = final(post(self.port, q, PDF))
+            self.assertEqual(status, 400, q)
+
     @unittest.skipUnless(os.environ.get("AERAPDF"), "AERAPDF names no real aerapdf")
     def test_real_keep(self):
         """keep=1 through the real aerapdf: each page's original in the
@@ -239,6 +276,33 @@ class Gate(unittest.TestCase):
         subprocess.run([real, "--fonts", fonts, "--keep-original", src, out], check=True, stdout=subprocess.DEVNULL)
         with open(out, "rb") as f:
             self.assertEqual(got, f.read())
+
+    @unittest.skipUnless(os.environ.get("AERAPDF"), "AERAPDF names no real aerapdf")
+    def test_real_truecolour(self):
+        """truecolour=1 through the real aerapdf (EPDF 2.60): every page's
+        /Colour in /DeviceRGB; 16 pens without it: the pages in those pens"""
+        real = os.path.abspath(os.environ["AERAPDF"])
+        fonts = os.path.abspath(os.environ.get("AERAPDF_FONTS", "/usr/share/fonts/truetype/liberation"))
+        src = os.path.join(self.dir, "small.pdf")
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "pdf",
+                                                     "small-pdf.py"), src, "2"], check=True)
+        pdfgate.Config.aerapdf, pdfgate.Config.fonts = real, fonts
+        old = pdfgate.Config.seconds
+        pdfgate.Config.seconds = 300
+        pens = "".join("%02x%02x%02x" % (i * 16, i * 16, i * 16) for i in range(16))
+        try:
+            with open(src, "rb") as f:
+                pdf = f.read()
+            status, _, rgb = final(post(self.port, "?pages=colour&truecolour=1&column=600&aspect=16", pdf))
+            self.assertEqual(status, 200, rgb[:200])
+            status, _, pal = final(post(self.port, "?pages=colour&column=600&aspect=16&pens=" + pens, pdf))
+            self.assertEqual(status, 200, pal[:200])
+        finally:
+            pdfgate.Config.seconds = old
+        self.assertRegex(rgb, rb"/ColorSpace /DeviceRGB /BitsPerComponent 8")
+        self.assertNotRegex(rgb, rb"/ColorSpace \[/Indexed")
+        self.assertRegex(pal, rb"/ColorSpace \[/Indexed /DeviceRGB 15 ")
+        self.assertNotRegex(pal, rb"/ColorSpace /DeviceRGB")
 
     def test_pens(self):
         """pens=, column= and aspect= (EPDF 2.41) go to aerapdf as
@@ -438,7 +502,8 @@ class Gate(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertIn(b"--password-fd", body)
         self.assertNotIn(secret.encode(), body)
-        log = err.getvalue()
+        # (pdfgate's own lines: Python's warnings name python3.13 and addresses)
+        log = "".join(line for line in err.getvalue().splitlines(True) if line.startswith("pdfgate: "))
         self.assertIn("401", log)
         for x in (secret, b64, "not-the-one", "X-PDF-Password", str(len(secret.encode()))):
             self.assertNotIn(x, log)

@@ -411,12 +411,46 @@ class LibraryTest(unittest.TestCase):
         self.ask(f, "SITE PREPARE /Letter.pdf")
         run = self.aerapdf_runs()[-1]
         self.assertEqual(run[run.index("--pens-hex") + 1], pens)
-        with self.assertRaises(ftplib.error_perm):
-            f.sendcmd("SITE VARIANT translate=de")
         f.sendcmd("SITE VARIANT RESET")
         f.sendcmd("SITE VARIANT pages=purple")
         prelim, final = self.ask(f, "SITE PREPARE /Letter.pdf")
         self.assertTrue(final.startswith("501"), final)
+
+    def test_translated_variant(self):
+        """translate=CODE (decided 7 Dec 2026, EPDF's request): the copy
+        made with each page's text translated on the Pi (aerapdf's
+        --translate, through translateclient), a variant of its own beside
+        the plain one; a language that isn't one refused at PREPARE"""
+        f = self.ftp()
+        f.sendcmd("SITE VARIANT pages=mono")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("200 ready"))
+        self.assertNotIn(b"--translate", self.get(f, "RETR /Letter.pdf"))
+        self.assertEqual(f.sendcmd("SITE VARIANT translate=el"), "200 variant set")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("200 ready"))
+        run = self.aerapdf_runs()[-1]
+        self.assertEqual(run[run.index("--translate") + 1], "el")
+        self.assertTrue(run[run.index("--translator") + 1].endswith("translateclient.py"))
+        self.assertEqual(len(self.aerapdf_runs()), 2)       # (two variants: the plain one and the translated)
+        self.assertEqual(len(os.listdir(os.path.join(self.root, ".aera", "variants"))), 2)
+        f.sendcmd("SITE VARIANT RESET")
+        f.sendcmd("SITE VARIANT translate=Greek")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("501"))
+
+    def test_truecolour_variant(self):
+        """truecolour=1 (EPDF 2.60; decided 8 Dec 2026): a true-colour
+        screen's copy (aerapdf's --true-colour), a variant of its own beside
+        the plain one; any other value refused at PREPARE"""
+        f = self.ftp()
+        f.sendcmd("SITE VARIANT pages=colour")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("200 ready"))
+        self.assertNotIn("--true-colour", self.aerapdf_runs()[-1])
+        self.assertEqual(f.sendcmd("SITE VARIANT truecolour=1"), "200 variant set")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("200 ready"))
+        self.assertIn("--true-colour", self.aerapdf_runs()[-1])
+        self.assertEqual(len(os.listdir(os.path.join(self.root, ".aera", "variants"))), 2)
+        f.sendcmd("SITE VARIANT RESET")
+        f.sendcmd("SITE VARIANT truecolour=2")
+        self.assertTrue(self.ask(f, "SITE PREPARE /Letter.pdf")[1].startswith("501"))
 
     def test_aerapdf_fails(self):
         os.environ["LIB_AERAPDF"] = "--fail"

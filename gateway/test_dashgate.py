@@ -27,6 +27,14 @@ def wait_for(cond, seconds=3):
     return False
 
 
+class NagleTest(unittest.TestCase):
+    def test_no_nagle(self):
+        """each answer at once (TCP_NODELAY): with Nagle a kept-open
+        connection's answers each waited about 40 ms for a delayed ACK"""
+        self.assertTrue(dashgate.Handler.disable_nagle_algorithm)
+        self.assertTrue(dashgate.AdminHandler.disable_nagle_algorithm)
+
+
 class StatsTest(unittest.TestCase):
     def test_counts(self):
         st = dashgate.Stats()
@@ -259,7 +267,7 @@ class PageTest(unittest.TestCase):
         d = json.loads(body)
         self.assertEqual(sorted(d), ["ataris", "computer", "events", "gateway", "services", "settings"])
         self.assertEqual([s["key"] for s in d["services"]],
-                         ["mail", "dav", "ftp", "web", "pdf", "translate", "radio", "update", "video", "claude"])
+                         ["mail", "dav", "ftp", "web", "pdf", "translate", "radio", "update", "video", "backup", "claude"])
 
     def test_who_may_see_it(self):
         dashgate.Config.allow = ["192.168.1.40"]
