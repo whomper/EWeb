@@ -1609,7 +1609,7 @@ class Handler(BaseHTTPRequestHandler):
             snap = BRIDGE.ask(url, Config.snapshot_wait)
             if snap:
                 title = snap.get("title") or url
-        n = int(time.time() * 10)
+        n = live_n()
         if BRIDGE.gone():
             why = BRIDGE.why()
             screen = LIVE_GONE % {"why": html.escape(why[0].upper() + why[1:], quote=False)}
@@ -1893,6 +1893,21 @@ LIVE = {}           # EWeb's page size (page), and the last picture's place and 
 LIVE_VIEW = (1024, 768)     # the browser's view when EWeb gives no size (as the screen was before 1.16)
 LIVE_ROW = 30               # the Go to row above the picture, in EWeb's first screen
 
+
+
+LIVE_N = threading.Lock()
+
+
+def live_n():
+    """a number for this page's picture, one no earlier page had: the time
+    in tenths of a second (so that EWeb's cache keeps no older picture after
+    a restart), and one more than the last when two pages come in the same
+    tenth (without Nagle's waits they do, and the second showed the first
+    one's picture)"""
+    with LIVE_N:
+        n = max(int(time.time() * 10), LIVE.get("last_n", 0) + 1)
+        LIVE["last_n"] = n
+    return n
 
 def live_shot():
     """the browser's screen now ({"pic", "w", "ox", "oy", "areas", "typing"}),

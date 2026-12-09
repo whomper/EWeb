@@ -87,7 +87,10 @@ it sent, so a frame the Atari's link can't take in its time is left out
 and the next carries the change. Over kbs, the threshold goes up, then the
 frame rate halves. An Atari that stops reading (paused, its memory full)
 stops the clock: a send held a second or more is time the video waited,
-not frames to leave out. After 10 minutes the connection is closed.
+not frames to leave out; so does a source that stands still (ffmpeg's
+frame a second or more after the last), and a read of it that gets
+nothing for STALL_S is asked again from the byte it reached (ffmpeg's
+reconnect). After 10 minutes the connection is closed.
 
 The rules are aeragate's: the home network only, or --allow; nothing on
 the home network reached without --allow-local: yt-dlp and ffmpeg go out
@@ -401,6 +404,10 @@ def child_env():
     no no_proxy can send them round videogate's checked proxy"""
     return {k: v for k, v in os.environ.items()
             if k.lower() not in ("no_proxy", "http_proxy", "https_proxy", "all_proxy", "ftp_proxy")}
+
+
+SOURCE_HELD = 1.0  # a frame ffmpeg gave this long after the last: its source stood still, the clock held
+STALL_S = 10       # seconds a source may send nothing before ffmpeg asks for it again
 
 
 def probe(url, height=0, stop=None, sound=False):
@@ -826,6 +833,12 @@ class Handler(BaseHTTPRequestHandler):
 
         def source(u, video=False):
             o = ["-headers", hdrs] if hdrs else []
+            # a read that gets nothing for STALL_S is an error, and ffmpeg asks again from the byte it
+            # had reached: a video site's server that stops sending mid-file (YouTube's, 9 Dec 2026: a
+            # long video's stream stood still, ffmpeg waited 732 s with the Gateway idle) costs a pause
+            # (only options ffmpeg 4.3 has, Raspberry Pi OS bullseye's: an option it doesn't know stops
+            # every video; -reconnect alone asks again after a read's error, the timeout's included)
+            o += ["-rw_timeout", str(STALL_S * 1000000), "-reconnect", "1", "-reconnect_delay_max", "4"]
             if video:
                 # the decoding cheaper, unseen at the Atari's sizes: no deblocking, the decoder's fast
                 # path, and where at most half the frames are kept, the non-reference ones not decoded
@@ -958,7 +971,10 @@ class Handler(BaseHTTPRequestHandler):
                 t0 = time.time()
                 fr = read_exactly(dec.stdout, frame)
                 if start is not None:
-                    waited[0] += time.time() - t0
+                    w = time.time() - t0
+                    waited[0] += w
+                    if w >= SOURCE_HELD:
+                        held[0] += w    # (the source stood still: time the video waited, not frames to leave out)
                 if len(fr) < frame:
                     break
                 pts = i / fps
