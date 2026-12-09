@@ -27,6 +27,33 @@ def wait_for(cond, seconds=3):
     return False
 
 
+class AutoUpdateShownTest(unittest.TestCase):
+    """the dashboard's Settings say the automatic update: every N hours, or
+    off; not in Docker, where a release is a new image"""
+
+    def setUp(self):
+        self.units = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.units, True))
+        self.saved = dashgate.Config.units, dashgate.Config.docker
+        dashgate.Config.units = self.units
+        self.addCleanup(lambda: setattr(dashgate.Config, "units", self.saved[0]))
+        self.addCleanup(lambda: setattr(dashgate.Config, "docker", self.saved[1]))
+
+    def html(self, docker=False):
+        dashgate.Config.docker = docker
+        d = {"settings": dashgate.settings({"web": {"args": []}}),
+             "services": [{"key": "web", "state": "running"}],
+             "gateway": {"where": "container" if docker else "systemd"}}
+        return dashgate.part_settings(d)
+
+    def test_shown(self):
+        self.assertIn("<dt>Automatic update</dt><dd class=\"\">off</dd>", self.html())
+        with open(os.path.join(self.units, "aera-gateway-autoupdate.timer"), "w") as f:
+            f.write("[Timer]\nOnUnitActiveSec=24h\n")
+        self.assertIn("every 24 hours", self.html())
+        self.assertNotIn("Automatic update", self.html(docker=True))
+
+
 class NagleTest(unittest.TestCase):
     def test_no_nagle(self):
         """each answer at once (TCP_NODELAY): with Nagle a kept-open
@@ -481,6 +508,42 @@ class AdminTest(unittest.TestCase):
         _, _, body = self.ask("GET", "/s/web", cookie=cookie)
         self.assertIn("Done", body)
         self.assertIn("webgate is running.", body)
+
+    def test_the_automatic_update(self):
+        """its card on the first page: now off, then set to every 12 hours,
+        then shown on, with a way to turn it off; a wrong number asks nothing"""
+        timer = os.path.join(dashgate.Config.units, "aera-gateway-autoupdate.timer")
+        self.addCleanup(lambda: os.path.exists(timer) and os.remove(timer))
+        cookie = self.sign_in()
+        _, _, body = self.ask("GET", "/", cookie=cookie)
+        self.assertIn("Automatic update", body)
+        self.assertIn("Now: off.", body)
+        self.assertNotIn("Turn off", body)
+        csrf = self.csrf(cookie)
+        del self.asked[:]
+        status, r, _ = self.ask("POST", "/auto", {"csrf": csrf, "every": "12"}, cookie)
+        self.assertEqual((status, r.getheader("Location")), (303, "/"))
+        self.assertEqual([(q["do"], q["every"]) for q in self.asked], [("auto", 12)])
+        with open(timer, "w") as f:                 # (what the installer writes)
+            f.write("[Timer]\nOnBootSec=15min\nOnUnitActiveSec=12h\n")
+        _, _, body = self.ask("GET", "/", cookie=cookie)
+        self.assertIn("Done.", body)
+        self.assertIn("Now: on, every 12 hours.", body)
+        self.assertIn('value="12"', body)
+        self.assertIn("Turn off", body)
+        del self.asked[:]
+        self.assertEqual(self.ask("POST", "/auto", {"csrf": csrf, "every": "0"}, cookie)[0], 303)
+        self.assertEqual([(q["do"], q["every"]) for q in self.asked], [("auto", 0)])
+        del self.asked[:]
+        for bad in ("169", "x", ""):
+            self.assertEqual(self.ask("POST", "/auto", {"csrf": csrf, "every": bad}, cookie)[0], 303)
+        self.assertEqual(self.asked, [])
+        _, _, body = self.ask("GET", "/", cookie=cookie)
+        self.assertIn("It didn't work.", body)
+        self.assertIn("the hours are 1 to 168", body)
+        # never without the token
+        self.assertEqual(self.ask("POST", "/auto", {"csrf": "x", "every": "6"}, cookie)[0], 403)
+        self.assertEqual(self.asked, [])
 
     def test_a_restart(self):
         cookie = self.sign_in()

@@ -73,9 +73,26 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         return f
 
 
-def serve(folder):
+class Stalls(Quiet):
+    """a server that stops sending once, a third of the way through a file's first answer, and
+    holds the connection open (YouTube's, 9 Dec 2026); every other answer whole"""
+    stalled = set()
+    asked = []
+
+    def copyfile(self, src, dst):
+        Stalls.asked.append(self.headers.get("Range", ""))
+        if self.path in Stalls.stalled:
+            return super().copyfile(src, dst)
+        Stalls.stalled.add(self.path)
+        n = os.fstat(src.fileno()).st_size // 3
+        dst.write(src.read(n))
+        dst.flush()
+        time.sleep(40)
+
+
+def serve(folder, handler=None):
     port = free_port()
-    h = lambda *a, **k: Quiet(*a, directory=folder, **k)  # noqa: E731
+    h = lambda *a, **k: (handler or Quiet)(*a, directory=folder, **k)  # noqa: E731
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), h)
     srv.handle_error = lambda *a: None      # (ffmpeg closes a connection it has seeked away from)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -696,6 +713,36 @@ def main():
               "a slow Gateway: the log says frames were left out, waiting on ffmpeg (%s)" % (glog[-1:] or "no line"))
     finally:
         g.stop()
+    # a video site's server that stops sending mid-file: ffmpeg asks again from where it was, and
+    # the video plays to its end (it waited for ever before, 9 Dec 2026)
+    ssrv, sport = serve(www, Stalls)
+    stall_url = "http://127.0.0.1:%d/stalls" % wport     # (a name that resolves: the address check)
+    known[stall_url] = {"title": "stalls", "duration": 4, "width": 480, "height": 270,
+                        "url": "http://127.0.0.1:%d/clip.mkv" % sport}
+    with open(os.path.join(work, "known.json"), "w") as f:
+        json.dump(known, f)
+    g = Gate(work, ["--allow-local"])
+    try:
+        t0 = time.time()
+        s, _, b = g.get("/play?" + q(url=stall_url, fmt="tc16", w=320, h=200, fps=1250), timeout=90)
+        took = time.time() - t0
+        pk, whole = packets(b)
+        vs = [p for p in pk if p[0] == "V"]
+        check(s == 200 and 45 <= len(vs) <= 50 and pk[-1][0] == "E" and took < 35 and len(Stalls.asked) >= 2,
+              "a server that stops sending: asked again (%s), played to its end, %d frames in %.0f s" %
+              (", ".join(r or "whole" for r in Stalls.asked), len(vs), took))
+    finally:
+        g.stop()
+        ssrv.shutdown()
+    # the options videogate gives ffmpeg's inputs: only ones ffmpeg 4.3 has (Raspberry Pi OS bullseye's;
+    # its http.c and avio.c at n4.3.6): one it doesn't know stops every video (9 Dec 2026)
+    ff43 = {"headers", "skip_loop_filter", "flags2", "skip_frame", "ss", "i", "rw_timeout", "reconnect",
+            "reconnect_at_eof", "reconnect_streamed", "reconnect_delay_max", "protocol_whitelist", "http_proxy",
+            "hide_banner", "loglevel", "nostdin", "map", "sn", "dn", "threads", "vf", "f", "pix_fmt", "vn",
+            "ac", "ar", "t", "v", "version"}
+    import re
+    used = set(re.findall(r'"-([a-z_0-9]+)"', open(os.path.join(HERE, "videogate.py")).read()))
+    check(used <= ff43, "ffmpeg's options all ffmpeg 4.3's (%s)" % (", ".join(sorted(used - ff43)) or "none else"))
     # only the Atari named by --allow
     g = Gate(work, ["--allow", "192.168.1.77"])
     try:
