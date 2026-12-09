@@ -73,6 +73,7 @@ SERVICES = [
     ("radio", "radiogate", "radiogate.py", "EPlay", "web radio as MP3", [8580]),
     ("update", "updategate", "updategate.py", "EUpdate", "HTTP to GitHub's HTTPS", [8680]),
     ("video", "videogate", "videogate.py", "EVideo", "videos in the Atari's own frames", [8780]),
+    ("backup", "backupgate", "backupgate.py", "EBackup", "backups kept as versions", [8980]),
     ("claude", "claude-st", "claude_bridge.py", "ClaudeST", "STinG to claude.ai", [2323]),
 ]
 BY_KEY = {s[0]: s for s in SERVICES}
@@ -995,6 +996,9 @@ FILES = {"/dash.css": ("text/css; charset=utf-8", CSS), "/dash.js": ("text/javas
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "dashgate/" + VERSION
     protocol_version = "HTTP/1.1"
+    # an answer's head and body go out at once: with Nagle, a kept-open
+    # connection's every answer waited for the browser's delayed ACK
+    disable_nagle_algorithm = True
     stats = None
 
     def log_message(self, fmt, *args):
@@ -1318,6 +1322,9 @@ def service_body(key, d, found, sess, log, said):
 class AdminHandler(http.server.BaseHTTPRequestHandler):
     server_version = "dashgate/" + VERSION
     protocol_version = "HTTP/1.1"
+    # an answer's head and body go out at once: with Nagle, a kept-open
+    # connection's every answer waited for the browser's delayed ACK
+    disable_nagle_algorithm = True
     stats = None
     admin = None
 

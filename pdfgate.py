@@ -115,6 +115,7 @@ OPTIONS = {
     "translate": ("--translate", None),     # a language, ISO 639-1
     "thumbs": ("--thumbs", ("1",)),         # each page's preview (EPDF 2.33; decided 15 Nov 2026)
     "keep": ("--keep-original", ("1",)),    # each page's original kept, /AERA /Original (EPDF 2.50; 29 Nov 2026)
+    "truecolour": ("--true-colour", ("1",)),   # true-colour screen's pages (EPDF 2.60; decided 8 Dec 2026)
     # Faster display (EPDF 2.41; decided 17 Nov 2026): the Atari's screen's
     # pens by hardware register (2 to 256, 6 hex digits each), EPDF's text
     # column in pixels and a pixel's height to its width x 16; each picture
@@ -162,7 +163,7 @@ def flags(query):
         if k == "double":
             if v == "0":
                 out.append("--normal-pages")
-        elif k in ("thumbs", "keep"):
+        elif k in ("thumbs", "keep", "truecolour"):
             out.append(flag)
         else:
             out += [flag, v]
@@ -192,6 +193,9 @@ def limits(pid):
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "pdfgate/" + VERSION
+    # each answer's head at once (TCP_NODELAY): with Nagle the body, or a
+    # kept-open connection's next answer, waited for the Atari's delayed ACK
+    disable_nagle_algorithm = True
     timeout = 120                       # a connection silent this long is closed
 
     def log_message(self, fmt, *args):

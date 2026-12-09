@@ -1177,6 +1177,11 @@ def tls_of(conn):
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "webgate/" + VERSION
+    # each answer goes out at once (TCP_NODELAY): its head and body are two
+    # writes, and with Nagle every answer on a kept-open connection waited for
+    # the Atari's delayed ACK, about 44 ms a piece, picture or prefetch.
+    # ExtHandler (webgate-ext's 127.0.0.1 server) takes it from here
+    disable_nagle_algorithm = True
 
     where = "-"             # the server a request goes to, for the log
     for_browser = False     # ExtHandler: the Pi's own browser, not an Atari

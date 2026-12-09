@@ -58,8 +58,12 @@ QUIET = 2                       # seconds without a change in the tree before it
 LITTER = re.compile(r"^(\..*|Thumbs\.db|desktop\.ini|Icon\r)$", re.I)
 LOGIN_RESCAN = 60               # a login checks the tree when the last check is older than this
 LOGIN_WAIT = 10                 # seconds a login waits for that check, at most
+# (translate: each page's text also translated, by translategate on the Pi,
+# as pdfgate's translate=; a translated copy is a variant of its own:
+# decided 7 Dec 2026, EPDF's request, so that text the Atari's characters
+# lack is translated from the document itself)
 VARIANT_OPTIONS = ("pages", "photos", "pictures", "page_width", "picture_width", "double", "pens", "column", "aspect",
-                   "thumbs", "keep")
+                   "thumbs", "keep", "translate", "truecolour")
 
 
 LOCKED = "locked"                # Tools.index: a PDF that needs a password

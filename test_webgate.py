@@ -85,6 +85,37 @@ DOCS = {
 }
 
 
+class NagleTest(unittest.TestCase):
+    """each answer at once: with Nagle on, a kept-open connection's answers
+    (head and body, two writes) each waited about 44 ms for a delayed ACK"""
+
+    def test_no_nagle(self):
+        for handler in (webgate.Handler, webgate.ExtHandler):
+            seen = []
+
+            class Probe(handler):
+                def setup(self):
+                    super().setup()
+                    seen.append(self.connection.getsockopt(
+                        socket.IPPROTO_TCP, socket.TCP_NODELAY))
+                    self.close_connection = True
+
+                def handle(self):
+                    pass
+
+            srv = ThreadingHTTPServer(("127.0.0.1", 0), Probe)
+            srv.daemon_threads = True
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                with socket.create_connection(srv.server_address, timeout=3) as c:
+                    c.recv(1)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+            self.assertEqual(len(seen), 1, handler.__name__)
+            self.assertTrue(seen[0], handler.__name__)
+
+
 class Upstream(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     seen = []
