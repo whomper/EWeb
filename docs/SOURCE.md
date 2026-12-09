@@ -10,7 +10,7 @@ docs/NSBENCH.TXT      NSBENCH's guide, as it goes into a release
 docs/PICBENCH.TXT     PICBENCH's guide, as it goes into a release
 docs/EWGET.TXT        EWGET's guide, as it goes into a release
 docs/help/            the guide's window picture (WINDOW.IMG, a Hatari capture)
-gateway/              AERA-Gateway's services for the Raspberry Pi, webgate.py (EWeb's) among them:
+gateway/              the AERA Gateway's services, webgate.py (EWeb's) among them:
                       a read-only copy (tools/sync-gateway.sh)
 ui/                   EWEB.PRG's GEM side: the window, the toolbar (its pictures in
                       tbicons.h, made by tools/mktbicons.py), the page on the screen

@@ -19,7 +19,7 @@ it, and how EWeb gets past CAPTCHAs.
 | DSP and 68030 | **The DSP for any work it does faster; code tuned for the 68030** (19 Oct 2026) | Beyond the TLS handshake's sums, the DSP takes whatever it does faster than the 68030 (decoding pictures, for one). EWeb's code is tuned for the 68030 (its 32-bit multiply and divide, longs at any address, its caches). So the releases are two: `EWEB.PRG`, 68030 code, and an ST edition, `EWEBST.PRG`, 68000 code (the plan, below). |
 | 256 colours | **EWeb's own palette, with a setting** (23 Oct 2026) | TOS's 256 colours have no pale tints, so pastel backgrounds, translucent colours and pictures come out grey or coarse. EWeb sets a palette of its own while it runs in 256 colours, and gives TOS's back when it quits, with a setting to keep TOS's (EWeb's own 256 colours, below). |
 | ST memory | **1 MB is no longer a target** (23 Oct 2026) | EWeb's ST edition only (the family's rule for the others stays) no longer has to fit a 1 MB ST (the AERA Orchestrator's rule of 20 Oct 2026, kept up to 0.27). Its buffers are the Falcon's again and its rigs dropped the 1 MB machine (The ST edition, below); it is tested on the 1040 ST with 4 MB, with the family's accessories loaded too, and no 2 MB machine is added for now. |
-| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the colour rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Pi (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
+| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the colour rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Gateway (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
 | File names | **Lowercase** (2 Nov 2026; the guidelines' 6.6) | On MiNT's ext2 `EWEB.INF` and `eweb.inf` are two files, and a tester's programs missed their own. Every file EWeb opens or makes by a name of its own is lowercase (`eweb.inf`, `eweb.log`, `eweb.key`, `cookies.txt`, `history.txt`, `bookmark.htm`, `cache\` with `ewebnn.pak`, `ewebnn.lst` and `eweb.idx`, `eweb.fnt`, `ewebjs.ovl`, `tls.ovl`, `cacert.pem`, `roots.dat`, `seed.dat`, `sigs.dat`, `eweb.hyp`, common's `crash.log`), and so is every file of a release and its zip, `eweb-x.y.zip` (`make dist`), and the file selector's mask (`*.htm`, which a case-sensitive drive needs to show `bookmark.htm` and saved pages); a fresh start, so nothing looks for an earlier install's capital names (an ext2 user deletes the old folder and installs anew). Names shown to the user (`EWEB.INF` in texts and the help), AES names, and the names of pages saved or downloaded stay as they are. The measuring tools (`EWGET.TTP` and the others), not shipped, keep theirs. |
 | Saving on plain TOS | **The family's save dialog again** (decided 27 Nov 2026) | 1.27 saved through the AES's file selector on plain TOS (decided 26 Nov 2026), as the family's dialogs were taken to leave a press held after them. 1.27 with no family dialog at all showed the same held press after the download's box (2 runs of 6; the AERA Orchestrator's bisection, 27 Nov 2026), so it is the box's own, and SYSFSEL= alone chooses again. |
 | Cookies from a Mac | **File > Import cookies..., after EWEB.ACC's release** (decided 27 Nov 2026); **the Mac's page linked from the README** (28 Nov 2026: in the repository, not a release's file: any asset that isn't a zip turns off EUpdate's unpacking) | A login made in Safari carried to EWeb: `tools/safari-cookies.html`, a page opened in a browser on the Mac (no Terminal, the owner's choice; nothing leaves the page, no value shown), lists Safari's sites with search, sorting, Select all and Unselect, and saves the ticked ones' cookies to `safari-cookies.txt` in Netscape's form (`tools/safari-cookies.py` does the same in the Terminal for the sites named); EWeb reads it in 32 KB pieces (an export of every site was 860 KB), puts each cookie through the store as its site's own Set-Cookie (the limits, Secure from https only), and offers to delete the file, which holds logins in clear text (Delete the default). The log has the count only. |
@@ -35,7 +35,7 @@ it, and how EWeb gets past CAPTCHAs.
 | A long draw | **Whole on the Falcon and TT, as 0.69; in pieces on the ST** (the owner, 4 and 7 Nov 2026) | On 7 Nov 2026, after a day's work to make pieces as fast as whole (full-height runs, bands ending between lines, pieces one after another while no key waits: none closed the gap; per piece the screen taken, the mouse hidden and the window's rectangles walked again, about 10 ms of a stock Falcon's), then decided for the ST alone. The 8 MHz ST draws a long page in pieces (its window answered after 0.76 s on the news page, against 3.3 s whole; the page done 12 to 17 % later); `EWEB.PRG` draws whole (`win_whole_only`: 0 in the ST edition). Before that: | Performance never goes backwards (decided 7 Nov 2026: only ever better). The family's rule of 4 Nov (a draw over 300 ms in pieces of at most 100 ms, keys answered between) made EWeb's pages finish later than 0.69's whole draw: on the stock Falcon (Falcon-4:16) 5 to 14 % (home 610 ms against 569, news 1090 against 954), on an 8 MHz ST in 300 ms pieces (the owner's choice for the ST) 9 to 18 %, in 100 ms ones 58 to 105 %. So EWeb draws whole, and the drawing is made faster until a page in pieces finishes no later than 0.69's whole; then the pieces are switched on (`win_whole_only` in `ui/win.c`). The pieces' code stays, measured by the speed build's `DRAWPIECES=1` (`tests/hatari/speed.py --pieces`; `AESWHOLE`, the time to the finished picture): whole or pieces told before the draw by the dearest rows lately, an ST's pieces up to 300 ms in bands of 32 rows. |
 | A window a page's script opens | **From a click or a key of the user's** (decided 7 Nov 2026) | As browsers: `window.open` opens a window while the user's click or key is handled; at other times (as the page loads, from a timer) it is null, as a blocker of pop-ups answers. What the script writes into the `about:blank` it opened is that window's page, with its opener's site. (webdriveruniversity.com's AI Playground, New Tab; DESIGN.md, The AI Playground in use.) |
 | The mouse over a page | **Its scripts hear it; a click is the hover** (decided 8 Nov 2026: of hover as on a PC, a click as the hover, or none) | A page's scripts are told of the mouse as browsers tell them (mouseover, mouseout, mouseenter, mouseleave as it goes from element to element; mousedown, mouseup, click, dblclick; a drag whose press a script takes: mousemove with the button held), which costs nothing on a page that doesn't listen. What a page's CSS shows with the mouse over an element (`.menu:hover .submenu`, a hover menu) a click on that element shows, until the next click elsewhere, as on a phone: a page is laid out again only for a click that opens or closes such a thing, never as the mouse moves (on the stock Falcon a layout is 0.1 to 0.5 s on a small page, seconds on a big one). A :hover that only colours the element under the mouse is left out. (webdriveruniversity.com's Actions and Scrolling; DESIGN.md, The mouse.) |
-| Colours in 16 and 256 colours | **Solid steps, the page's own colours, softer mixing, the Gateway's palette** (decided 8 Nov 2026, from his photos of yaary.music in 256 colours) | A CSS gradient is painted in solid steps, each the screen's nearest colour, not as a 4 x 4 mix of pens (its dots, and the text on them dotted); a gradient that is partly transparent is mixed with what is under it. In 256 colours some of EWeb's own palette entries go to the page's own colours (its buttons, cards, gradients), the pictures using the rest. **A picture's pixels near a page colour take it** (decided 16 Nov 2026, from pouet.net, whose background tile of nearly the page's blue came as a cloud of dots over the page's solid blue): within 8 of it in each part (12 for a 2 x 2 block's mean where only the picture's pens are kept: the disk cache's, the Pi's), in a copy of its pens made for the page in front (`img_page_colours`, `var_snap` in `src/browse/img.c`; its own pens unchanged, the disk cache keeps those); photos keep their dither but where they come that near. Its cost with 1.19's layout fixes, against 1.18 (paired, the minimum of each), accepted by the owner for 1.19 (17 Nov 2026, "Release now"): pages whole 6 ms later, the news page on `Falcon-4:16` 814 -> 820 ms, the home page and the sample page under NVDI at 256 colours 644 -> 650 and 559 -> 565. Pictures' error diffusion is softer (less grain, a little flatter), everywhere, Direct too. Through the Gateway, a page's 239 colours are chosen from all its pictures (lazy ones too: EWeb names them all to webgate at once) and its CSS before the first picture is sent, a second or two later than now; Direct keeps the fixed colours (it can't know the pictures in advance). |
+| Colours in 16 and 256 colours | **Solid steps, the page's own colours, softer mixing, the Gateway's palette** (decided 8 Nov 2026, from his photos of yaary.music in 256 colours) | A CSS gradient is painted in solid steps, each the screen's nearest colour, not as a 4 x 4 mix of pens (its dots, and the text on them dotted); a gradient that is partly transparent is mixed with what is under it. In 256 colours some of EWeb's own palette entries go to the page's own colours (its buttons, cards, gradients), the pictures using the rest. **A picture's pixels near a page colour take it** (decided 16 Nov 2026, from pouet.net, whose background tile of nearly the page's blue came as a cloud of dots over the page's solid blue): within 8 of it in each part (12 for a 2 x 2 block's mean where only the picture's pens are kept: the disk cache's, the Gateway's), in a copy of its pens made for the page in front (`img_page_colours`, `var_snap` in `src/browse/img.c`; its own pens unchanged, the disk cache keeps those); photos keep their dither but where they come that near. Its cost with 1.19's layout fixes, against 1.18 (paired, the minimum of each), accepted by the owner for 1.19 (17 Nov 2026, "Release now"): pages whole 6 ms later, the news page on `Falcon-4:16` 814 -> 820 ms, the home page and the sample page under NVDI at 256 colours 644 -> 650 and 559 -> 565. Pictures' error diffusion is softer (less grain, a little flatter), everywhere, Direct too. Through the Gateway, a page's 239 colours are chosen from all its pictures (lazy ones too: EWeb names them all to webgate at once) and its CSS before the first picture is sent, a second or two later than now; Direct keeps the fixed colours (it can't know the pictures in advance). |
 | TT-RAM | **All of it but a share left for other programs, a setting** (4 Nov 2026; Phase 2) | The program and its memory are already in TT-RAM without EWeb's code knowing (common's heap asks for TT-RAM first). Its fixed ceilings go (pages kept for Back and Forward a quarter of the free TT-RAM up to 24 MB, pictures an eighth up to 16 MB, eight windows): EWeb keeps pages and pictures until the free TT-RAM comes down to the share left for others, then lets the oldest go, and gives memory back when something needs it. The share is a setting, a percentage of the TT-RAM, 50 by default (Settings > General; `TTLEAVE=` in `eweb.inf`). A machine without TT-RAM (the stock Falcon, the ST) is as before. |
 | A 4 MB Falcon with NVDI | **Its memory diet** (4 Nov 2026; Phase 2; done 11 Nov 2026, A big page on a 4 MB Falcon under NVDI, below) | A stock 4 MB Falcon with NVDI left EWeb about 1.2 MB for a page (the heap stays near 880 KB, 318 KB of ST RAM free: the AERA Orchestrator's rig), and the news test page needed about 1.5 MB at its peak (parsed 450 KB, styled 832 KB: its computed styles 192 KB, the sheet's rules 114 KB; laid out 1.17 MB, the layout's boxes 112 KB more while it works), so it said it hadn't the memory there (0.66 to 1.2). Without NVDI it fitted. Since 11 Nov 2026 the gui rig's 130 KB page shows there at the first try, 405 KB of the heap free after it: the stack taken from GEMDOS (96 KB on such a machine), the CSS engine's buffers taken while used, the text shared with the document, smaller boxes, the source given back. |
 | Downloads | **A download box** (decided 9 Nov 2026: the file's name, the option to cancel, progress by its size) | Every file saved as it comes is in a dialog of its own (`dl_box` in `ui/dialogs.c`, a window under MiNT and MagiC, 3.5): its name, the family's progress bar by its Content-Length (none for a chunked answer: the KB alone), the KB so far and of how many, and Cancel (Esc, Undo, its closer). A file a link opens (EWeb shows it neither as a page nor as a picture, or its server says attachment) is no longer gathered in memory first: the page's fetch stops at its headers and `br_save_url` asks for it again into the file chosen (`browser.stream_files`, `BR_SAVE`), so it can be bigger than the memory, at the cost of a second request (a second handshake on a secure site). A form's answer to save (POST) and a picture EWeb can't decode stay as before (in memory, then saved). For a file opened, where it goes is asked and the box opened before that second request, so the box shows through its connection and handshake, and Esc or Cancel there leaves no file and no connection open. A press on the box off Cancel waits for its release (or the AES keeps the button held); Cancel is taken when let go over it (5.8). The ST edition is as 1.0 has it. Tests: `make itest` (`ewrender -stream`); `make hatarigui` (browse: Cancel on `/trickle` with its size, Esc on `/chunked`, Esc in the second secure handshake with every connection closed, a link clicked after each, `/site/small.zip` with its size); under FreeMiNT + XaAES `tests/hatari/xaaes_dl.sh` with `build/dltest/EWEB.PRG` (`-DEW_TEST_DL`, the box fed with no network: FAKESTNG doesn't reach Hatari's serial line under FreeMiNT), moved by its title bar, its closer and Esc as Cancel. |
@@ -977,7 +977,7 @@ releases.
   `dialogs` group shows the Settings and Find on TOS 4.04 and EmuTOS (3D) and the ST's TOS 1.04
   (flat), Esc emptying Find's field and the Settings' text size, Undo cancelling.
 - **The About box's status lines** (the guidelines' 1.3 of 27 Oct 2026, common's `aboutline.c`):
-  the connection ("STinG  •  Direct  •  ready": Direct, Pi gateway or No gateway; online while a
+  the connection ("STinG  •  Direct  •  ready": Direct, Gateway or No gateway; online while a
   page loads), the screen ("640x480, 256 colours (EWeb's)"), the memory ("TT and ST RAM  •  Free:
   …"). Whether secure sites' arithmetic is the DSP's or the 68030's is in the log only.
 - **Notifications** (the guidelines' 4.5, common's `notify.c`): under MiNT with BGEM.NG a file
@@ -1205,7 +1205,7 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   | shown at 192 x 128, 256 colours | 1.74 s (1.11 s since 1.22) | 0.23 s |
 
   Since 1.22 (common 2b95810, 18 Nov 2026) the 68030's row dither is a loop its instruction cache
-  holds, with a table for 3 or 4 pens, its pens byte for byte the old ones (so the Pi's `aerapens`
+  holds, with a table for 3 or 4 pens, its pens byte for byte the old ones (so the Gateway's `aerapens`
   still agrees): 9.24 -> 5.98 s and 1.69 -> 1.11 s on `Falcon-4:16` and `Falcon-4:256` alike.
 
   Pictures under 1024 pixels or wider than 1280 stay on the 68030 (loading the program and the
@@ -1228,10 +1228,10 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   `analytics.google.com` and the names under them) isn't fetched, in either mode: no
   connection (a TLS handshake each on a Falcon), no cookie sent; its script, picture,
   sheet or frame goes without (`br_tracker`, in `fetch_raw` in `src/browse`; not named to the
-  Pi's prefetch either). A page opened (typed, a link followed) is always fetched.
+  Gateway's prefetch either). A page opened (typed, a link followed) is always fetched.
   `TRACKERS=1` fetches them too. webdriveruniversity.com's Autocomplete page loads
   `gtag/js` from Google Tag Manager: left out now. `tests/browse/sitetest.c` checks the names.
-- **What isn't fetched, and the Pi's pictures** (21 Oct 2026; your yaary.music in Falcon mode took
+- **What isn't fetched, and the Gateway's pictures** (21 Oct 2026; your yaary.music in Falcon mode took
   minutes for its pictures: 13 MB of them, 2560-pixel JPEGs, PNGs of up to 1.9 MB, and 1.4 MB of
   WebP that EWeb fetched only to find it couldn't read). In Falcon mode a picture whose address
   ends in `.avif`, `.svgz`, `.jxl`, `.heic` or `.tif` (and `.webp` in the ST edition) isn't
@@ -1246,8 +1246,8 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   comes to the scaler a band of rows at a time, never whole; a lossless one is whole while it is
   decoded (8 bytes a pixel). It adds 93 KB to `EWEB.PRG` (1,036,033 bytes to 1,129,192), and no FPU
   instruction. EWeb still asks for JPEG, PNG and GIF, and a `<picture>`'s WebP source is still
-  passed over for its JPEG one, which the DSP decodes quicker; through the Pi a WebP still comes
-  as JPEG. The ST edition has none of it (TJpgDec only). Through the Pi gateway each picture
+  passed over for its JPEG one, which the DSP decodes quicker; through the Gateway a WebP still comes
+  as JPEG. The ST edition has none of it (TJpgDec only). Through the Gateway each picture
   is asked for with `X-Gateway-Picture: fit=WIDTH` (the page's width, device pixels): webgate
   decodes one wider than that, or of a kind the Atari can't read, with Pillow, upright as its EXIF
   says, and sends a baseline JPEG no wider (quality 80; a PNG of 256 colours when it has
@@ -1262,15 +1262,15 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   a 640 window, RGB565): a picture no wider than the window is the same to the pixel either way;
   a 1200x360 gradient PNG with transparency shown at the window's width differed in 97.9% of its
   pixels (most 3 steps) and differs in 5.3% (1 step) with `deep=1`; a 1600x900 photo in 61%, by
-  1 step (the Pi's Lanczos against the Atari's own scaler). An older webgate ignores the word.
+  1 step (the Gateway's Lanczos against the Atari's own scaler). An older webgate ignores the word.
   Of yaary.music's pictures, an 865 KB photo (2560 x 1920) comes as 72 KB, 608 x 456, and a
   1.8 MB PNG with transparency as 30 KB (measured with webgate's `make_picture`). Without Pillow
-  on the Pi, pictures pass as they came. The site itself can do more: its pictures have no
+  on the Gateway, pictures pass as they came. The site itself can do more: its pictures have no
   `srcset`, which WordPress makes for its uploads, and EWeb would take the smallest sharp one.
-- **Pens from the Pi, measured** (21 Oct 2026, for the AERA Orchestrator: could the Pi decode in the Atari's
+- **Pens from the Gateway, measured** (21 Oct 2026, for the AERA Orchestrator: could the Gateway decode in the Atari's
   place?). Four pictures (the photo, a banner, a palette PNG, a test card) at the page's width,
   each as webgate sends it now (a: the Atari decodes and dithers it) and as the screen's pens made
-  on the Pi (b: a byte a pixel, deflated; c: packed at the screen's depth, deflated; d: packed, not
+  on the Gateway (b: a byte a pixel, deflated; c: packed at the screen's depth, deflated; d: packed, not
   compressed), the Atari's time from `PICBENCH.TTP`/`PICBST.TTP` in Hatari (a .Z file is inflated),
   d's estimated (a copy). The four together, the Atari's seconds and the bytes:
 
@@ -1288,15 +1288,15 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   and c slow: about 5 KB of deflate a second on the 8 MHz ST, 20 on the 16 MHz 68030. The DSP's
   dither of a PNG was timed on the 68030 by picbench (its DSP check was a JPEG's) until this
   measurement: 0.6 s, not 5.7, as EWEB.PRG does it.
-- **Pens from the Pi, built** (21 Oct 2026, your go-ahead): webgate makes a picture into the
+- **Pens from the Gateway, built** (21 Oct 2026, your go-ahead): webgate makes a picture into the
   screen's pens with AERA-Atari's `aerapens` (`common/tools/pens`): `common/src/pic.c` itself,
   both of EWeb's builds in one program (libjpeg-turbo as EWEB.PRG decodes, TJpgDec as EWEBST.PRG;
   `-fsigned-char -fwrapv`), so the pens are the ones the Atari would make to the bit:
   `common/tests/pic/pens.py` runs it (here, and arm64 and armhf under QEMU) against the same code
   as 68030 and 68000 code under qemu-m68k (5088 runs, all the same). A pure-Python dither was
   measured first (AERA-Gateway's rule is standard Python): 0.5 s here for a 400-pixel photo, about
-  2 s on a Pi 4, slower than the Falcon's DSP; aerapens takes 25 ms here. AERA-Gateway builds it on
-  the Pi from its `pens/common/` copy and systemd runs one a connection on
+  2 s on the owner's Gateway, slower than the Falcon's DSP; aerapens takes 25 ms here. AERA-Gateway builds it on
+  the Gateway from its `pens/common/` copy and systemd runs one a connection on
   `/run/webgate-pens.sock`, as its own user with 64 MB, 2 s of CPU and nothing to open; it takes
   pictures of 16 million pixels at most (from the header, before anything is made) and makes 4
   million at most; its answer names the AERA-Atari commit and the build (`X-Gateway-Pens`).
@@ -1304,13 +1304,13 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   make its canvas far bigger than its header: pic.c now caps it (on the Atari w x h x 4 could
   wrap). EWeb's side (`src/browse`):
   - **When:** always through the gateway, but in true colour (your decision, 21 Oct 2026, after
-    0.24 on the DFB1: the Falcon decoding the Pi's JPEGs took seconds a picture and slowed
+    0.24 on the DFB1: the Falcon decoding the Gateway's JPEGs took seconds a picture and slowed
     everything; `PENS=1`, as EWeb starts). `PENS=-1` is the measured choice: the ST edition and a
     68030 without the DSP always, with the DSP when answers come at 30 KB/s or more (16 colours or
     fewer) or 45 KB/s (256), from the last answer of 8 KB or more (`browser.rate`); `PENS=0` never
     (`pens_wanted`; ewrender `-Q`).
   - **The request:** `X-Gateway-Picture: fit=W; size=WxH; pens=N; pal=CRC; ed=lj|tj`, `size=` the
-    size it is shown when the layout knows it (its width and height given), else the Pi makes it
+    size it is shown when the layout knows it (its width and height given), else the Gateway makes it
     no wider than the page and a picture shown at another size is asked for again at that size
     (`img_refetch`). `pal=` is the CRC-32 of the screen's colours: webgate keeps the last 16 sent
     to `http://webgate/palette` (POST, 2 to 256 of R G B), and answers 409 with
@@ -1324,15 +1324,15 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
     packed, high bits first; then a bit a pixel where it is shown (alpha 128 or more, where the
     canvas draws a pen). Its length is checked against its head before anything is made of it.
     `img.c` only unpacks it (`pentest`). A WebP, AVIF or a photo its EXIF says is turned is made
-    a PNG on the Pi first (upright, nothing lost), then pens.
+    a PNG on the Gateway first (upright, nothing lost), then pens.
   - **The cache:** the answer is kept in the disk cache under its address and the pens asked for
     (`#pens=N,CRC,WxH`), so another screen's or size's pens are never taken for these; a mode
-    change (other colours) asks the Pi again, as does a window of another width. The text size
+    change (other colours) asks the Gateway again, as does a window of another width. The text size
     changes nothing.
-  - **Without aerapens** on the Pi, webgate answers as before (JPEG or PNG), and EWeb takes
-    either: nothing breaks while the Pi hasn't it. `make itest` checks the pens through webgate are
+  - **Without aerapens** on the Gateway, webgate answers as before (JPEG or PNG), and EWeb takes
+    either: nothing breaks while the Gateway hasn't it. `make itest` checks the pens through webgate are
     the pens decoded here, to the pixel, and the cache by the pens asked for (aerapens behind a
-    socket as on the Pi: `tests/net/penssock.py`); `make hatarigui`'s ST case takes them through
+    socket as on the Gateway: `tests/net/penssock.py`); `make hatarigui`'s ST case takes them through
     the gateway on the emulated ST.
 - **The text size** (Larger text, Smaller text, ^+ ^- ^0; `ZOOM=`, per cent) changes the text
   alone since 21 Oct 2026 (before, the whole page): fonts and line heights (`LAYOUT_OPT.text`), not
@@ -1514,7 +1514,7 @@ when first needed, written at quit when it changed (6.5); a site with none is tr
 month, one not reached at the next start, and after three sites in a row not reached the network
 is taken to be away until then. A grid shown when the last icon comes is made again. Not in the
 accessory (a guest: nothing fetched behind the user's program). The requests go where a page's
-would, as Settings > Gateway says: Direct, or through the Pi. A site is found by its origin's hash
+would, as Settings > Gateway says: Direct, or through the Gateway. A site is found by its origin's hash
 (an index beside the list), and the next bookmark to look for from the first not yet settled, so
 that a big file (a Safari export's hundreds) costs a step at each rest of the event loop and as
 the grid is made, not a pass over the list. EWeb logs each step's longest stretch between event
@@ -1574,7 +1574,7 @@ each time it is begun, so an index or a list from before a reset doesn't read an
 piece EWeb knows isn't there (a new cache) is made at once (`slot_none` for its list: no look that
 fails; `make hatarifiles`'s quit: one file more, the list). No migration (your decision): an old
 `EWEB.PAK` and its index are removed the first time, and the cache starts again. A picture from the
-Pi as the screen's pens is kept once, its answer (`img.c` keeps no copy of pens). `dctest`: a ring
+Gateway as the screen's pens is kept once, its answer (`img.c` keeps no copy of pens). `dctest`: a ring
 of four pieces, pieces from another index, the pack of before removed. What follows is the cache as
 it was before, one pack; the rules for what is kept are the same.
 
@@ -1625,7 +1625,7 @@ holds pictures ready to show.
   always the same; RFC 9111 4.1); on what it sends differently (`Cookie`, `Referer`,
   `Authorization`) or `*` it isn't kept. Until 29 Oct 2026 only the first four were let through:
   iamexpat.de's pictures say `Vary: Origin, Cache-Control`, none was kept, and a second visit
-  fetched all 51 again through the Pi (the decoded pixels were in the cache, but are found by the
+  fetched all 51 again through the Gateway (the decoded pixels were in the cache, but are found by the
   file's sums, so the file came first). Now, through a webgate here: the first visit 64 requests,
   the second the page and 7 checks (304s), 56 of its 59 pictures from the disk.
 - **Cut off** (the server can't be reached, RFC 9111 4.2.4), a page kept is shown from the cache
@@ -1651,7 +1651,7 @@ holds pictures ready to show.
   A size or a palette not kept (another window width, 16 colours after 256) asks for the file
   whole (`img_refetch`, `fetch_whole`), decoded and kept again. Only a picture's fetch takes a
   record from the cache: a page or a file saved from that address is fetched. A picture
-  decoded each time (shown smaller than 64×64) keeps its file, and pens from the Pi are kept
+  decoded each time (shown smaller than 64×64) keeps its file, and pens from the Gateway are kept
   once as before. Measured the same way, three pages of 24 photos (5 MB of JPEGs, 256 colours):
   written in the first run 7.5 MB before, 1.5 MB now; read back in the next run, page by page,
   2.1 to 2.2 MB before, 0.45 to 0.48 MB now. `make itest` (`freshpics.html`, its pictures kept an
@@ -1691,15 +1691,15 @@ the next run; `make hatarifiles` counts its opens.
 ## Gateway mode, first step: webgate fetches (20 Oct 2026)
 
 AERA-Gateway's `web` service, `webgate.py` (EWeb's protocol, in AERA-Gateway as the family's other
-gateways are), is an HTTP proxy for EWeb on the Pi: EWeb, with the Pi gateway set (Settings > Secure:
+gateways are), is an HTTP proxy for EWeb on the Gateway: EWeb, with the Gateway set (Settings > Secure:
 `GATE=`, `GATEPORT=`, and Falcon mode off, `FALCON=0`; EWGET
 `-g`), sends every request to it in plain HTTP in proxy form (`GET https://host/path HTTP/1.1`),
-and the Pi makes the connection onwards with aeragate's rules (TLS 1.2 or 1.3, the certificate and
+and the Gateway makes the connection onwards with aeragate's rules (TLS 1.2 or 1.3, the certificate and
 name checked, never back into the home network). It passes the answer back as it comes: the
 server's gzip or deflate as they are (only those are asked for: less to carry over a serial line,
 and EWeb unpacks them), a long answer a piece at a time (chunked when its length isn't known),
 redirects, cookies and error pages as they came (EWeb follows and keeps them itself), and
-`X-Gateway-TLS` saying how the Pi reached the server, which EWeb's info line shows ("TLS 1.3, ...,
+`X-Gateway-TLS` saying how the Gateway reached the server, which EWeb's info line shows ("TLS 1.3, ...,
 through the gateway"). What it can't do is answered 502, 403 or 504 with a line starting
 "webgate:", shown on EWeb's page. Port 8280. It gives the ST edition the secure web, and the Falcon
 the sites that take TLS 1.3 only; direct stays the Falcon's default. Tested: webgate's own unit
@@ -1707,19 +1707,19 @@ tests (in AERA-Gateway), `make itest`'s gateway cases (TLS 1.3, a redirect, a bi
 refused certificate, a gateway that isn't there, a page with its pictures, a login's POST and
 cookie) and EWGET through it in Hatari (`make hatarinet`), from EWeb's copy of AERA-Gateway's
 `gateway/` (`tools/sync-gateway.sh`). It is in AERA-Gateway 1.2 (`aera-gateway install web`, port
-8280 assigned to EWeb). Next: snapshots (Chromium on the Pi), live view, and the ST edition.
+8280 assigned to EWeb). Next: snapshots (Chromium on the Gateway), live view, and the ST edition.
 
-## Gateway mode: the Pi's browser, snapshots and live view (20 Oct 2026)
+## Gateway mode: the Gateway's browser, snapshots and live view (20 Oct 2026)
 
 webgate's `--browser` (AERA-Gateway 1.2 has it; the recipe leaves it out until the owner decides on
-Chromium and Xvfb for the Pi) hands an address to an ordinary Chromium on the Pi with webgate-ext
+Chromium and Xvfb for the Gateway) hands an address to an ordinary Chromium on the Gateway with webgate-ext
 loaded, no automation protocol: the extension long-polls webgate on 127.0.0.1:8281, opens the page,
 and once it has been quiet for 800 ms (8 s at most) sends it back as plain HTML: no scripts or
 handlers, each canvas as a picture, the fields as filled, a `<base>` so that EWeb fetches the
 stylesheets and pictures through webgate as usual. EWeb asks for that with `X-Gateway-Snapshot: 1`
-on a page's GET (View > Through the Pi's browser, `SNAPSHOT=`), not looked for in or kept in the
+on a page's GET (View > Through the Gateway's browser, `SNAPSHOT=`), not looked for in or kept in the
 disk cache; the answer's `X-Gateway-Snapshot-URL` becomes the page's address, and the info line says
-"a snapshot from the Pi's browser". Live view (View > Live view) is webgate's own page,
+"a snapshot from the Gateway's browser". Live view (View > Live view) is webgate's own page,
 `http://webgate/live?url=...`: the browser's screen as a 608-pixel JPEG in a picture button (EWeb's
 forms send its x and y), a field to type into and buttons for keys; webgate turns them into real
 input with xdotool and answers 303 back to the page. The home network rule (7.3) holds for the
@@ -1728,15 +1728,15 @@ requests into it as far as an address shows it (the owner session's review). Tes
 unit tests with a stand-in extension and xdotool, a real Chromium in Xvfb (click, type, a script
 run, "As a page"; the home network refused and blocked), and `make itest`'s two cases through
 `ewrender -R` and the live page with a stand-in extension. Measured here: Chromium 597 MB on the
-disk, 385 MB of memory with one simple page; the owner's Pi is probably a Pi 4.
+disk, 385 MB of memory with one simple page; the owner's Gateway is probably on a small single-board computer.
 
 **Live view at the window's width, three screens tall** (decided 30 Oct 2026). The 608-pixel picture
 of a 1024-pixel screen was narrower than his window, its text small, and every scroll a trip to the
-Pi (a key, a second's settle, the page and a new picture: 3–4 s). He chose the picture as wide as
+Gateway (a key, a second's settle, the page and a new picture: 3–4 s). He chose the picture as wide as
 EWeb's window and three of its screens tall, which EWeb scrolls itself; only past the third screen,
 or after a click, does a new one come. Live view's address names the window's page area
 (`http://webgate/live?url=...&w=W&h=H`, `br_live_size` and `br_live_url`); webgate keeps it, and
-the Pi's browser lays the page out at that width, its window resized by webgate-ext to the picture's
+the Gateway's browser lays the page out at that width, its window resized by webgate-ext to the picture's
 size, so a click is at the picture's own pixel. Measured with Chromium (JPEG at 0.7): 800×1800 is
 138 KB (yaary.music), 186 KB (BBC News) and 261 KB (Wikipedia), 2–4 s at the owner's 50–70 KB/s; one
 800×600 screen 53–73 KB; the old 608 pixels 32–49 KB. Those pages laid out 1800 high look as they
@@ -1744,18 +1744,18 @@ should (no full-height part stretched). webgate's side is AERA-Gateway 1.16: the
 W − 10 wide, 3 × (H − 40) − 30 high (the Go to row), clamped; webgate-ext 1.5 takes the window out of
 full screen and sizes it until the tab is that (the bar of a normal window comes a moment later:
 the first try came out 87 px short, so it tries up to three times), and reports where the tab sits
-on the screen, which webgate adds to each click; the Pi's screen is 1280×3072. Tested end to end
+on the screen, which webgate adds to each click; the Gateway's screen is 1280×3072. Tested end to end
 with the real Chromium: 800×600 gives a 790×1650 picture at 1:1, a click 1200 px down it lands on
 the link there, Wikipedia's page is 242 KB; `make itest` checks the size asked for. The size EWeb names is in CSS px
 (its device px × 1024 / zoom): EWeb draws a CSS pixel 0.8 of the screen's, so a picture 790 wide
-in device px showed at 632, four fifths of the window; named in CSS px, the Pi lays the page out at
+in device px showed at 632, four fifths of the window; named in CSS px, the Gateway lays the page out at
 the width EWeb itself would (1000 for an 800-pixel window), and the picture, drawn as EWeb draws a
 page, fills the window. An image button's `width` and `height` are its size before its file comes,
 as a picture's are (the HTML Standard, 15.4.3; `hints` in `src/doc/doc.c`,
 `tests/layout/pictures.html`), so live view's picture is asked for once, at the size it is shown;
-without them EWeb guessed, and asked again at the right size: a second shot of the Pi's screen.
+without them EWeb guessed, and asked again at the right size: a second shot of the Gateway's screen.
 **Fully decoded** (decided 30 Oct 2026: no decoding time on the ST): the picture comes as the
-screen's pens, like every picture through the Pi, when webgate honours `X-Gateway-Picture` on
+screen's pens, like every picture through the Gateway, when webgate honours `X-Gateway-Picture` on
 `/live/shot.jpg` (AERA-Gateway 1.17: tested with a stand-in, the pens made at 792×1680, the same
 as EWeb's own decode to the bit, 3 ms to show; `make itest` checks them). Pens are bigger than the JPEG: a byte a
 pixel at 256 colours (1.3 MB for 792×1680), half that at 16, an eighth in mono, against
@@ -1763,10 +1763,10 @@ pixel at 256 colours (1.3 MB for 792×1680), half that at 16, an eighth in mono,
 
 ## Presses in a snapshot (7 Dec 2026)
 
-The owner's Quick links on atari-forum.com, through the Pi's browser, opened nothing: a snapshot
+The owner's Quick links on atari-forum.com, through the Gateway's browser, opened nothing: a snapshot
 has no scripts, and the menu is phpBB's script (EWeb's own scripts open it, tested with phpBB's own
-sources and jQuery, but a snapshot is what the Pi's browser made). He chose, of three ways, the
-press done in the Pi's browser with only what changed sent back (7 Dec 2026: "Go with 1, only what
+sources and jQuery, but a snapshot is what the Gateway's browser made). He chose, of three ways, the
+press done in the Gateway's browser with only what changed sent back (7 Dec 2026: "Go with 1, only what
 changed"), not the whole page again (a forum's page is 60–150 KB, a menu a few KB at the owner's
 50–70 KB/s).
 
@@ -1824,7 +1824,7 @@ through a stand-in for webgate: the menu opened, GO, 409, 404, and no press with
 `EWEBST.PRG` is the same sources as `EWEB.PRG` built as 68000 code (`-fno-store-merging
 -fdisable-tree-bswap`, as every 68000 build of the family), with common's `tls_none.c` in place of
 TLS (BearSSL's 150 KB left out) and no DSP; secure sites come through AERA-Gateway's webgate, the
-Pi gateway of Settings > Secure. The cross compiler's libgcc has its 64-bit multiply and divide
+Gateway of Settings > Secure. The cross compiler's libgcc has its 64-bit multiply and divide
 only as 68020 code (an illegal instruction on an ST), so `atari/ll68000.c` has 68000 ones (16-bit
 multiplies, common's 32-bit routines, shift and subtract), matched against native arithmetic on a
 million random pairs; they belong in common next to its 32-bit ones. TOS 1.x has no `Mxalloc`: the
@@ -2207,7 +2207,7 @@ Standard says (4.2.5.3, the Refresh state and the shared declarative refresh ste
   stops on (until the review's second round it was said once, and the pictures' lines took its
   place: two pages sending each other on fetch no pictures until the last).
 - **The caches:** a page with a `Refresh` header isn't kept, in memory or on the disk, as the header
-  wouldn't come with it. Through the Pi webgate passes the header on as the server sent it; the Pi's
+  wouldn't come with it. Through the Gateway, webgate passes the header on as the server sent it; the Gateway's
   browser (snapshots, live view) follows a refresh itself.
 
 Measured: 68030 instructions for EWeb's document (`build/m68k/docparse`) on the page set, 1,328.0 M
@@ -3333,7 +3333,7 @@ more of them light (212 to 253, for pages' backgrounds); the sixteen stay, so th
 dialogs and icons keep TOS's colours. The colours set are read back as every mode's are, so the rest
 follows by itself: the canvas's nearest colours, the pictures' dither (the 68030's and the DSP's, as
 pic.c's pens), the decoded pictures (`img_pal_changed`; those kept on the disk are tied to the
-palette's CRC, so others are decoded again) and the Pi's pens (`send_colours` sends the colours,
+palette's CRC, so others are decoded again) and the Gateway's pens (`send_colours` sends the colours,
 webgate keeps them by their CRC: no change to the protocol). TOS's colours are given back at the end
 (and on each way out after the start, a crash too); turning the setting off or on gives them back or
 sets EWeb's at once, and the page is drawn again. With `PALETTE=0` the screen's colours are left as
@@ -3694,15 +3694,15 @@ CAPTCHA. EWeb's little JavaScript (QuickJS on its lean DOM) doesn't pass the che
 on or off a search ends there; making it pass would mean chasing a check made to tell the big
 browsers from the rest, which changes as Google likes.
 
-The owner's rule (23 Oct 2026): EWeb relies on the Pi as little as it needs to and is self-contained. So
+The owner's rule (23 Oct 2026): EWeb relies on the Gateway as little as it needs to and is self-contained. So
 EWeb answers the wall itself (`src/browse`, `google_wall`): a page from Google's search (its host
 `google.TLD`, `www.` or not, `co.` and `com.` before a country's) that is the wall, the "turn on
 JavaScript" page or the CAPTCHA, is shown as a page of EWeb's own in its place, which says why and
 links to the same words with the search engine in Settings (`SEARCH=`, FrogFind by default: no
-JavaScript, no Pi). The words are the `/search` address's `q`, the CAPTCHA's from the address it
+JavaScript, no Gateway). The words are the `/search` address's `q`, the CAPTCHA's from the address it
 goes on to (`continue=`), and the "turn on JavaScript" page's from the page before it. Only a Google
-`/search` page is looked through for the wall, so other pages cost nothing. The Pi's browser is
-named last, and only when the Pi gateway is set up.
+`/search` page is looked through for the wall, so other pages cost nothing. The Gateway's browser is
+named last, and only when the Gateway is set up.
 
 Tested by `make itest` (`/search`, `/httpservice/retry/enablejs` and `/sorry/` as `www.google.com`
 through `EW_HOSTS`, as Google sends them to a browser without its check: the page in their place and
@@ -4256,16 +4256,16 @@ ewrender shows another window's page in its stead, a `window` line), `make hatar
 
 ## Pictures fetched at once (25 Oct 2026)
 
-Stage 5's last part. A page's pictures came one after another: EWeb asked for one, the Pi's
+Stage 5's last part. A page's pictures came one after another: EWeb asked for one, the Gateway's
 gateway fetched it from its server and made it smaller or the screen's pens, EWeb drew it, then
 asked for the next. With pens the Atari hardly decodes at all, so most of each picture's time was
-the Pi's: its round trip to a server on the internet and its own decoding.
+the Gateway's: its round trip to a server on the internet and its own decoding.
 
 - **Where the time goes decides where the work is done.** On the Atari, fetching several at once
   would need a connection each and a client that reads them in turn (EWeb's is one request at a
   time, on its kept connection), and in Direct mode each new connection is a TLS handshake on the
-  Falcon, dearer than what it would save; the Atari's line to the Pi is what it is either way. So
-  the pictures are fetched at once on the Pi, where the waiting was, and EWeb's side stays one
+  Falcon, dearer than what it would save; the Atari's line to the Gateway is what it is either way. So
+  the pictures are fetched at once on the Gateway, where the waiting was, and EWeb's side stays one
   request at a time.
 - **EWeb names a page's pictures to webgate when they begin** (`prefetch` in `src/browse`, from
   `br_pictures_step`, once a page shown): a POST to `http://webgate/prefetch`, a line each, the
@@ -4282,7 +4282,7 @@ the Pi's: its round trip to a server on the internet and its own decoding.
   the owner's yes); EWeb's `gateway/` copy is 1.10's.
 - **Measured**, ewrender through webgate on this machine: a page of 8 pictures each half a second
   in coming (`/site/lazy.html`, as a far server's) took 4.5 s, now 1.3 s; yaary.music's 17
-  pictures through the internet 4.8 s, now 2.9 s. On the Pi, whose pens take longer than this
+  pictures through the internet 4.8 s, now 2.9 s. On the Gateway, whose pens take longer than this
   machine's, the share saved is the larger.
 
 While doing this, a picture shown at two sizes that didn't fit the pictures' memory together was
@@ -4644,7 +4644,7 @@ common), Insert opening the context menu (D17), an alert's padding (C19).
 
 ## Scripts kept compiled (26 Oct 2026)
 
-decided 26 Oct 2026: a page's scripts kept as QuickJS's bytecode, compiled by the Pi when
+decided 26 Oct 2026: a page's scripts kept as QuickJS's bytecode, compiled by the Gateway when
 EWeb goes through it, and by EWeb itself, once, in Direct mode. Compiling is nearly all of what a
 library costs the 68030 (jQuery 3.4.1, 88 KB: 68 million instructions to compile, 3.8 million to
 read back; jQuery UI, 509 KB: 232 and 7.0 million), so a page of them comes in a fifth of the time.
@@ -4654,7 +4654,7 @@ read back; jQuery UI, 509 KB: 232 and 7.0 million), so a page of them comes in a
   version, the format's, how many atoms and opcodes, the byte order) says which QuickJS can read
   it; with `CONFIG_EWEB` the bytecode and a regular expression's (a string among a script's
   constants, upstream in the order of the machine that compiled it) are big-endian on every
-  machine, so the 68030 reads them as they are and the Pi's are the 68030's very bytes
+  machine, so the 68030 reads them as they are and the Gateway's are the 68030's very bytes
   (third_party/quickjs, patch 0002; `make bc68k`).
 - **Direct mode** (`run_kept`): a script of 4 KB or more (`JS_KEEP_MIN`), from a file or in the
   page, is looked for in the disk cache under its source's sums and length and the tag (EWeb's
@@ -4662,17 +4662,17 @@ read back; jQuery UI, 509 KB: 232 and 7.0 million), so a page of them comes in a
   kept and run. Compiling a big one takes the 68030 seconds: the parser asks every 256 tokens
   (`JS_SetParsePoll`, patch 0002) for the window's turn and Esc, which stops the page as Esc
   does while it is read. Esc stops a script that runs too (the budget's interrupt).
-- **Through the Pi** (`jh_fetch_script` in `src/browse`): a `<script src>` is asked for with
+- **Through the Gateway** (`jh_fetch_script` in `src/browse`): a `<script src>` is asked for with
   `X-Gateway-Script: TAG` and kept under its address and the tag; webgate fetches it unpacked
   and has AERA-Gateway's aerajsc compile it (EWeb's `tools/jsc/aerajsc.c` on EWeb's QuickJS,
   behind `/run/webgate-js.sock` as aerapens is), and answers `application/x-eweb-qjs` with the
   server's ETag and dates, so EWeb asks again with them and a 304 keeps the code. A webgate
   without aerajsc, or with another tag, or a script that doesn't compile: the script comes as it
   came, and EWeb compiles and keeps it itself. One compiled by another QuickJS is refused.
-- **Only EWeb's code and the Pi's are run as code**: QuickJS doesn't check bytecode as it
+- **Only EWeb's code and the Gateway's are run as code**: QuickJS doesn't check bytecode as it
   reads it, so bytes from anywhere else could do anything. EWeb runs its own (kept under keys
   no address has) and an answer of `application/x-eweb-qjs` that `fetch` let stand: asked for
-  of the Pi with this build's tag, its `X-Gateway-Script` that tag, from a webgate that said at
+  of the Gateway with this build's tag, its `X-Gateway-Script` that tag, from a webgate that said at
   `http://webgate/scripts` that it compiles them (`gate_compiles`, once a gateway). Every
   other answer of that type is kept as `application/octet-stream`, and its bytes are read as a
   script's source (a SyntaxError). A webgate that answers `/scripts` drops the servers' own
@@ -4680,10 +4680,10 @@ read back; jQuery UI, 509 KB: 232 and 7.0 million), so a page of them comes in a
   for compiled scripts and never believed. Direct mode takes no compiled code from the network
   at all, only its own. The link to webgate is plain HTTP on the home network (the guidelines'
   7.3), so whoever can answer for webgate there can hand EWeb compiled code: the same trust
-  EWeb already gives the Pi for pages and pens.
+  EWeb already gives the Gateway for pages and pens.
 - **Code kept by another build isn't read**: the tag ends with the sum of QuickJS's sources
   (`CONFIG_EWEB_SUM`, made by the Makefile and by `tools/jsc/Makefile` alike), and the cache's
-  keys (EWeb's own and the Pi's answers') carry the tag; EWeb's own are also keyed by the
+  keys (EWeb's own and the Gateway's answers') carry the tag; EWeb's own are also keyed by the
   script's source (its two sums and length), so a script that changed is compiled again. A new
   QuickJS, a new patch or a changed file there is a new tag, and what was kept before isn't
   looked for (`make bc68k` checks that tools/jsc's aerajsc has EWeb's tag and bytes).
@@ -4691,15 +4691,15 @@ read back; jQuery UI, 509 KB: 232 and 7.0 million), so a page of them comes in a
   Popup page: jQuery, Bootstrap and jQuery UI, 678 KB): 356 million 68030 instructions before
   (about 70 s on the DFB1), 299 million the first time in Direct mode (compiled without line
   numbers, and kept), 51.6 million after (about 10 s), of which about 13 million read the
-  code and about 30 million are jQuery UI's own start; through the Pi the same, less the source's
+  code and about 30 million are jQuery UI's own start; through the Gateway the same, less the source's
   sums. The 5-second page budget couldn't hold that start: it is 15 seconds, compiling and
   reading not counted. The code: jQuery 95 KB, Bootstrap 34 KB, jQuery UI 216 KB.
 
 Tests: `make test` (`tests/js/kept.py`: compiled and kept, read again, the same either way; Esc
 while it compiles, `-I script:N`; a short script not kept; compiled code from elsewhere not
-run as code); `make bc68k` (the Pi's code for `tests/js/kept/lib.js` the 68030's very
+run as code); `make bc68k` (the Gateway's code for `tests/js/kept/lib.js` the 68030's very
 bytes, and run on the 68030 it says what the host says); `make itest` (`/site/kept.html`:
-compiled once, a 304 and the code read the next time; through webgate with aerajsc, the Pi's
+compiled once, a 304 and the code read the next time; through webgate with aerajsc, the Gateway's
 code kept as it came, and without it, compiled here; `/site/forged.html`, a server's own
 "compiled code" with its own `X-Gateway-Script`, not run, directly or through webgate);
 AERA-Gateway's `test_webgate.py` (`ScriptTest`: `/scripts`, the servers' `X-Gateway-` headers
@@ -4781,7 +4781,7 @@ overlay of their own, the stack and the bigger static tables taken when needed.
 `common/`'s `tls.c`, BearSSL, the DSP's RSA and elliptic curves or the 68030 assembly for them:
 it carries `common/atari/tls_ovl.c` and `common/ui/dsp_ovl.c` in their place, and the family's
 `TLS.OVL` (1.8, 140 KB; 148 KB when loaded) beside it, read the first time a Direct connection makes
-a secure one (through the Pi it never is). `EWGET.TTP` does the same, so `make hatarinet` measures
+a secure one (through the Gateway it never is). `EWGET.TTP` does the same, so `make hatarinet` measures
 the code `EWEB.PRG` runs.
 
 | `EWEB.PRG` | Before | After |
@@ -5314,7 +5314,7 @@ The three draws after the news page's frame relaid it (a draw and two scrolls) t
 "loaded full size, and after a few EWeb is stuck"). Measured for a column's narrowest, a picture
 whose width (or, with width auto, max-width) is a percentage counted as wide as its file, so
 yaary.music's portrait (768 x 1024, `width: 100%` in a grid column of `minmax(0, 1.08fr)`) made
-its column 1,651 px on a page of 609. Through the Pi it was asked for as pens at 1,651 x 2,201
+its column 1,651 px on a page of 609. Through the Gateway it was asked for as pens at 1,651 x 2,201
 (3.6 MB), each picture that came laid the page out again a little larger, and on the emulated
 Falcon its 17 pictures took 781 s. It is now the percentage of nothing, as CSS Sizing 3 (5.2.2)
 has a compressible replaced element's min-content contribution (`image_size`): the portrait
@@ -5359,7 +5359,7 @@ server with an ECDSA certificate on the stock Falcon.
 
 ## A big page's memory, and ynet.co.il in a narrow window (27 Oct 2026)
 
-The owner on his DFB1 (128 MB TT RAM, through the Pi): cnn.com and its 73 pictures left 109 MB of TT
+The owner on his DFB1 (128 MB TT RAM, through the Gateway): cnn.com and its 73 pictures left 109 MB of TT
 RAM taken, none of it back when he went on to another page. On the emulated Falcon (Falcon:256,
 cnn.com through a webgate here): the page shown at a heap of 26.5 MB, its document 14.2 MB and its
 CSS 2.9 MB; its 71 pictures took it to 51.8 MB (peak 53.7 MB). The heap took GEMDOS blocks each as
@@ -6089,9 +6089,9 @@ but two. The home page shown is 460 to 470 ms in each run, but its drawing is th
 so is the whole (455 ms): one 5 ms part more counted in the stretch. An arrow held 3 s, up, is 900
 against 1.25's own 920 and 865. `ST:mono` is unchanged: `EWEBST.PRG` has no soft dither.
 
-**Through the Gateway** (Pens from the Pi): EWeb names its share in `X-Gateway-Picture`
+**Through the Gateway** (Pens from the Gateway): EWeb names its share in `X-Gateway-Picture`
 (`soft=N`), and the disk cache keeps the pens by it (`s12`); a webgate whose aerapens takes it
-answers `X-Gateway-Soft: N`. Until AERA-Gateway's webgate and common's aerapens have it, the Pi's
+answers `X-Gateway-Soft: N`. Until AERA-Gateway's webgate and common's aerapens have it, the Gateway's
 pens are the whole dither's and are shown as they come, and `make itest` holds them to a page drawn
 so (`--soft 0`) where the webgate in use doesn't name `X-Gateway-Soft`.
 
@@ -6275,20 +6275,20 @@ A new service, `aera-gateway install web`, replacing the WRP and Macproxy contai
 Like the other gateways it takes plain connections from the Atari and goes out over HTTPS, and it keeps
 `aeragate.py`'s rules: home network only, Atari only.
 
-- **A real browser on the Pi.** An ordinary Chromium runs on a virtual screen on the Pi. It isn't
+- **A real browser on the Gateway.** An ordinary Chromium runs on a virtual screen on the Gateway. It isn't
   headless, isn't driven by an automation protocol, keeps its own saved profile, and goes out over your
   home internet connection.
 - **Snapshots.** A small extension inside that browser reads each finished page, after its JavaScript
   has run, and the gateway sends EWeb a simplified copy: HTML, the CSS that EWeb understands, and images
   resized for the Falcon.
-- **Your input.** Clicks and typing on the Falcon go back to the Pi and reach the browser as ordinary
+- **Your input.** Clicks and typing on the Falcon go back to the Gateway and reach the browser as ordinary
   mouse and keyboard input.
 - **Pictures where a snapshot can't work.** Maps, charts and canvas are sent as pictures, as WRP does
   today.
 - **What the gateway also covers:** TLS 1.3-only servers, AVIF and WebP images, brotli compression and
   web fonts.
-- **Hardware:** plan on a Pi 4 or 5 with 4 GB of RAM or more.
-- **Your sessions:** the browser profile holds your logins, so it stays on the Pi and the service stays
+- **Hardware:** plan on 4 GB of RAM or more for the Gateway.
+- **Your sessions:** the browser profile holds your logins, so it stays on the Gateway and the service stays
   reachable from the Atari only.
 
 ## CAPTCHAs
@@ -6323,7 +6323,7 @@ doesn't rely on tricking anything.
 1. **Spotting a check.** The gateway recognises Cloudflare's check pages, which carry a
    `cf-mitigated: challenge` header, and frames from reCAPTCHA, hCaptcha, Turnstile, Arkose and AWS WAF.
    For anything it misses, a key in EWeb opens live view by hand.
-2. **Live view.** EWeb opens a window showing that part of the Pi's screen as a picture. Only the parts
+2. **Live view.** EWeb opens a window showing that part of the Gateway's screen as a picture. Only the parts
    that change are sent. In 256-colour modes they are dithered to a fixed palette, so the desktop's
    colours stay as they are. Your mouse movement, clicks, drags, press-and-holds and keys go back as they
    happen, as with a remote desktop. A zoom key enlarges one image tile.
@@ -6369,7 +6369,7 @@ for old browsers. It's slower, but it gets you past CAPTCHAs in CAB long before 
 
 - No CAPTCHA-solving services and no automatic solving.
 - No disguising the browser.
-- No moving a pass from the Pi's browser to the Falcon's own connection.
+- No moving a pass from the Gateway's browser to the Falcon's own connection.
 
 These break site terms, sites actively fight them, and this design doesn't need them.
 
@@ -6484,7 +6484,7 @@ lists of text; EWeb spends its time in the style and layout those pages need (ya
 4. **Gateway mode in EWeb:** snapshots and live view, over EWeb's own protocol. *Done so far (20 Oct
    2026):* webgate's fetches, the gateway as a proxy, and the ST edition (above). With it the ST
    edition, `EWEBST.PRG` (68000 code, `-fdisable-tree-bswap`): like the family's other ST
-   editions it leaves TLS to the Pi gateway, which is how an ST reaches the secure web.
+   editions it leaves TLS to the Gateway, which is how an ST reaches the secure web.
 5. **JavaScript:** QuickJS with the lean DOM. *Done (20 Oct 2026):* above, with an FPU.
 6. **The web as sites make it** (the owner's go, 22 Oct 2026), in five stages. *Stage 1 done (0.27):*
    refresh, stylesheets by media, encodings, downloads' names, translucency, gradients, legacy
@@ -6495,7 +6495,7 @@ lists of text; EWeb spends its time in the style and layout those pages need (ya
    drawn while it loads (done, above), Esc during a layout (done, above); **4.** text: more characters in `EWEB.FNT` (done, above), bidirectional text in full
    (numbers, Latin and mirrored brackets in Hebrew, and embeddings: done, above), UAX #14's line
    breaks (done, above); **5.** SVG (done, below), frames and iframes (done, below), more windows (done, below), pictures
-   fetched at once (done, below: with the Pi's gateway).
+   fetched at once (done, below: with the Gateway).
 
 7. **1.0** (your decision, 31 Oct 2026; Decisions): the cache in 4 MB pieces (done, 0.55), the
    Speed rules on the stock machines (done, above: 0.57), the layout's text measuring (done,

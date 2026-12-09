@@ -16,9 +16,9 @@ and white.
   graphics card is in testing).
   On an ST or STE (TOS 1.04 or newer) with 4 MB, use `EWEBST.PRG`, the
   ST edition: it has no secure connections of its own and reaches secure
-  sites through AERA-Gateway's web service on a Raspberry Pi (the Gateway,
-  in [Settings](#settings)). With a 68060 (a CT60), use `EWEB60.PRG`,
-  the same browser made for that processor (tested in emulation)
+  sites through the AERA Gateway's web service (the Gateway,
+  in [Settings](#settings)). With a 68060 (a CT60 or CT63), use `EWEB60.PRG`,
+  the same browser made for that processor
 - For `EWEB.PRG` about 3.5 MB of free memory (the program itself takes
   1.6 MB, and `TLS.OVL` 0.15 MB more at the first secure site of a Direct
   connection; a page up to about 11 times its size): a Falcon's own 4 MB is
@@ -290,7 +290,7 @@ that folder. A click without a move opens the tile as before.
 A site's icon is fetched behind the scenes once EWeb has been left alone
 for a couple of seconds, one site at a time; whatever you do stops it at
 once, and it goes on later. The requests go as pages do: straight to
-each bookmarked site, or through the Pi when Settings > Gateway says so;
+each bookmarked site, or through the AERA Gateway when Settings > Gateway says so;
 they carry no cookies. Until a site's icon has come, its tile shows
 the site's first letter on a colour of its own. The icons are kept in
 `BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
@@ -826,7 +826,7 @@ browser:
   "More" button, is pressed in the Gateway's browser when you click it in
   EWeb, and only what it changed comes back into the page (AERA-Gateway
   1.80 or later). A login made
-  through it stays in the Gateway's browser on the Raspberry Pi until you
+  through it stays in the Gateway's browser until you
   sign out of the site or the Gateway's browser profile is cleared. Turn
   it off for pages that don't need it: they come quicker straight from
   their servers.
@@ -851,7 +851,7 @@ takes a few seconds; later ones are quicker, as EWeb remembers what it
 checked (`SIGS.DAT`).
 
 Without a Direct connection, and always in the ST edition, pages come through
-the Gateway: AERA-Gateway's web service on a Raspberry Pi in your
+the Gateway: the AERA Gateway's web service in your
 home (set up as below), whose address you type in Settings > Gateway. The Gateway makes the secure connection (TLS 1.3 too) and
 hands the page over your home network. It also makes each picture as the
 page can show it: one wider than the page comes made smaller, and WebP,
@@ -871,38 +871,14 @@ The status bar says how a secure page came.
 
 ### Setting up the Gateway
 
-On the Raspberry Pi (Raspberry Pi OS), in a terminal, with your Atari's
-address in place of `ATARI_IP`:
+How to set up the AERA Gateway, and what it runs on, is on
+[its page](https://github.com/whomper/AERA-Gateway). For **Through the Gateway's
+browser** and **Live view** (see [Pages made by scripts](#pages-made-by-scripts)),
+set it up with `--browser`. To check it, open `http://GATEWAY_IP:8280/` in EWeb
+before EWeb goes through it (or with a Direct connection): it says webgate is
+running.
 
-```
-sudo apt install -y git                  (Raspberry Pi OS Lite only)
-git clone https://github.com/whomper/AERA-Gateway
-cd AERA-Gateway
-./update-pi.sh
-sudo gateway/aera-gateway install web --allow ATARI_IP
-```
-
-Or, from AERA-Gateway 1.8, every gateway for your Atari in one line:
-
-```
-sudo apt install -y git &&
-  git clone https://github.com/whomper/AERA-Gateway ~/AERA-Gateway &&
-  ~/AERA-Gateway/update-pi.sh --allow ATARI_IP
-```
-
-- Add `--browser` to the last line for **Through the Gateway's browser** and
-  **Live view** (see [Pages made by scripts](#pages-made-by-scripts)):
-  it installs Chromium and needs a Raspberry Pi with 2 GB or more.
-- `install web` also builds the part that makes pictures ready for your
-  screen (AERA-Gateway 1.6 and later), and installs `gcc` and `make` for
-  it if they're missing.
-- To update the Gateway later: `cd ~/AERA-Gateway && ./update-pi.sh`.
-- To check it: `sudo aera-gateway status` on the Raspberry Pi; or, before EWeb
-  goes through it (or with a Direct connection), open `http://PI_IP:8280/` (the
-  Raspberry Pi's address) in EWeb: it says webgate is running.
-
-Then in EWeb: **Settings > Gateway**, the Gateway `PI_IP` (the Raspberry Pi's
-address), port `8280`; on a Falcon or TT, untick Direct connection there too,
+Then in EWeb: **Settings > Gateway**, the Gateway's address (`GATEWAY_IP`), port `8280`; on a Falcon or TT, untick Direct connection there too,
 or pages still come straight from their servers.
 
 ## Settings
@@ -1070,13 +1046,13 @@ there at once; where the window was, when you quit:
 - **"... is protected by Cloudflare"** (or **by Imperva**, as
   immobilienscout24.de): the site lets in only big browsers such as Chrome
   and Safari, after a check EWeb can't pass. Through the Gateway, tick
-  **View > Through the Gateway's browser**: the browser on your Raspberry
-  Pi (AERA-Gateway with `--browser`) then opens the site's pages for
+  **View > Through the Gateway's browser**: the AERA Gateway's browser
+  (set up with `--browser`) then opens the site's pages for
   EWeb, and a form you fill in there (a login) is sent by it too. When the check wants a click, the page's
-  **Live view** link shows the Pi's browser's screen to tick it, then ^R
+  **Live view** link shows the Gateway's browser's screen to tick it, then ^R
   loads the page. "Cloudflare stopped a form EWeb sent" means your
   Gateway is older and sends forms the plain way: update it, or log in through **View > Live
-  view**, on the Pi's browser's own screen. The page also links to the
+  view**, on the Gateway's browser's own screen. The page also links to the
   Internet Archive's copy, if it has one
 - **A Google Drive file's link** shows a page of EWeb's own with the
   file's name, its size and **Download**: Drive's own page is made by a script far
