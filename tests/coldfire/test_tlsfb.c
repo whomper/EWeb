@@ -98,6 +98,15 @@ int snprintf(char *buf, size_t n, const char *fmt, ...)
 }
 
 /* ---- the program's side: what TLS_HOST lends, on Linux calls ---- */
+
+/* conn_flowing's stand-in, and the turns taken with it set (TLS.OVL 1.25) */
+static int flowing, flow_turns, turns;
+static void idle(void)
+{
+	turns++;
+	flow_turns += flowing != 0;
+	flowing = 0;
+}
 void (*pf_idle)(void);
 
 #define PF_READ   0
@@ -254,7 +263,8 @@ static const TLS_HOST host = {
 	pf_open, pf_read, pf_write, pf_seek, pf_close, pf_size, pf_load, pf_save, pf_remove,
 	entropy, ms, now,
 	conn_log,
-	supexec, get_cookie
+	supexec, get_cookie,
+	&flowing
 };
 
 /* the overlay's hooks (TLS_VARS) */
@@ -500,6 +510,8 @@ int main(int argc, char **argv)
 		TLS_HOST small = host;
 		small.size = 8;
 		check(ov->init(&small) == 0, "and refuses a table too short");
+		small.size = (long)offsetof(TLS_HOST, flowing);
+		check(ov->init(&small) == 1, "takes a program's table without flowing (before 1.25)");
 		check(ov->init(&host) == 1, "then takes the whole one again");
 	}
 #ifndef TLS060
@@ -528,7 +540,17 @@ int main(int argc, char **argv)
 
 	out("== the root certificates: CACERT.PEM and the test's two authorities\n");
 	pf_remove(roots);
+	*v->idle = idle;	/* turns between the PEM's pieces: work, not waits */
 	nanch = ov->load_anchors(argv[2], err, sizeof(err));
+	*v->idle = 0;
+	line[0] = 0;
+	cat(line, "the decoding's turns say data is flowing: ", sizeof(line));
+	num_str(s, (unsigned long)flow_turns);
+	cat(line, s, sizeof(line));
+	cat(line, " of ", sizeof(line));
+	num_str(s, (unsigned long)turns);
+	cat(line, s, sizeof(line));
+	check(flow_turns > 0, line);
 	line[0] = 0;
 	cat(line, "decoded: ", sizeof(line));
 	num_str(s, (unsigned long)nanch);

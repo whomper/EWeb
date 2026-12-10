@@ -52,6 +52,9 @@ typedef struct {
 	void (*conn_log)(const char *who, const char *dir, const char *text, long n);
 	long (*supexec)(void *f);	/* tos.h's tos_supexec */
 	long (*get_cookie)(long id);
+	/* since TLS.OVL 1.25 (size tells): conn.h's conn_flowing, set to 1
+	   before a turn taken while a record is decrypted */
+	int *flowing;
 } TLS_HOST;
 
 /* the settings tls.h's variables hold, where TLS.OVL keeps its own copies:

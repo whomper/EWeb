@@ -20,6 +20,7 @@
 #include "popup.h"
 #include "click.h"
 #include "dirlist.h"
+#include "dirread.h"
 #include "filepick.h"
 #include "fsel.h"
 #include "alert.h"
@@ -221,7 +222,6 @@ static union {
 	char folders[FP_RECENT + 1][44];
 	char type[DL_TYPES][20];
 	char sort[DS_N][16];
-	struct { char buf[4 + DL_NAME + 4], full[FP_PATH + DL_NAME + 2]; } mint;
 	char got[FP_PATH + DL_NAME + 2];	/* (a long name and the folder before it: never cut) */
 	struct { char path[FP_PATH + 4], folder[FP_PATH], name[DL_NAME], full[FP_PATH + DL_NAME]; } sys;
 	struct { char p[FP_PATH + 8], folder[FP_PATH], n[DL_NAME]; } save;
@@ -229,68 +229,10 @@ static union {
 static GRECT lr;			/* the list's rows (inside the well) */
 static short rows, rh, sw;
 
-/* A folder's entries with their long names. TOS gives GEMDOS's 8+3, and on MiNT, in the TOS domain and in the MiNT
-   domain alike, Fsfirst and Fsnext leave out every name that doesn't fit the DTA's 14 bytes: on an ext2 or VFAT
-   drive a folder of long names looked empty or short (a tester, 9 Nov 2026; the hub's rig, FreeMiNT 1.17: of
-   six files, the two that fit 8+3). Where MiNT is (its cookie) the folder is read with Dopendir in its own mode 0
-   (the names as the file system has them, case kept) and Dxreaddir, which gives each entry's kind, size and
-   time in one call; no Pdomain: Fopen takes a long name in either domain (the same rig) and Fsfirst stays what
-   it was elsewhere (TOS, EmuTOS, MagiC). Hidden and system files and names that begin with a dot (hidden on
-   ext2) are left out, as Fsfirst with attribute 0x10 leaves them. 1: read; 0: no MiNT or no Dxreaddir */
-typedef struct {
-	unsigned short mode;
-	long index;
-	short dev, rdev, nlink, uid, gid;
-	long size, blksize, nblocks;
-	unsigned short mtime, mdate, atime, adate, ctime, cdate;
-	short attr, reserved2;
-	long reserved3[2];
-} XATTR;
-#define S_IFMT 0170000
-#define S_IFDIR 0040000
-#define S_IFREG 0100000
-#define S_IFLNK 0120000
-
-static int read_mint(void)
+/* a folder's entry into the list (dir_read's fn): 1 stops it when memory runs out */
+static int dl_entry(void *u, const DR_ENT *e)
 {
-#define buf fs.mint.buf
-#define full fs.mint.full
-	XATTR xa;
-	long h, r, xr = 0;
-	size_t n = strlen(dir_now);
-	int first = 1;
-	snprintf(full, sizeof(full), "%s", dir_now);
-	h = Dopendir(dir_now, 0);
-	if (h < 0)
-		return 0;
-	while ((r = Dxreaddir((short)sizeof(buf), h, buf, &xa, &xr)) == 0) {
-		const char *name = buf + 4;
-		unsigned type = xa.mode & S_IFMT;
-		short at = xa.attr;
-		unsigned short date = xa.mdate, time = xa.mtime;
-		long size = xa.size;
-		first = 0;
-		if (xr < 0 || name[0] == '.' || strlen(name) + n + 1 >= sizeof(full))
-			continue;
-		if (type == S_IFLNK) {		/* a link: what it points to (Fxattr 0 follows it) */
-			snprintf(full + n, sizeof(full) - n, "%s", name);
-			if (Fxattr(0, full, &xa) != 0)
-				continue;
-			type = xa.mode & S_IFMT;
-			at = xa.attr;
-			date = xa.mdate;
-			time = xa.mtime;
-			size = xa.size;
-		}
-		if ((type != S_IFDIR && type != S_IFREG) || (at & 0x06))
-			continue;
-		if (!dl_add(&dl, name, size, date, time, type == S_IFDIR))
-			break;
-	}
-	Dclosedir(h);
-	return r == -49 || !first;	/* (ENMFILES: the end; the first call failing, -32: no Dxreaddir: Fsfirst) */
-#undef buf
-#undef full
+	return !dl_add(&dl, e->name, e->size, e->date, e->time, (e->attr & 0x10) != 0);
 }
 
 static int mint_here(void)
@@ -308,8 +250,6 @@ static int place_dir(const char *d)
 
 static void read_folder(void)
 {
-	char mask[FP_PATH + 4];
-	DTA *old, dta;
 	graf_mouse(BUSYBEE, 0);
 	dl_clear(&dl);
 	in_place = place_dir(dir_now);
@@ -322,17 +262,10 @@ static void read_folder(void)
 			read_folder();
 			return;
 		}
-	} else if (!mint_here() || !read_mint()) {
-		dl_clear(&dl);
-		old = Fgetdta();
-		snprintf(mask, sizeof(mask), "%s*.*", dir_now);
-		Fsetdta(&dta);
-		if (Fsfirst(mask, 0x10) == 0)
-			do {
-				if (!dl_add(&dl, dta.d_fname, dta.d_length, dta.d_date, dta.d_time, (dta.d_attrib & 0x10) != 0))
-					break;
-			} while (Fsnext() == 0);
-		Fsetdta(old);
+	} else {
+		/* long names on MiNT, Fsfirst elsewhere (common's dir_read): what the dialog shows, no hidden or
+		   system files, no dot names */
+		dir_read(dir_now, DR_VISIBLE, dl_entry, 0);
 	}
 	if (IN_PLACE && dl.sort > DS_DATE)
 		dl.sort = DS_NAME;		/* (by name and by date alone there) */

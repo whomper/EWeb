@@ -54,6 +54,10 @@ typedef struct {
 	   keeps ranges and the length). Asked in a GET with Range:, kept
 	   across redirects, never packed (no Accept-Encoding with it) */
 	long range_from, range_to;
+	/* the POST body's length: 0, strlen(post) (a text, as before); else
+	   that many bytes, sent as they are, NULs and all (EBackup's pieces of
+	   a file, application/octet-stream) */
+	long post_len;
 } HTTPREQ;
 
 /* the request, its answer's body appended to body, unpacked, at most max

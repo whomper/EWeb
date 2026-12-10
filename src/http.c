@@ -145,7 +145,13 @@ static struct {
 	unsigned short port;
 	int tls;
 	unsigned long used;
+	long sendbuf;		/* the output buffer asked for at its opening (net_sendbuf) */
 } http_kept[KEEP];
+
+/* an upload's output buffer: STinG's 4 KB put out two full segments and a short one, and a receiver that holds
+   its ACK of an odd one held each 4 KB back (EBackup's 32 KB pieces to the Gateway: 420 ms each from a Falcon on a
+   NetUSBee, 78 KB/s, 9 Dec 2026; EFTP's FTP uploads, ftp.c, 19 Oct 2026) */
+#define HTTP_UPLOAD_BUF 16384L
 
 static void drop(int i)
 {
@@ -162,9 +168,12 @@ void http_close_all(void)
 }
 
 /* a connection to p's server: one kept open, if the server hasn't
-   closed it meanwhile, else a new one. *reused says which */
-static int take(const URLP *p, int *reused, char *err, int errlen)
+   closed it meanwhile, else a new one. *reused says which. sendbuf: the
+   output buffer the request wants (HTTP_UPLOAD_BUF for an upload, 0 the
+   stack's own): a kept connection opened with less is opened again */
+static int take(const URLP *p, int *reused, long sendbuf, char *err, int errlen)
 {
+	long was;
 	int i, k = 0;
 	/* through the Gateway: every connection is to it, plain (its update
 	   service makes the HTTPS one); else to the server itself */
@@ -174,8 +183,10 @@ static int take(const URLP *p, int *reused, char *err, int errlen)
 	*reused = 0;
 	for (i = 0; i < KEEP; i++)
 		if (http_kept[i].c && http_kept[i].port == port && http_kept[i].tls == tls && !strcmp(http_kept[i].host, host)) {
-			/* anything waiting on a quiet line is its end */
-			if (conn_pending(http_kept[i].c)) {
+			/* anything waiting on a quiet line is its end; one opened
+			   with a smaller output buffer than an upload wants, opened
+			   again with it (once: it is kept with that one) */
+			if (conn_pending(http_kept[i].c) || sendbuf > http_kept[i].sendbuf) {
 				drop(i);
 				k = i;
 				break;
@@ -195,7 +206,22 @@ static int take(const URLP *p, int *reused, char *err, int errlen)
 		}
 	if (http_kept[k].c)
 		drop(k);
+	was = net_sendbuf;
+	if (sendbuf > was)
+		net_sendbuf = sendbuf;
+	net_sendbuf_got = 0;
 	http_kept[k].c = conn_open("HTTP", host, port, 0, tls ? SEC_TLS : SEC_PLAIN, err, errlen);
+	net_sendbuf = was;
+	http_kept[k].sendbuf = sendbuf > was ? sendbuf : was;
+	if (http_kept[k].c && sendbuf > was) {
+		/* what STinG gave: less when its pool (ALLOCMEM) hadn't the room */
+		char m[80];
+		if (net_sendbuf_got && net_sendbuf_got < sendbuf)
+			snprintf(m, sizeof(m), "send buffer: %ld asked, %ld got (STinG's ALLOCMEM)", sendbuf, net_sendbuf_got);
+		else
+			snprintf(m, sizeof(m), "send buffer: %ld", net_sendbuf_got ? net_sendbuf_got : sendbuf);
+		conn_log("HTTP", " -- ", m, (long)strlen(m));
+	}
 	if (!http_kept[k].c) {
 		if (http_gate[0])	/* (7.3's words) */
 			snprintf(err, errlen, "The Gateway doesn't answer: is it on? (%s:%u)", host, port);
@@ -477,6 +503,12 @@ static int headers(CONN *c, SBUF *line, HEAD *h, HTTPRESP *rs)
 	}
 }
 
+/* a POST body's length: post_len's bytes, or the text's */
+static long post_size(const HTTPREQ *q)
+{
+	return q->post_len > 0 ? q->post_len : (long)strlen(q->post);
+}
+
 static int is_redirect(int s)
 {
 	return s == 301 || s == 302 || s == 303 || s == 307 || s == 308;
@@ -492,6 +524,7 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 	c->timeout_ms = q->timeout_ms > 0 ? q->timeout_ms : 60000;
 	SBUF req, line, packed;
 	int ok = 0, closed = 0, tries, flags = q->flags;
+	long lead;
 	int ranged = !post && (q->range_from > 0 || q->range_to != 0);
 	long status = -1;
 	if (ranged)
@@ -530,15 +563,28 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		sb_printf(&req, "Range: bytes=%ld-\r\n", q->range_from);
 	if (post)
 		sb_printf(&req, "Content-Type: %s\r\nContent-Length: %ld\r\n", q->ctype ? q->ctype : "application/json",
-			  (long)strlen(q->post));
+			  post_size(q));
 	sb_adds(&req, "\r\n");
-	if (post)
+	/* the body after the head, in the same write when it is a text; bytes
+	   (post_len) not copied whole (a 32 KB piece is some 10 ms of an 8 MHz
+	   ST's memory), but their first ones fill the head's write to
+	   conn_write's 4 KB: the head alone in a write of its own, then the body,
+	   waited for the server's delayed ACK under Nagle on every POST
+	   (EBackup's pieces to the Gateway, 9 Dec 2026) */
+	if (post && !q->post_len)
 		sb_adds(&req, q->post);	/* (not logged: a sign-in's password) */
-	if (!req.s || !conn_write(c, req.s, req.len)) {
+	lead = 0;
+	if (post && q->post_len > 0 && req.s && req.len < CONN_PIECE) {
+		lead = q->post_len < CONN_PIECE - req.len ? q->post_len : CONN_PIECE - req.len;
+		if (!sb_add(&req, q->post, lead))
+			lead = 0;
+	}
+	if (!req.s || !conn_write(c, req.s, req.len) ||
+	    (post && q->post_len > lead && !conn_write(c, q->post + lead, q->post_len - lead))) {
 		*again = req.s && may_again && !conn_stop;	/* the line had gone */
 		goto out;
 	}
-	memset(req.s, 0, (size_t)req.len);	/* (the key, a password, not left in memory) */
+	memset(req.s, 0, (size_t)(req.len - lead));	/* (the key, a password, not left in memory: the head's) */
 	/* the status line; 1xx answers are passed over */
 	for (tries = 0; tries < 4; tries++) {
 		if (get_line(c, &line) < 0) {
@@ -562,6 +608,10 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 		goto out;
 	}
 	rs->status = (int)status;
+	/* a turn between the head and the body: the head's lines come a byte at a time (get_line), and with the
+	   body after them in the same slice an answer's tail took a stock Falcon 40-80 ms between event calls,
+	   over a 68030's 50 (EBackup, 8 Dec 2026) */
+	conn_rest();
 	rs->range_first = h->cr_first;
 	rs->range_last = h->cr_last;
 	rs->range_total = h->cr_total;
@@ -669,7 +719,7 @@ static int get(GETW *w, const HTTPREQ *q, SBUF *body, long max, HTTPRESP *rs, ch
 		   address, and its chain is checked in full, not from
 		   SIGS.DAT). Not when stopped, nor for a certificate refused */
 		for (tries = 0; tries < 2; tries++) {
-			k = take(p, &reused, err, errlen);
+			k = take(p, &reused, post && q->post_len > CONN_PIECE ? HTTP_UPLOAD_BUF : 0, err, errlen);
 			if (k < 0) {
 				if (tries || conn_stop || strstr(err, "certificate"))
 					return 0;

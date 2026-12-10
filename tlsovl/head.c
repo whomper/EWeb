@@ -43,15 +43,16 @@ static const TLS_VARS vars = {
 	&tls_file_stamp, &tls_read_at, &tls_file_info, &tls_note, &tls_log, &pf_idle
 };
 
-/* the program's table as far as this overlay uses it: TLS_HOST's first
-   version, every entry */
-#define HOST_NEEDS ((long)sizeof(TLS_HOST))
+/* the program's table as far as this overlay needs it: TLS_HOST's first
+   version, up to get_cookie; flowing where the program's size holds it */
+#define HOST_NEEDS ((long)offsetof(TLS_HOST, flowing))
 
 static int init(const TLS_HOST *h)
 {
 	if (!h || h->size < HOST_NEEDS)
 		return 0;
 	H = h;
+	tls_flowing = h->size >= (long)(offsetof(TLS_HOST, flowing) + sizeof(h->flowing)) ? h->flowing : 0;
 	mem_unaligned_ok = 1;		/* a 68020 or later, or a ColdFire: the program checked */
 	return 1;
 }

@@ -10,6 +10,16 @@ for the frames).
 FROM_ATARI / TO_ATARI are the files or FIFOs given to Hatari as
 --rs232-out / --rs232-in. Data to the Atari is paced, as a serial line
 would be, so the emulated port's buffer doesn't overflow.
+
+A rig that presses keys or clicks while the bridge streams presses and
+releases apart (keydown, 0.1 s, keyup; the button down, 0.1 s, up), never
+with hatari-event keypress: Hatari passes the bytes to the MFP back to
+back, its receive interrupt outranks the keyboard ACIA, and a make and
+break sent together overrun it, the break lost and the key auto-repeated
+as held (EPlay's lib_test, 8 Dec 2026; a mouse packet can be lost the
+same way). Real STinG hardware doesn't flood the MFP so: a rig's fault,
+not the program's. To check a run: --trace ikbd_acia, an "ikbd read"
+after two "prepare tx" lines.
 """
 import argparse
 import os
