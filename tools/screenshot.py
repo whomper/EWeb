@@ -3,7 +3,9 @@
 # Copyright (C) 2026 AERA | Erez Yaary
 """docs/screenshot.png, the README's picture: EWEB.PRG on the Falcon in
 256 colours (EWeb's own palette, as it starts; Erez, 25 Oct 2026) showing a
-site of the web as it is, not EWeb's own start page. The site comes
+site of the web as it is, not EWeb's own start page; on the reference
+configuration (the guidelines' 1.5, 10 Dec 2026: Falcon-4:256, TOS 4.04,
+NVDI; 640 x 480, the pointer in the screen's corner, out of the way). The site comes
 through a webgate run here, as through the Gateway (webgate takes
 HTTPS_PROXY upstream when this machine has one; CAFILE: the roots it checks
 the sites, or the proxy, against). The page is captured once it and its
@@ -69,7 +71,7 @@ def main():
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     hd = g.hd_for("shot", url, "FALCON=0\r\nGATE=127.0.0.1\r\nGATEPORT=%d\r\nPENS=0\r\n" % g.GATE)
     xvfb = g.machines.xvfb(g.DISPLAY)	# (windowed: the mouse moved out of the way)
-    r = g.Run("shot", "Falcon:256", hd, windowed=True, network=True)
+    r = g.Run("shot", os.environ.get("SHOT_MACHINE", "Falcon:256"), hd, windowed=True, network=True, nvdi=True)
     try:
         ready = r.wait(r"ready ", 300)
         ev = r.wait(r"shown ", 900)
@@ -85,7 +87,7 @@ def main():
             for _ in range(max(1, scroll // 16)):
                 r.key(g.DOWN)
                 time.sleep(0.2)
-        r.mouse.move(612, 444)	# (the status bar's end: not over the page)
+        r.mouse.move(639, 479)	# (the screen's corner: not over the page)
         time.sleep(4)
         shot = r.shot(0)
         time.sleep(2)

@@ -216,7 +216,7 @@ class Run:
     """Hatari with EWEB.PRG, its events and its command FIFO"""
 
     def __init__(self, name, spec, hd, windowed=False, network=False, truecolour=False, prg="EWEB.PRG",
-                 cpu060=False):
+                 cpu060=False, nvdi=False):
         self.name = name
         self.fifo = os.path.join(OUT, name + ".fifo")
         self.log = os.path.join(OUT, name + ".log")
@@ -227,6 +227,8 @@ class Run:
         # 8 Nov 2026, the guidelines' 1.2; the hub's family checks run them
         # together)
         self.m = machines.Machine(spec, hd)
+        if nvdi and not self.m.nvdi():	# (the reference NVDI: tools/screenshot.py's)
+            raise RuntimeError("no NVDI on this computer")
         args = ["hatari"] + self.m.args() + (["--cpulevel", "6", "--fpu", "internal"] if cpu060 else []) + \
             ["--natfeats", "yes", "--statusbar", "no", "--log-level", "fatal",
                                              "--cmd-fifo", self.fifo, "--auto", "C:\\" + prg]
