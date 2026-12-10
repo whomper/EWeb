@@ -197,5 +197,5 @@ void play_video(const char *about)
 	}
 	if (r == 0)
 		log_event("play: no EVideo");	/* (r < 0: the accessory, the same words) */
-	alert(1, "[1][EVideo plays this video, and EWeb|can't find EVIDEO.PRG or start it.][ OK ]");
+	alert(1, "[1][EVideo plays this video, and|EWeb can't find EVIDEO.PRG|or start it.][ OK ]");
 }
