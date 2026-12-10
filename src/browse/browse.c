@@ -3183,8 +3183,15 @@ static int build(browser *b, const char *data, long len, const char *charset, co
 	   stock 4 MB Falcon reloading BIG.HTM made it twice, 6 s more); and
 	   one bigger than all of it gives its source back on that try, which
 	   is then the only one (BIG.HTM under NVDI was laid out twice, 12 s) */
+	/* nor one whose room beside the page shown, which won't be kept for
+	   Back anyway, is less than twice its cost (the heap's and TOS's free
+	   blocks, br_room): whether it fitted was the blocks' chance, the
+	   sample page after the news page on a 4 MB Falcon under NVDI made
+	   once in one run and twice in the next, 465 ms or 910 (1.40) */
 	if (data != NULL && data == build_may_free &&
-	    cost(len) + (b->d != NULL ? 2 * doc_mem(b->d) : 0) > 8 * br_keep_max) {
+	    (cost(len) + (b->d != NULL ? 2 * doc_mem(b->d) : 0) > 8 * br_keep_max ||
+	     (b->d != NULL && br_room != NULL && cost(b->src_len) > br_keep_max / (br_n > 1 ? br_n : 1) &&
+	      br_room() < 2 * cost(len)))) {
 		/* (as big a display list as the page shown's taken in its place,
 		   for this one's: BIG.HTM loaded again found none in one block
 		   once the parse had cut into it) */
@@ -3686,6 +3693,7 @@ static int frame_load(browser *b, int k, const FSUBMIT *post, int fresh)
 /* ---------------------------------------------------------------- pages kept for Back */
 
 long br_keep_max = 16L << 20;
+long (*br_room)(void);
 #ifndef EW_ST
 long js_max_memory = JS_MAX_MEMORY;	/* (js.h: set by ui/main.c's mem_limits) */
 #endif

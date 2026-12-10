@@ -47,6 +47,10 @@ typedef struct {
 /* the memory pages kept for Back and Forward may take, roughly (the
    front end sets it from the machine's free memory; 16 MB by default) */
 extern long br_keep_max;
+/* the room a page could still be made in beside the one shown (the
+   heap's free blocks and what TOS has left), where memory is short: the
+   front end sets it where there is no TT RAM; NULL: room enough */
+extern long (*br_room)(void);
 
 /* what a load came to */
 enum {
