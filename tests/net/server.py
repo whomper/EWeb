@@ -65,9 +65,9 @@ Pages:
                  drop names the page "Dropped Card")
   /site/lazy.html  8 pictures, each LAZY seconds in coming (lazy/N.png)
   /site/gwpics.html  a page as superbooth.com's: big photos (bigphoto.jpg,
-                 portrait.jpg, banner.jpg) held to their columns, for the Pi
+                 portrait.jpg, banner.jpg) held to their columns, for the Gateway
   /site/fresh.html  the photo from /site/fresh/, kept an hour (max-age):
-                 the Pi's pens from the disk cache, by the pens asked for;
+                 the Gateway's pens from the disk cache, by the pens asked for;
                  freshpics.html pics.html with its pictures kept the same
                  way, from /site/freshpics/ (hits of their own)
   /site/tall.html  a picture button three screens tall, as live view's
@@ -128,7 +128,7 @@ Pages:
                  (/site/kept.js, ETag "k1", asked again each time: a 304)
                  kept compiled; /site/kept/count (its requests and 304s);
                  /site/forged.html, a script a server says is compiled code
-                 (EWeb runs only the Pi's)
+                 (EWeb runs only the Gateway's)
   /site/enc/     pages that name no encoding (Content-Type without a
                  charset, no <meta>): utf8.html in UTF-8, w1255.html in
                  windows-1255 with a link and a form whose queries are
@@ -356,7 +356,7 @@ GOOGLE_SORRY = b"<!DOCTYPE html><title>Sorry</title><p>Our systems have detected
 # that asks for JavaScript and cookies and a <meta> refresh that brings it
 # back; /site/cf/plain the same without the header (through a proxy that
 # drops it), /site/cf/about a page that only mentions the check's options.
-# Through the Pi (itest's stand-in for its browser), /site/cf/ and
+# Through the Gateway (itest's stand-in for its browser), /site/cf/ and
 # /site/cf/next are passed in the browser, /site/cf/click wants a click
 CF_CHECK = (b'<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title>'
             b'<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">'
@@ -470,7 +470,7 @@ PICS_PAGE = (b"<!DOCTYPE html><html><head><title>Pictures</title><style>body{bac
 
 # a page as superbooth.com's: a column of text beside big photos held to
 # their columns, a banner, a WebP; every picture wider than the page, so
-# that the Pi's gateway makes it smaller (or the screen's pens)
+# that the Gateway makes it smaller (or the screen's pens)
 GW_PAGE = (b"<!DOCTYPE html><html><head><title>Gateway pictures</title><style>"
            b"body{font-family:sans-serif;margin:0}.side{float:left;width:30%}.main{margin-left:32%}"
            b"img{max-width:100%;height:auto}</style></head><body>"
@@ -481,7 +481,7 @@ GW_PAGE = (b"<!DOCTYPE html><html><head><title>Gateway pictures</title><style>"
            b"</div></body></html>\n")
 
 # a page as a Wikipedia article's: an infobox photo from a srcset, small
-# icons, an SVG (the Pi passes it on as it came: drawn by EWeb), a 1x1 counter, a
+# icons, an SVG (the Gateway passes it on as it came: drawn by EWeb), a 1x1 counter, a
 # thumbnail floated beside the text, a PNG with alpha, an animated GIF
 WIKI_PAGE = (b"<!DOCTYPE html><html><head><title>Atari Falcon - Wiki</title><style>"
              b".infobox{float:right;width:22em;border:1px solid #aaa;margin:0 0 1em 1em}"

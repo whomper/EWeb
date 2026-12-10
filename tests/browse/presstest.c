@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
- * presstest - a press's changes from the Pi's browser put into a page
+ * presstest - a press's changes from the Gateway's browser put into a page
  * (src/browse/press.c; DESIGN.md, Presses in a snapshot): an element
  * found by its path and replaced, several at once, one inside another,
  * a table's row, the press's number found from an element in it, a

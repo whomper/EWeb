@@ -139,7 +139,7 @@ int loading;
 #define PAD_APP_RUN "218"
 #endif
 /* live view (webgate's own page, http://webgate/live): the next page is
-   shown once its picture (the Pi's browser's screen) is in, the one
+   shown once its picture (the Gateway's browser's screen) is in, the one
    before kept on the screen meanwhile with the busy pointer: shown at
    once, it was white with the picture's alt text until the picture came
    (decided 21 Nov 2026) */
@@ -915,7 +915,7 @@ static void settings_load(void)
 	if (opt.gateport == 0)
 		opt.gateport = HTTP_GATEWAY_PORT;
 	if (!tls_available)
-		opt.falcon = 0;		/* the ST edition: through the Pi gateway */
+		opt.falcon = 0;		/* the ST edition: through the Gateway */
 	memcpy(&opt_kept, &opt, sizeof opt);
 }
 
@@ -1181,7 +1181,7 @@ int settings_save(void)
 	put(&s, "PENS", v, "through the Gateway, pictures made for this screen on the Gateway: 1 = always (as it "
 	    "starts), -1 = only when quicker than the DSP, 0 = never (the Atari decodes them)");
 	put(&s, "GATE", opt.gate, "the Gateway's address, for secure pages without a Direct connection "
-	    "(aera-gateway install web on a Raspberry Pi)");
+	    "(aera-gateway install web)");
 	snprintf(v, sizeof v, "%u", opt.gateport);
 	put(&s, "GATEPORT", v, "the Gateway's port");
 	snprintf(v, sizeof v, "%d", opt.snapshot);
@@ -1200,7 +1200,7 @@ int settings_save(void)
 #ifndef EW_ST
 	if (opt.cookiekb > 0) {
 		snprintf(v, sizeof v, "%d", opt.cookiekb);
-		put(&s, "COOKIEKB", v, "the cookie jar's size, KB (Settings > Secure; 64 to 1024, 192 as it "
+		put(&s, "COOKIEKB", v, "the cookie jar's size, KB (Settings > General; 64 to 1024, 192 as it "
 		    "comes): the least used cookies go first when it is full");
 	}
 	snprintf(v, sizeof v, "%d", opt.ttleave);
@@ -2232,7 +2232,7 @@ int page_click(int32_t x, int32_t y, int detail)
 	return cancelled || r == BRJ_LOAD;
 }
 
-/* a click on a snapshot's element that the Pi's browser presses
+/* a click on a snapshot's element that the Gateway's browser presses
    (br_press): 1 if it was one */
 int page_press(int32_t x, int32_t y)
 {
@@ -2552,7 +2552,7 @@ static void home(void)
 	go(opt.home[0] ? opt.home : "about:start");
 }
 
-/* live view: the Pi's browser on the screen, showing the page shown here
+/* live view: the Gateway's browser on the screen, showing the page shown here
    (webgate's own page, http://webgate/live) */
 static void live_view(void)
 {
@@ -2563,7 +2563,7 @@ static void live_view(void)
 }
 
 #ifndef EW_ST
-/* live view, a field of the Pi's browser with the keyboard (its page's
+/* live view, a field of the Gateway's browser with the keyboard (its page's
    br_live_typing): what is typed goes there, straight in (the owner, 21 Nov
    2026). Letters are gathered and sent once the keys pause (LIVE_PAUSE)
    or Return comes, each send a new picture; Backspace takes back a letter
@@ -2631,7 +2631,7 @@ static int live_key(short kstate, short key)
 			live_send("key?k=backspace", NULL, "");
 		return 1;
 	}
-	if (scan == 0x0f) {		/* Tab: the Pi's next field (typed as a tab, after the letters) */
+	if (scan == 0x0f) {		/* Tab: the Gateway's next field (typed as a tab, after the letters) */
 		if (live_n < (int) sizeof live_buf - 1)
 			live_buf[live_n++] = '\t';
 		live_flush(0);
@@ -2670,7 +2670,7 @@ static void search_home(void)
 		go(u);
 }
 
-/* every page through the Pi gateway (webgate) when one is set and Falcon
+/* every page through the Gateway (webgate) when one is set and Falcon
    mode is off: always so in the ST edition */
 static void gate_apply(void)
 {
@@ -2727,7 +2727,7 @@ int falcon_mode_set(int on)
 	return 1;
 }
 
-/* a secure address with neither a Direct connection nor the Pi gateway: said
+/* a secure address with neither a Direct connection nor the Gateway: said
    plainly, and the page stays (EFTP's words) */
 static int can_open(void *ud, const char *url)
 {
@@ -2736,9 +2736,9 @@ static int can_open(void *ud, const char *url)
 		return 1;
 	log_event("secure page: needs the gateway");
 	if (!tls_available)
-		alert(1, "[1][Secure pages need the|Gateway: on a Raspberry Pi,|aera-gateway install web,|then its address in|Settings > Secure.][ OK ]");
+		alert(1, "[1][Secure pages need the|Gateway: aera-gateway|install web, then its|address in|Settings > Gateway.][ OK ]");
 	else
-		alert(1, "[1][Secure pages need a Direct|connection (Options menu) or|the Gateway|(Settings > Secure).][ OK ]");
+		alert(1, "[1][Secure pages need a Direct|connection (Options menu) or|the Gateway|(Settings > Gateway).][ OK ]");
 	return 0;
 }
 
@@ -3618,7 +3618,7 @@ static void page_translate_begin(void)
 		return;
 	}
 	if (!opt.gate[0]) {
-		win_status("To translate, set the Gateway's address in Settings > Secure.");
+		win_status("To translate, set the Gateway's address in Settings > Gateway.");
 		log_event("translate: no Gateway");
 		return;
 	}
@@ -4130,7 +4130,7 @@ static int app_run(void)
 	path_join(conn_cacert, sizeof conn_cacert, opt.workdir, "cacert.pem");
 #ifndef EW_ST
 	/* the TLS code, the family's TLS.OVL beside it: read at the first
-	   Direct connection (never through the Pi) */
+	   Direct connection (never through the Gateway) */
 	/* (the FireBee's package has the ColdFire's TLS.OVL as tls.ovl too:
 	   the guidelines' 7.4, decided 22 Nov 2026) */
 	path_join(tls_ovl_path, sizeof tls_ovl_path, opt.workdir, "tls.ovl");

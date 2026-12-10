@@ -46,10 +46,10 @@ GATE2, EXT = 18298 + OFF, 18299 + OFF	# webgate with --browser, and its extensio
 # AERA-Gateway's webgate, for the gateway's cases: EWeb's copy of the
 # gateway (gateway/, from AERA-Gateway), or WEBGATE=path/webgate.py
 WEBGATE = os.environ.get("WEBGATE") or os.path.join(HERE, "..", "..", "gateway", "webgate.py")
-# aerapens for it (make -C common/tools/pens, or PENS=path/aerapens), behind a socket as on the Pi
+# aerapens for it (make -C common/tools/pens, or PENS=path/aerapens), behind a socket as on the Gateway
 # (tests/net/penssock.py)
 PENS = os.environ.get("PENS") or os.path.join(HERE, "..", "..", "common", "tools", "pens", "build", "aerapens")
-# aerajsc (EWeb's tools/jsc, built by make itest), behind a socket as on the Pi
+# aerajsc (EWeb's tools/jsc, built by make itest), behind a socket as on the Gateway
 AERAJSC = os.path.join(HERE, "..", "..", "build", "host", "aerajsc")
 srv = subprocess.Popen([sys.executable, os.path.join(HERE, "server.py"), work, "--http", str(HTTP),
                         "--https", str(HTTPS), "--untrusted", str(BAD), "--ecdsa", str(EC)],
@@ -66,7 +66,7 @@ def run(*args, cwd=None):
 
 
 def snapshots():
-    """the Pi's browser, through webgate --browser (View > Through the Pi's
+    """the Gateway's browser, through webgate --browser (View > Through the Gateway's
     browser, View > Live view): a stand-in for webgate-ext answers as it
     does, a page "made by script" for an address, a JPEG for the screen"""
     import http.client
@@ -74,7 +74,7 @@ def snapshots():
     import threading
     import urllib.request
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("https_proxy", "http_proxy")}
-    # the Pi's pens, for live view's picture made as the screen shows it
+    # the Gateway's pens, for live view's picture made as the screen shows it
     pens = "--pens-socket" in open(WEBGATE).read() and os.access(PENS, os.X_OK)
     sock = os.path.join(work, "pens2.sock")
     penssock = None
@@ -124,11 +124,11 @@ def snapshots():
                     # Cloudflare's check: passed, the page it goes on to;
                     # or one that wants a click
                     click = "/site/cf/click" in w["url"]
-                    title = "Just a moment..." if click else "Through the Pi: " + w["url"].rsplit("/", 1)[-1]
+                    title = "Just a moment..." if click else "Through the Gateway: " + w["url"].rsplit("/", 1)[-1]
                     if w.get("form") is not None:
                         # (a form sent by the browser from its page: the
                         # page after it, its fields named in the title)
-                        title = "Through the Pi: sent " + "&".join("%s=%s" % (f["name"], f["value"])
+                        title = "Through the Gateway: sent " + "&".join("%s=%s" % (f["name"], f["value"])
                                                                    for f in w["form"])
                     # (the forum's login form, sent from EWeb's copy of it)
                     form = ("<form method=post action=/site/cf/login><input name=user value=erez>"
@@ -167,13 +167,13 @@ def snapshots():
         p = subprocess.run([ewrender, "-f", font, "-W", g, "-R", "-v", "-d", page], cwd=work,
                            capture_output=True, text=True, timeout=120)
         out = p.stdout + p.stderr
-        check("the Pi's browser: a page as it shows it", p.returncode == 0 and 'title "Made by script"' in out
+        check("the Gateway's browser: a page as it shows it", p.returncode == 0 and 'title "Made by script"' in out
               and "a snapshot from the Gateway's browser" in out and page + "#shown" in out, out)
         live = "http://webgate/live?url=" + urllib.request.quote(page, safe="")
         p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d", live], cwd=work,
                            capture_output=True, text=True, timeout=120)
         out = p.stdout + p.stderr
-        check("the Pi's browser: live view, its screen a picture button", p.returncode == 0
+        check("the Gateway's browser: live view, its screen a picture button", p.returncode == 0
               and 'title "Live: Made by script"' in out
               and re.search(r"^picture http://webgate/live/shot\.jpg\S* decoded", out, re.M) is not None, out)
         if "X-Live-Areas" in open(WEBGATE).read():
@@ -185,13 +185,13 @@ def snapshots():
             src = prox.open(live + "&pic=1").read().decode("utf-8", "replace")
             area = re.search(r'<area shape=rect coords="(\d+),(\d+),(\d+),(\d+)" href="http://webgate/live/click'
                              r'\?at\.x=(\d+)&amp;at\.y=(\d+)"', src)
-            check("the Pi's browser: live view's links an image map, a field's keyboard said", area is not None
+            check("the Gateway's browser: live view's links an image map, a field's keyboard said", area is not None
                   and '<meta name="aera-live" content="typing">' in src and 'usemap="#live"' in src, src)
             p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d", live + "&pic=1"], cwd=work,
                                capture_output=True, text=True, timeout=120)
             out = p.stdout + p.stderr
             m = re.search(r"^fill \d+,\d+ \d+x\d+ #00000000 link (\d+)$", out, re.M)
-            check("the Pi's browser: live view's link a link over the picture in EWeb", p.returncode == 0 and m is not None
+            check("the Gateway's browser: live view's link a link over the picture in EWeb", p.returncode == 0 and m is not None
                   and re.search(r"^link %s http://webgate/live/click\?at\.x=\d+&at\.y=\d+$" % m.group(1), out, re.M)
                   is not None, out)
         if "LIVE_ROW" in open(WEBGATE).read():
@@ -201,7 +201,7 @@ def snapshots():
             p = subprocess.run([ewrender, "-f", font, "-W", g, "-v", "-d", live + "&w=800&h=600"], cwd=work,
                                capture_output=True, text=True, timeout=120)
             out = p.stdout + p.stderr
-            check("the Pi's browser: live view at the window's width, three screens tall", p.returncode == 0
+            check("the Gateway's browser: live view at the window's width, three screens tall", p.returncode == 0
                   and re.search(r"^picture http://webgate/live/shot\.jpg\S* decoded", out, re.M) is not None
                   and (790, 790, 1650) in shots, out + "asked: %r" % shots)
         if pens and "live view's picture as pens" in open(WEBGATE).read():
@@ -211,11 +211,11 @@ def snapshots():
             p = subprocess.run([ewrender, "-f", font, "-w", "800", "-W", g, "-E", "-Q", "1", "-v", "-d",
                                 live + "&w=1000&h=750"], cwd=work, capture_output=True, text=True, timeout=120)
             out = p.stdout + p.stderr
-            check("the Pi's browser: live view's picture as the screen's pens", p.returncode == 0
+            check("the Gateway's browser: live view's picture as the screen's pens", p.returncode == 0
                   and re.search(r"^picture http://webgate/live/shot\.jpg\S* pens from the Gateway at 792x1680 ", out, re.M)
                   is not None, out)
         if "X-Gateway-Check" in open(WEBGATE).read():
-            # Cloudflare's check through the Pi (the owner, 29 Nov 2026):
+            # Cloudflare's check through the Gateway (the owner, 29 Nov 2026):
             # its browser only when asked (View > Through the Gateway's
             # browser, ewrender -R); without, EWeb's own page naming the
             # menu item, the browser asked nothing, the site's next page
@@ -228,18 +228,18 @@ def snapshots():
                                    capture_output=True, text=True, timeout=120)
                 return p.returncode, p.stdout + p.stderr
             rc, out = through(cf)
-            check("the Pi's browser: not asked, the check is EWeb's page naming the menu item", rc == 0 and
+            check("the Gateway's browser: not asked, the check is EWeb's page naming the menu item", rc == 0 and
                   " is protected by Cloudflare" in out and "Tick View" in out
                   and "a snapshot from the Gateway's browser" not in out and not asked, out + " asked: %r" % asked)
             rc, out = through(cf + "next")
             seen = opener.open("http://localhost:%d/site/cf/seen" % HTTP).read().decode()
-            check("the Pi's browser: not asked, the site's next page from the site, no visit kept", rc == 0 and
+            check("the Gateway's browser: not asked, the site's next page from the site, no visit kept", rc == 0 and
                   "/site/cf/next" in seen.split() and not asked, out + "seen: " + seen + " asked: %r" % asked)
             rc, out = through(cf, "-R")
-            check("the Pi's browser: asked, Cloudflare's check passed there", rc == 0 and
-                  'title "Through the Pi:"' in out and "a snapshot from the Gateway's browser" in out
+            check("the Gateway's browser: asked, Cloudflare's check passed there", rc == 0 and
+                  'title "Through the Gateway:"' in out and "a snapshot from the Gateway's browser" in out
                   and any("/site/cf/" in a for a in asked), out)
-            # a file opened through the Pi's browser (the owner, 7 Dec 2026:
+            # a file opened through the Gateway's browser (the owner, 7 Dec 2026:
             # a 2 MB file, which the browser saved and never showed, an
             # answer only after 60 s): asked of the site first, it comes the
             # plain way, the browser asked nothing
@@ -251,26 +251,26 @@ def snapshots():
                 small = "http://localhost:%d/site/small.zip" % HTTP
                 rc, out = through(small, "-R", "-stream", "-s", path)
                 data = open(path, "rb").read() if os.path.exists(path) else None
-                check("the Pi's browser: a file the plain way, the browser not asked", rc == 0 and
+                check("the Gateway's browser: a file the plain way, the browser not asked", rc == 0 and
                       data == server.SMALL and not any("small.zip" in a for a in asked), out + " asked: %r" % asked)
             # (the owner, 2 Dec 2026: a login sent from a page opened
             # through it was stopped, and the page said to tick what was
-            # ticked): the form is sent by the Pi's browser, from its page,
+            # ticked): the form is sent by the Gateway's browser, from its page,
             # with its fields; EWeb shows the page after it
             del jobs[:]
             rc, out = through(cf + "form", "-R", "-S", "go")
             fj = [j for j in jobs if j.get("form") is not None]
-            check("the Pi's browser: asked, a form sent by it from its page, the page after it shown", rc == 0 and
-                  'title "Through the Pi: sent user=erez&go=Go"' in out and len(fj) == 1 and
+            check("the Gateway's browser: asked, a form sent by it from its page, the page after it shown", rc == 0 and
+                  'title "Through the Gateway: sent user=erez&go=Go"' in out and len(fj) == 1 and
                   fj[0]["url"].endswith("/site/cf/login") and fj[0].get("from", "").endswith("/site/cf/form") and
                   "stopped a form" not in out, "%r\n%s" % (fj, out))
             if "def press(self, body)" in open(WEBGATE).read():
                 # a press in a snapshot (decided 7 Dec 2026): Quick links
-                # pressed in the Pi's browser, only its menu back
+                # pressed in the Gateway's browser, only its menu back
                 del jobs[:]
                 rc, out = through(cf + "forum", "-R", "-K", "ql")
                 pj = [j.get("press") for j in jobs if j.get("press")]
-                check("the Pi's browser: a press done there, only what changed back", rc == 0 and
+                check("the Gateway's browser: a press done there, only what changed back", rc == 0 and
                       "press ql: changed" in out and "Frequently asked" in out and
                       pj == [{"page": "abc123", "el": 1}], "%r\n%s" % (pj, out))
             # EWeb's cookies handed to the Gateway's browser (the owner,
@@ -285,12 +285,12 @@ def snapshots():
             rc, out = through(cf, "-R", "-k", jar)
             got = [j.get("cookies") for j in jobs if j["url"].endswith("/site/cf/")]
             names = sorted(c["name"] for c in (got[-1] or [])) if got else None
-            check("the Pi's browser: EWeb's login cookie handed to it with the page, Cloudflare's pass and "
+            check("the Gateway's browser: EWeb's login cookie handed to it with the page, Cloudflare's pass and "
                   "another site's not", rc == 0 and names == ["ips4_member_id"] and
                   got[-1][0]["value"] == "5", "%r\n%s" % (got, out))
             slots.remove(jar)
             rc, out = through(cf + "click", "-R")
-            check("the Pi's browser: asked, a check that wants a click, live view offered", rc == 0 and
+            check("the Gateway's browser: asked, a check that wants a click, live view offered", rc == 0 and
                    " is protected by Cloudflare" in out and
                   re.search(r"^link \d+ http://webgate/live\?url=http%3A%2F%2Flocalhost", out, re.M) is not None, out)
     finally:
@@ -1040,7 +1040,7 @@ try:
               and re.search(r"^image \S+ 120x48 link \d+ \"chosen\" %slogo\.png$" % re.escape(site), out, re.M)
               and "no.webp" not in out and "big.png" not in out and "gone.png" not in out, out)
         # WebP (EWEB.PRG: libwebp): decoded, the GIF beside it too; one of
-        # more than a megapixel left out (40 s on a DFB1: the Pi's)
+        # more than a megapixel left out (40 s on a DFB1: the Gateway's)
         def hits(name):
             return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
                 "http://localhost:%d/site/hits/%s" % (HTTP, name), timeout=10).read()
@@ -1282,14 +1282,14 @@ try:
               rc == 0 and [s[0] for s in steps[:4]] == ["refresh", "refreshed"] * 2 and
               sizes == ["150x60", "1x1", "150x60"], out)
     # through AERA-Gateway's webgate (EWEB.INF's GATEWAY=, EWGET -g): the
-    # Pi makes the secure connection (TLS 1.3 here), passes the server's
+    # Gateway makes the secure connection (TLS 1.3 here), passes the server's
     # gzip, redirects, cookies and big answers through, and refuses a
     # certificate it can't check
     if not os.path.exists(WEBGATE):
         print("itest: no webgate (%s): the gateway's cases left out" % WEBGATE)
     else:
         env = {k: v for k, v in os.environ.items() if k.lower() not in ("https_proxy", "http_proxy")}
-        # the Pi's compiler of scripts (aerajsc behind its socket), when this
+        # the Gateway's compiler of scripts (aerajsc behind its socket), when this
         # webgate has one
         jsc = "--js-socket" in open(WEBGATE).read() and os.access(AERAJSC, os.X_OK)
         jsock = os.path.join(work, "js.sock")
@@ -1298,7 +1298,7 @@ try:
             jssock = subprocess.Popen([sys.executable, os.path.join(HERE, "penssock.py"), jsock, AERAJSC],
                                       stdout=subprocess.PIPE, text=True)
             jsc = jssock.stdout.readline().strip() == "ready"
-        # the Pi's pens (aerapens behind its socket), when this webgate makes them
+        # the Gateway's pens (aerapens behind its socket), when this webgate makes them
         pens = "--pens-socket" in open(WEBGATE).read() and os.access(PENS, os.X_OK)
         sock = os.path.join(work, "pens.sock")
         penssock = None
@@ -1335,7 +1335,7 @@ try:
             rc, out = run("-g", "127.0.0.1:1", "https://localhost:%d/page" % HTTPS)
             check("the gateway: not there", rc != 0 and "the Gateway (127.0.0.1)" in out, out)
             if ewrender:
-                # cookies through the Pi (Settings > Secure, not direct: EWeb
+                # cookies through the Gateway (Settings > Gateway, not direct: EWeb
                 # keeps them and sends them, webgate passes them as they came):
                 # set and sent back, a Secure one only over https, a lasting
                 # one kept for the next run, a login's 303 its cookie on the GET
@@ -1386,7 +1386,7 @@ try:
                     check("the gateway: a webgate that doesn't make pictures ahead, the pictures as before",
                           lp.returncode == 0 and shown == 8 and "prefetch 8: not made ahead" in lout, lout)
                 if "X-Gateway-Picture" in open(WEBGATE).read():
-                    # the Pi makes pictures as the page shows them: big.png
+                    # the Gateway makes pictures as the page shows them: big.png
                     # (800 x 600) comes 608 wide, laid out at its own size
                     # as without the gateway; the WebP comes as JPEG
                     big = re.search(r"^image \S+ (\d+x\d+) link \d+ \"a big one\" \S+big\.png$", out, re.M)
@@ -1412,7 +1412,7 @@ try:
                     check("the gateway: pens asked of a webgate without them, the pictures as before", rc0 == 0
                           and rc1 == 0 and len(png0) == 5 and len(png1) == 5 and "pens from the Gateway" not in out1, out1)
                 if pens:
-                    # the Pi's pens: the page drawn in 16 colours through the
+                    # the Gateway's pens: the page drawn in 16 colours through the
                     # gateway is the page drawn without it, to the pixel (the
                     # colours sent once on its 409; big.png, whose size the
                     # layout learns from the first answer, asked for again at
@@ -1427,7 +1427,7 @@ try:
                     rc0, out0, png0 = drawn("pens0.png", *soft)
                     rc1, out1, png1 = drawn("pens1.png", "-W", g, "-Q", "1")
                     from_pi = re.findall(r"^picture \S+/(\S+) pens from the Gateway at (\d+x\d+)", out1, re.M)
-                    check("the gateway: pictures as the Pi's pens, the same to the pixel", rc0 == 0 and rc1 == 0
+                    check("the gateway: pictures as the Gateway's pens, the same to the pixel", rc0 == 0 and rc1 == 0
                           and len(png0) == len(shown) and png0 == png1 and sorted(from_pi) == sorted(shown.items()),
                           out0 + out1)
                     # the window sized while big.png is fetched again at the
@@ -1446,7 +1446,7 @@ try:
                     def hits():
                         return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
                             "http://localhost:%d/site/hits/fresh/photo.jpg" % HTTP, timeout=10).read()
-                    check("the gateway: the Pi's pens from the disk cache, not for the JPEG", all(o[0] == 0 for o in outs)
+                    check("the gateway: the Gateway's pens from the disk cache, not for the JPEG", all(o[0] == 0 for o in outs)
                           and outs[0][2] == outs[1][2] and len(outs[0][2]) == 1 and hits() == b"2"
                           and "pens from the Gateway at 192x128" in outs[1][1]
                           and re.search(r"^picture \S+ decoded at 192x128", outs[2][1], re.M) is not None,
@@ -1459,7 +1459,7 @@ try:
                 m = re.search(r'^sent: \d+ "(.*)" (\S+)$', p.stdout, re.M)
                 check("the gateway: a login's POST, its 303 and cookie", p.returncode == 0 and m is not None
                       and m.group(1) == "COOKIE|sid=xyz", p.stdout + p.stderr)
-                # a script asked of the Pi compiled (X-Gateway-Script): aerajsc's
+                # a script asked of the Gateway compiled (X-Gateway-Script): aerajsc's
                 # bytecode, kept by EWeb as it came (its ETag: a 304 the next
                 # time); a webgate without aerajsc sends it as it is, and EWeb
                 # compiles it itself
@@ -1476,7 +1476,7 @@ try:
                 rc2, out2 = pi_kept()
                 now = urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://localhost:%d/site/kept/count" % HTTP).read().decode()
                 if jsc:
-                    check("the gateway: a script compiled by the Pi, kept as it came", rc1 == 0 and rc2 == 0
+                    check("the gateway: a script compiled by the Gateway, kept as it came", rc1 == 0 and rc2 == 0
                           and out1.count("js code: compiled by the Gateway") == 1 and '"kept quick+brown5"' in out1
                           and out2.count("js code: compiled by the Gateway") == 1 and '"kept quick+brown5"' in out2
                           and "compiled and kept" not in out1 + out2

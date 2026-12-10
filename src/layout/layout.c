@@ -3590,7 +3590,7 @@ static int image_size(L *l, box *b, int32_t *w, int32_t *h)
 		   nothing (CSS Sizing 3, 5.2.2, compressible replaced
 		   elements). As wide as its file, yaary.music's portrait in a
 		   grid column of 1fr made the column 1,651 px on a page of
-		   609, and was asked of the Pi at that size, larger at each
+		   609, and was asked of the Gateway at that size, larger at each
 		   picture that came, until the Falcon ran out */
 		*w = *h = 0;
 		return 0;

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
 # aerajsc, webgate's compiler of scripts for EWeb (aerajsc.c), on its own
-# (AERA-Gateway builds it on the Pi from its jsc/ copy of this folder and
+# (AERA-Gateway builds it on the Gateway from its jsc/ copy of this folder and
 # EWeb's third_party/quickjs; EWeb's own Makefile builds build/host/aerajsc):
 #
 #   make -C tools/jsc        build/aerajsc

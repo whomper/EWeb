@@ -939,7 +939,7 @@ def browse():
         # a picture button three screens tall (webgate's live view's):
         # clicked near its top, the place sent is there. The page went to
         # the button's end first, and the place was worked out after it
-        # (decided 20 Nov 2026: the Pi's browser was clicked on the page's foot)
+        # (decided 20 Nov 2026: the Gateway's browser was clicked on the page's foot)
         r.key(L, (CTRL,))
         r.type("127.0.0.1:%d/site/tall.html" % HTTP)
         r.key(RETURN)
@@ -2450,7 +2450,7 @@ def st():
     if srv.stdout.readline().strip() != "ready":
         return check("st: the test server", False)
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("https_proxy", "http_proxy")}
-    # the Pi's pens (aerapens behind its socket, tests/net/penssock.py), when this webgate makes them
+    # the Gateway's pens (aerapens behind its socket, tests/net/penssock.py), when this webgate makes them
     tool = os.path.join(ROOT, "common", "tools", "pens", "build", "aerapens")
     pens = "--pens-socket" in open(webgate).read() and os.access(tool, os.X_OK)
     sock = os.path.join(work, "pens.sock")
@@ -2473,19 +2473,19 @@ def st():
         time.sleep(2)
         r.shot(0)
         if pens:
-            # its pictures as the screen's pens, made on the Pi: all five,
+            # its pictures as the screen's pens, made on the Gateway: all five,
             # the big one too (its pens fit where its decoded pixels didn't)
             r.key(L, (CTRL,))
             r.type(site + "pics.html")
             r.key(RETURN)
             ev = r.wait(r"pictures ", 1200)
             got = [e for e in r.events() if " pens from the Gateway at " in e]
-            check("st: pictures through the gateway as the Pi's pens", ev is not None and len(got) == 5,
+            check("st: pictures through the gateway as the Gateway's pens", ev is not None and len(got) == 5,
                   "\n".join(r.events()[-12:]))
             time.sleep(2)
             r.shot(1)
         else:
-            skip("st: the Pi's pens (no aerapens, or a webgate without them)")
+            skip("st: the Gateway's pens (no aerapens, or a webgate without them)")
         r.key(Q, (CTRL,))
         check("st: quits after the network", r.wait(r"quit$", 120) is not None, str(r.events()))
     finally:
@@ -2502,7 +2502,7 @@ def st():
 def gateway():
     """EWEB.PRG on the reference Falcon in 256 colours, through AERA-Gateway's
     webgate (the Direct connection off) on a page as superbooth.com's, its big
-    pictures made smaller by the Pi (PENS=0: JPEG and PNG, decoded on the
+    pictures made smaller by the Gateway (PENS=0: JPEG and PNG, decoded on the
     DSP) and as the screen's pens (PENS=1, aerapens behind its socket):
     every picture shown, and EWeb quits, CACHE written"""
     webgate = os.environ.get("WEBGATE") or os.path.join(ROOT, "gateway", "webgate.py")
@@ -2560,7 +2560,7 @@ def gateway():
                 # (the test server's pictures can't be kept by HTTP's rules:
                 # only pictures decoded here are kept, as EWeb's own)
                 check("gateway: %s, every picture %s, quits" % (
-                      name, "as the Pi's pens" if pens else "the Pi's JPEG and PNG, decoded"),
+                      name, "as the Gateway's pens" if pens else "the Gateway's JPEG and PNG, decoded"),
                       ev is not None and len(got) == 5 and quit is not None and
                       all(("pens from the Gateway" in e) == bool(pens) for e in got) and
                       not os.path.exists(os.path.join(hd, "crash.log")) and
@@ -2603,7 +2603,7 @@ def live():
     the Falcon in 256 colours through the Gateway (decided 21 Nov 2026): the
     link is a link over the picture (the status line names it as the
     pointer comes over it, the pointing hand); what is typed goes to the
-    Pi's browser (xdotool, a stand-in that writes down what it is told);
+    Gateway's browser (xdotool, a stand-in that writes down what it is told);
     the next page is shown once its picture is in, the one before kept
     meanwhile ("live shown"); a click on the link is a click there"""
     import http.client
@@ -2689,25 +2689,25 @@ def live():
             ay = y0 + int(area.group(2)) + int(area.group(4)) // 2 - top
             r.mouse.move(ax, ay)
             seen = r.wait(r"status http://webgate/live/click", 30)	# (the log has no query: 7.3)
-            check("live: the Pi's link a link over its picture (the pointer over it names it)", seen is not None,
+            check("live: the Gateway's link a link over its picture (the pointer over it names it)", seen is not None,
                   "\n".join(r.events()[-10:]))
-            # typed: to the Pi's field once the keys pause, the next page
+            # typed: to the Gateway's field once the keys pause, the next page
             # shown in one go once its picture is in
             r.mouse.move(x0 + 4, y0 + 4)
             r.type("ab")
             shown = r.wait(r"live shown", 300)
             time.sleep(1)
             log = open(told).read()
-            check("live: typed letters go to the Pi's field, the next page shown once its picture is in",
+            check("live: typed letters go to the Gateway's field, the next page shown once its picture is in",
                   "type --delay 40 -- ab" in log and shown is not None, log + "\n".join(r.events()[-12:]))
             r.shot(1)
             open(told, "w").close()
             r.mouse.click(ax, ay)
             r.wait(r"live shown", 300)
             log = open(told).read()
-            check("live: a click on the Pi's link is a click there", "click 1" in log, log)
+            check("live: a click on the Gateway's link is a click there", "click 1" in log, log)
         else:
-            check("live: the Pi's link a link over its picture (the pointer over it names it)", False,
+            check("live: the Gateway's link a link over its picture (the pointer over it names it)", False,
                   "no page or area: %s" % ev)
         r.key(Q, (CTRL,))
         r.wait(r"quit$", 300)
@@ -3187,7 +3187,7 @@ def playtos():
 
 
 def press():
-    """a press in a snapshot from the Pi's browser (DESIGN.md, Presses in a
+    """a press in a snapshot from the Gateway's browser (DESIGN.md, Presses in a
     snapshot; the owner, 7 Dec 2026: atari-forum.com's Quick links): EWEB.PRG
     on the Falcon in 256 colours through the Gateway with View > Through
     the Gateway's browser on, a stand-in for webgate (tests/browse/press.py's)
@@ -3225,7 +3225,7 @@ def press():
         time.sleep(2)
         r.shot(1)
         evs = r.events()
-        check("press: pressed in the Pi's browser, the menu put in and drawn, no page loaded",
+        check("press: pressed in the Gateway's browser, the menu put in and drawn, no page loaded",
               done is not None and any(e.startswith("press 1: 200 application/x-gateway-changes") for e in evs) and
               "POST /press page=abc123&el=1" in pg.asked and not any(a.startswith("GET") for a in pg.asked) and
               not os.path.exists(os.path.join(hd, "crash.log")), "\n".join(evs[-12:]) + "\nasked: %r" % pg.asked)

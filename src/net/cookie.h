@@ -19,7 +19,7 @@
 #define CK_MAX        3000
 #define CK_PER_DOMAIN 60
 /* the store's size in bytes, its cookies' strings and records (the cookie
-   jar's size, Settings > Secure, COOKIEKB=; decided 28 Nov 2026): the least
+   jar's size, Settings > Gateway, COOKIEKB=; decided 28 Nov 2026): the least
    used go first when it is over; 0 no limit but CK_MAX */
 extern long ck_max_bytes;
 #define CK_JAR_KB     192

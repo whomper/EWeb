@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""aerapens behind its socket, as systemd runs it on the Pi
+"""aerapens behind its socket, as systemd runs it on the Gateway
 (AERA-Gateway's webgate-pens.socket, Accept=yes): one aerapens a
 connection, the connection its stdin and stdout. For make itest and the
 Hatari rigs, webgate --pens-socket SOCKET.

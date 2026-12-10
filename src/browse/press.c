@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
- * A press in a snapshot from the Pi's browser: the changes it made, put
+ * A press in a snapshot from the Gateway's browser: the changes it made, put
  * into EWeb's page (press.h; DESIGN.md, Presses in a snapshot).
  */
 #include <stdlib.h>

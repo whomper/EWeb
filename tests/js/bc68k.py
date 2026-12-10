@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""The Pi's compiled scripts on the 68030 (make bc68k): aerajsc, built
-for this machine (as for the Pi), compiles tests/js/kept/lib.js; the
+"""The Gateway's compiled scripts on the 68030 (make bc68k): aerajsc, built
+for this machine (as for the Gateway), compiles tests/js/kept/lib.js; the
 68030's jsbench (QEMU) compiles the same and keeps it (-k), and it must
 be the very same bytes (bytecode and regular expressions big-endian on
 both: third_party/quickjs/patches/...-0002); then the 68030 runs the
-Pi's code and says what the host's run says.
+Gateway's code and says what the host's run says.
 
 And with a second AERAJSC (tools/jsc's own build, as AERA-Gateway's jsc/
-builds it on the Pi): its tag and its bytecode are the same as EWeb's.
+builds it on the Gateway): its tag and its bytecode are the same as EWeb's.
 
     tests/js/bc68k.py AERAJSC JSBENCH68K EWRENDER EWEB.FNT [AERAJSC2]"""
 import os
@@ -47,9 +47,9 @@ def main():
         kept = [open(os.path.join(keep, n), "rb").read() for n in os.listdir(keep)]
         if len(kept) != 1 or kept[0] != pi:
             bad += 1
-            print("bc68k: FAIL the Pi's code isn't the 68030's (%d kept, %d and %d bytes)" %
+            print("bc68k: FAIL the Gateway's code isn't the 68030's (%d kept, %d and %d bytes)" %
                   (len(kept), len(pi), len(kept[0]) if kept else 0))
-        # the Pi's code run on the 68030
+        # the Gateway's code run on the 68030
         with open(os.path.join(work, "lib.qjs"), "wb") as f:
             f.write(pi)
         page = os.path.join(work, "pi.html")
@@ -59,7 +59,7 @@ def main():
         host = subprocess.run([ewr, "-J", "-d", "-f", fnt, os.path.join(HERE, "kept.html")], capture_output=True,
                               text=True).stdout
         want = re.findall(r"^console: (kept .*)$", host, re.M)
-        for what, out in (("its own code", own.stdout), ("the Pi's code", ran.stdout)):
+        for what, out in (("its own code", own.stdout), ("the Gateway's code", ran.stdout)):
             got = re.findall(r"^(kept .*)$", out, re.M)
             if not want or got != want:
                 bad += 1

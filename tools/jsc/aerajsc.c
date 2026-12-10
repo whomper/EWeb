@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
- * aerajsc - a script compiled for EWeb on the Pi (webgate): QuickJS's
+ * aerajsc - a script compiled for EWeb on the Gateway (webgate): QuickJS's
  * bytecode, made by EWeb's own copy of QuickJS (third_party/quickjs, its
  * patches applied), so that EWEB.PRG reads it instead of compiling it on
  * the 68030 (docs/DESIGN.md, Scripts kept compiled).

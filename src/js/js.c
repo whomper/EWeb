@@ -5085,7 +5085,7 @@ static int classic(const char *t)
 
 /* a script compiled: "EWQJS " and the bytecode's tag (JS_GetBytecodeTag)
    on a line, then QuickJS's bytecode, as the disk cache keeps it
-   (js_host.code_put) and as the Pi sends it (js_host.fetch_script) */
+   (js_host.code_put) and as the Gateway sends it (js_host.fetch_script) */
 #define CODE_MAGIC "EWQJS "
 
 /* 1 (and the bytecode's start) when s is a script compiled by a build
@@ -5186,7 +5186,7 @@ static void run_script(ejs *j, dnode *n)
 	const char *type = dn_attr(n, "type"), *src = dn_attr(n, "src");
 	char *code = NULL, *name = NULL;
 	long len = 0;
-	int compiled = 0;	/* the Pi's compiled code (JS_CODE_MIME) */
+	int compiled = 0;	/* the Gateway's compiled code (JS_CODE_MIME) */
 	dnode *was = j->current, *wrote = j->write_after;
 	JSValue r;
 
@@ -5268,7 +5268,7 @@ static void run_script(ejs *j, dnode *n)
 	j->current = n;
 	j->write_after = n;
 	{
-		/* bytecode is run only as EWeb kept it (run_kept) or as the Pi
+		/* bytecode is run only as EWeb kept it (run_kept) or as the Gateway
 		   sent it: QuickJS doesn't check it as it reads it, so code
 		   from anywhere else could do anything */
 		long at;

@@ -114,10 +114,10 @@ extern void (*http_cookie_out)(const HTTPREQ *rq, const URL *u, const char *meth
    unpacked once more from what came (NULL: none) */
 extern int (*http_room)(void);
 
-/* AERA-Gateway's webgate on the Pi: "PI_IP" or "PI_IP:8280", "" for
+/* AERA-Gateway's webgate on the Gateway: "PI_IP" or "PI_IP:8280", "" for
    none. When set, every request goes there in proxy form ("GET
-   https://host/path") and the Pi makes the connection onwards, TLS 1.2
-   or 1.3; rs->security then says how the Pi reached the server. */
+   https://host/path") and the Gateway makes the connection onwards, TLS 1.2
+   or 1.3; rs->security then says how the Gateway reached the server. */
 extern char http_gateway[128];
 #define HTTP_GATEWAY_PORT 8280
 

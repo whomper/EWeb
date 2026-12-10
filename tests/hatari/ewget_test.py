@@ -72,8 +72,8 @@ RUNS = [
     # again: ROOTS.DAT now has CACERT.PEM's date, so the 186 KB file
     # isn't read for its checksum
     ("Mozilla's list again", "-l NET2.LOG https://127.0.0.1:%d/page" % HTTPS),
-    # through AERA-Gateway's webgate on "the Pi" (this computer): no TLS on
-    # the Atari, TLS 1.3 from the Pi to the server
+    # through AERA-Gateway's webgate on "the Gateway" (this computer): no TLS on
+    # the Atari, TLS 1.3 from the Gateway to the server
     ("through the gateway", "-n 2 -g 127.0.0.1:%d -o GW.HTM https://127.0.0.1:%d/page" % (GATE, HTTPS)),
     # a TT, no DSP: RSA's check on the 68030 in assembly (common's rsa030.c,
     # TLS.OVL 1.4's), the key exchange with BearSSL's i31 in it too

@@ -86,9 +86,9 @@
  * gets its turn at each, ten times a second; here at every one), "polls:"
  * printed with how many each stage made, and "stopped:" with the page
  * that stays (-P's); -I count:0 only counts them.
- * -W HOST:PORT goes through AERA-Gateway's webgate (as Settings > Secure's
- * Pi gateway); -R then asks for pages through the Pi's browser (View >
- * Through the Pi's browser: webgate's snapshots).
+ * -W HOST:PORT goes through AERA-Gateway's webgate (as Settings > Gateway's
+ * Gateway); -R then asks for pages through the Gateway's browser (View >
+ * Through the Gateway's browser: webgate's snapshots).
  * -q SEARCH: words typed in the address go there, %s for them (as
  * EWEB.PRG's SEARCH=; none by default).
  * -O N:X:Y (again for more): the page's Nth box that scrolls (from 1) scrolled
@@ -125,7 +125,7 @@
  * request the page's pictures make (as GEM's messages come in pf_idle
  * while one is under way): "sized in a request:" printed, and the
  * page's sheets come after it. -Y WIDTH@again: so inside the first
- * fetch of a picture again at the size shown (pens from the Pi).
+ * fetch of a picture again at the size shown (pens from the Gateway).
  * -D BYTES: the memory pictures may take (img_max; EWEB.PRG's comes
  * from the machine's RAM), 8 MB by default.
  * -e NAME: once the page is shown, it is read again in that encoding
@@ -978,7 +978,7 @@ static int click(browser *b, const char *id)
 	}
 	x += w / 2;
 	y += h / 2;
-	/* a snapshot's press, done in the Pi's browser (as win.c's click) */
+	/* a snapshot's press, done in the Gateway's browser (as win.c's click) */
 	if ((r = br_press(b, x, y, &load)) != BRJ_NONE) {
 		printf("press %s: %s\n", id, r == BRJ_DRAWN ? "changed" : "loaded");
 		if (r == BRJ_LOAD)
@@ -1215,7 +1215,7 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-V") && i + 1 < argc)
 			hg_file(argv[++i]);
 		else if (!strcmp(argv[i], "-Q") && i + 1 < argc)
-			pens = atoi(argv[++i]);	/* pictures as the Pi's pens: 1 always, 0 never */
+			pens = atoi(argv[++i]);	/* pictures as the Gateway's pens: 1 always, 0 never */
 		else if (!strcmp(argv[i], "-S") && i + 1 < argc)
 			i++;			/* the stack's floor: above */
 		else if (!strcmp(argv[i], "-W") && i + 1 < argc)
@@ -1703,7 +1703,7 @@ int main(int argc, char **argv)
 		tree(b.d->root, 0);
 	if (penlist) {
 		/* each picture shown, its pens (and where it is shown) summed:
-		   the same through the Pi's gateway as decoded here */
+		   the same through the Gateway as decoded here */
 		long k, j;
 		for (k = 0; k < p->nitems; k++) {
 			const dl_item *it = &p->items[k];

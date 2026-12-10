@@ -27,8 +27,8 @@
  * found by it; a size or a palette not kept asks for the file again
  * (img_refetch, the file fetched whole: br_pictures_step).
  *
- * Through the Pi's gateway a picture may come as pens (aerapens, the
- * very code EWeb runs, on the Pi): "EWPN", the screen's pens packed at
+ * Through the Gateway a picture may come as pens (aerapens, the
+ * very code EWeb runs, on the Gateway): "EWPN", the screen's pens packed at
  * its depth for one size and one palette, and a mask where it has
  * transparency. They are only unpacked here; another size or palette
  * is asked for again (img_refetch).
@@ -105,7 +105,7 @@ int (*img_svg_size)(const char *data, long len, long *w, long *h);
 int (*img_svg_late)(const char *data, long len);
 PIC *(*img_svg_decode)(const char *data, long len, int w, int h, int *why);
 /* a WebP of more pixels than this isn't decoded either: about 40 s on a
-   DFB1 (Erez, 24 Oct 2026: bigger ones through the Pi, which makes them
+   DFB1 (Erez, 24 Oct 2026: bigger ones through the Gateway, which makes them
    JPEGs) */
 #define WEBP_MAX_PX (1L << 20)
 
@@ -393,7 +393,7 @@ void img_ref(ew_img *im, int d)
 		im->refs = 0;
 }
 
-/* the size a picture made smaller by the Pi's gateway had: webgate puts
+/* the size a picture made smaller by the Gateway had: webgate puts
    "webgate natural WxH" in a JPEG's comment, or "natural WxH" under the
    keyword "webgate" in a PNG's tEXt chunk, before its pixels. 1 and *w,
    *h, or 0 */
@@ -579,7 +579,7 @@ int img_set_file(ew_img *im, char *data, long len)
 		return 1;
 	}
 	if (len >= 4 && memcmp(data, "EWPN", 4) == 0) {
-		/* pens from the Pi */
+		/* pens from the Gateway */
 		if (!pens_head((const unsigned char *) data, len, &depth, &mask, &w, &h)) {
 			free(data);
 			im->state = IMG_FAILED;
@@ -618,7 +618,7 @@ int img_set_file(ew_img *im, char *data, long len)
 	{
 		long nw, nh;
 		if (natural((const unsigned char *) data, len, im->kind, &nw, &nh)) {
-			w = nw;		/* made smaller on the Pi: the page sees its own size */
+			w = nw;		/* made smaller on the Gateway: the page sees its own size */
 			h = nh;
 		}
 	}
@@ -654,7 +654,7 @@ int img_tried(const ew_img *im, int32_t w, int32_t h)
 	return im->state == IMG_FAILED || find(im, w, h) != NULL;
 }
 
-/* v from the pens the Pi made: 1 when they are for v's size and this
+/* v from the pens the Gateway made: 1 when they are for v's size and this
    screen (else im->why PENS_REFETCH: to be asked for again) */
 static int pens_var(ew_img *im, var *v)
 {
@@ -871,7 +871,7 @@ const void *img_have(ew_img *im, int32_t w, int32_t h)
    page's are a copy, spens, made when the picture is drawn for a page,
    from its pixels where they are kept, else from its pens in blocks of
    2 x 2 (their mean: a flat colour's dither averages to it; the disk
-   cache's and the Pi's pictures are pens alone) */
+   cache's and the Gateway's pictures are pens alone) */
 #define SNAP 8
 #define SNAP_PENS 12	/* (a 2 x 2 block's mean of a flat colour's dither: within 10 of it) */
 static uint8_t page_rgb[64][3];

@@ -1691,7 +1691,7 @@ the next run; `make hatarifiles` counts its opens.
 ## Gateway mode, first step: webgate fetches (20 Oct 2026)
 
 AERA-Gateway's `web` service, `webgate.py` (EWeb's protocol, in AERA-Gateway as the family's other
-gateways are), is an HTTP proxy for EWeb on the Gateway: EWeb, with the Gateway set (Settings > Secure:
+gateways are), is an HTTP proxy for EWeb on the Gateway: EWeb, with the Gateway set (Settings > Gateway:
 `GATE=`, `GATEPORT=`, and Falcon mode off, `FALCON=0`; EWGET
 `-g`), sends every request to it in plain HTTP in proxy form (`GET https://host/path HTTP/1.1`),
 and the Gateway makes the connection onwards with aeragate's rules (TLS 1.2 or 1.3, the certificate and
@@ -1824,7 +1824,7 @@ through a stand-in for webgate: the menu opened, GO, 409, 404, and no press with
 `EWEBST.PRG` is the same sources as `EWEB.PRG` built as 68000 code (`-fno-store-merging
 -fdisable-tree-bswap`, as every 68000 build of the family), with common's `tls_none.c` in place of
 TLS (BearSSL's 150 KB left out) and no DSP; secure sites come through AERA-Gateway's webgate, the
-Gateway of Settings > Secure. The cross compiler's libgcc has its 64-bit multiply and divide
+Gateway of Settings > Gateway. The cross compiler's libgcc has its 64-bit multiply and divide
 only as 68020 code (an illegal instruction on an ST), so `atari/ll68000.c` has 68000 ones (16-bit
 multiplies, common's 32-bit routines, shift and subtract), matched against native arithmetic on a
 million random pairs; they belong in common next to its 32-bit ones. TOS 1.x has no `Mxalloc`: the

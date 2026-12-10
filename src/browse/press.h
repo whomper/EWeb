@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Copyright (C) 2026 AERA | Erez Yaary */
 /*
- * A press in a snapshot from the Pi's browser (DESIGN.md, Presses in a
+ * A press in a snapshot from the Gateway's browser (DESIGN.md, Presses in a
  * snapshot): the element pressed is clicked there, and what changed comes
  * back as application/x-gateway-changes, put into EWeb's page here.
  */

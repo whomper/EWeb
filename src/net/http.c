@@ -840,7 +840,7 @@ int http_request(const HTTPREQ *rq, HTTPRESP *rs, SBUF *body, char *err, int err
 			return 0;
 		}
 		if (http_gateway[0]) {
-			/* how the Pi reached the server (webgate's X-Gateway-TLS) */
+			/* how the Gateway reached the server (webgate's X-Gateway-TLS) */
 			char v[80];
 			char at[2048];
 			URL su;
@@ -848,7 +848,7 @@ int http_request(const HTTPREQ *rq, HTTPRESP *rs, SBUF *body, char *err, int err
 				snprintf(rs->security, sizeof(rs->security), "%.70s, through the Gateway", v);
 			else
 				rs->security[0] = 0;
-			/* a snapshot from the Pi's browser: where the browser ended up
+			/* a snapshot from the Gateway's browser: where the browser ended up
 			   is the page's address (its links are relative to it) */
 			if (http_header(rs, "X-Gateway-Snapshot-URL", at, sizeof(at)) && url_parse(&su, at, NULL) &&
 			    su.special) {

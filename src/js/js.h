@@ -45,9 +45,9 @@ typedef struct js_host {
 	/* what console.log writes (NULL: nowhere; EWEB.PRG's log never has
 	   it: a page may log what was typed, 7.3) */
 	void (*console)(void *ud, const char *line);
-	/* a <script src>'s file (as fetch), asked of the Pi compiled for
-	   QuickJS's bytecode tag when it goes through the Pi: its compiled
-	   code then, mime JS_CODE_MIME (only as the Pi sends it: src/browse
+	/* a <script src>'s file (as fetch), asked of the Gateway compiled for
+	   QuickJS's bytecode tag when it goes through the Gateway: its compiled
+	   code then, mime JS_CODE_MIME (only as the Gateway sends it: src/browse
 	   gives no other answer that type); NULL: fetch */
 	int (*fetch_script)(void *ud, const char *site, const char *url, const char *tag, char **data, long *len,
 			    int *status, char *mime, int msize);
@@ -65,7 +65,7 @@ typedef struct js_host {
 
 enum { JS_ALERT, JS_CONFIRM, JS_PROMPT };
 
-/* a script compiled by the Pi (webgate's aerajsc): the only answer whose
+/* a script compiled by the Gateway (webgate's aerajsc): the only answer whose
    bytecode is run */
 #define JS_CODE_MIME "application/x-eweb-qjs"
 

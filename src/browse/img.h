@@ -34,7 +34,7 @@ void img_ref(ew_img *im, int d);
 
 /* its file came (data is taken, malloc'ed): 1, or 0 when it isn't a
    picture EWeb shows (it is failed then, why says what it is). The
-   file may be pens made on the Pi's gateway (webgate, AERA-Atari's
+   file may be pens made on the Gateway (webgate, AERA-Atari's
    aerapens: "EWPN", the screen's pens at one size, for one palette).
    Asked for again (img_recheck): 2 when it came the same, its decoded
    sizes kept; changed, they go (decoded again) */
@@ -48,7 +48,7 @@ void img_recheck(ew_img *im);
 int img_stale(const ew_img *im);
 /* it didn't come again (the server couldn't be reached): kept as it is */
 void img_kept(ew_img *im);
-/* its file is pens from the Pi that can't be shown at w x h on this
+/* its file is pens from the Gateway that can't be shown at w x h on this
    screen (another size, another palette), or only its record came and
    that size isn't kept: it is to be asked for again, at that size (img_
    decode gives 0 meanwhile, and tries nothing) */
@@ -62,7 +62,7 @@ int img_has_record(const ew_img *im);
 int img_is_record(const char *data, long len);
 /* how many times it was asked for again so (each time one more) */
 int img_refetched(ew_img *im);
-/* its file is pens from the Pi (img_decode only unpacks them) */
+/* its file is pens from the Gateway (img_decode only unpacks them) */
 int img_is_pens(const ew_img *im);
 /* the share of each pixel's error the pictures' dither passes on, in
    sixteenths, for n pens (common's pic_pal_soft): softer colours, less
@@ -74,7 +74,7 @@ int img_is_pens(const ew_img *im);
 #else
 #define IMG_SOFT(n) ((n) <= 16 ? 12 : 8)
 #endif
-/* the CRC-32 of the screen's colours (img_pal's), as the Pi keeps them */
+/* the CRC-32 of the screen's colours (img_pal's), as the Gateway keeps them */
 unsigned long img_pal_crc(void);
 /* it didn't come: shown by its alt text from now on */
 void img_failed(ew_img *im);

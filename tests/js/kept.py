@@ -9,7 +9,7 @@ Scripts kept compiled), with ewrender -J and a disk cache (-C):
 - Esc while it is compiled (-I script:N) stops the page, keeps nothing;
 - a short script isn't kept;
 - compiled code (aerajsc's, "EWQJS TAG" and the bytecode) from anywhere
-  but the Pi (a file here; a server in Direct mode) isn't run as code:
+  but the Gateway (a file here; a server in Direct mode) isn't run as code:
   only webgate's answer is (make itest, through webgate).
 
     tests/js/kept.py EWRENDER EWEB.FNT AERAJSC"""
@@ -63,7 +63,7 @@ def main():
         small = run(os.path.join(HERE, "basics.html"), "-C", os.path.join(work, "cache3"))
         check("a short script isn't kept", "js code" not in small, small)
 
-        # compiled code, but not from the Pi: read as a script's source
+        # compiled code, but not from the Gateway: read as a script's source
         # (which it isn't), never as code
         src = open(os.path.join(HERE, "kept", "lib.js"), "rb").read()
         r = subprocess.run([jsc], input=b"EWJQ\1" + len(src).to_bytes(4, "big") + src, capture_output=True)

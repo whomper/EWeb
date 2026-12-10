@@ -4,7 +4,7 @@
 """docs/screenshot.png, the README's picture: EWEB.PRG on the Falcon in
 256 colours (EWeb's own palette, as it starts; Erez, 25 Oct 2026) showing a
 site of the web as it is, not EWeb's own start page. The site comes
-through a webgate run here, as through the Pi's gateway (webgate takes
+through a webgate run here, as through the Gateway (webgate takes
 HTTPS_PROXY upstream when this machine has one; CAFILE: the roots it checks
 the sites, or the proxy, against). The page is captured once it and its
 pictures have come, scrolled down SCROLL device px (0: its top).

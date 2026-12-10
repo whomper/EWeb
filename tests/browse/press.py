@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-"""A press in a snapshot from the Pi's browser (DESIGN.md, Presses in a
+"""A press in a snapshot from the Gateway's browser (DESIGN.md, Presses in a
 snapshot; the owner, 7 Dec 2026): ewrender -R through a stand-in for
 webgate, which answers a page as a snapshot (X-Gateway-Snapshot-URL,
 X-Gateway-Press-Page, its Quick links marked data-gw-press) and POST

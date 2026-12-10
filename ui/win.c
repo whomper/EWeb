@@ -2550,7 +2550,7 @@ static void addr_blur(void);
 /* a click gave it the keyboard (focus_click): where it was clicked is in
    view, so the page stays where it is. Scrolled into view, live view's
    picture, three screens tall, went to its end, and the place clicked was
-   worked out after the scroll: the Pi's browser was clicked far below it,
+   worked out after the scroll: the Gateway's browser was clicked far below it,
    on the page's foot (Erez, 20 Nov 2026). Tab, a script's focus() and a
    label's text scroll it into view */
 static char focus_click;
@@ -3900,7 +3900,7 @@ int win_mouse(short mx, short my, short button, short clicks, short kstate)
 		if ((button & 1) && clicks == 1 && !(kstate & 0x0F) && tile_drag(mx, my))
 			return 1;
 #endif
-		/* a snapshot's element the Pi's browser presses: pressed there
+		/* a snapshot's element the Gateway's browser presses: pressed there
 		   (Quick links on a forum, a menu, a tab: their scripts) */
 		if ((button & 1) && clicks == 1 && !(kstate & 0x0F) &&
 		    page_press(mx - cur->r_page.x + cur->left, my - cur->r_page.y + cur->top))

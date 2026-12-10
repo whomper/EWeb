@@ -182,7 +182,7 @@ void cookies_import(void)
 		return;
 	}
 	log_event("cookies: %ld dropped by the jar's size", dropped);
-	/* (the cookie jar's size, Settings > Secure: the least used went,
+	/* (the cookie jar's size, Settings > General: the least used went,
 	   the newest kept: decided 28 Nov 2026) */
 	if ((dropped > 0 ?
 	     alert(1, "[2][Imported %d cookies for %d %s.|The cookie jar was full: the|%ld least used went (Settings|> Secure makes it larger).|Delete the imported file?][Delete|Keep]",

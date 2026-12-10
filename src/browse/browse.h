@@ -166,16 +166,16 @@ typedef struct browser {
 
 	/* settings */
 	int pictures;		/* pictures are shown (1, the default) */
-	/* pictures through the Pi's gateway as the screen's pens, made there
+	/* pictures through the Gateway as the screen's pens, made there
 	   (webgate's aerapens): 1 always (EWEB.PRG's PENS=, as it starts); -1
 	   (br_init's) on the ST edition and without the DSP always, else when
 	   answers come fast enough (rate); 0 never */
 	int pens;
 	long rate;		/* bytes a second the last big answer came at (0: not known) */
-	int snapshot;		/* pages through the Pi's browser: webgate's snapshots,
+	int snapshot;		/* pages through the Gateway's browser: webgate's snapshots,
 				   after their scripts ran (with the gateway only) */
 	/* the snapshot shown (while press_shows = shows): its page in the
-	   Pi's browser (X-Gateway-Press-Page), whose presses are done there
+	   Gateway's browser (X-Gateway-Press-Page), whose presses are done there
 	   (br_press), "" none */
 	char press[24];
 	unsigned long press_shows;
@@ -233,7 +233,7 @@ typedef struct browser {
 	   NULL for none */
 	void (*log)(void *ud, const char *line);
 	/* may this address be opened? 0: no (the front end has said why: a
-	   secure page with neither TLS nor the Pi gateway); NULL: all may */
+	   secure page with neither TLS nor the Gateway); NULL: all may */
 	int (*can_open)(void *ud, const char *url);
 	/* a script's alert, confirm or prompt (js.h's JS_ALERT...): 1 OK, 0
 	   Cancel (prompt's answer in out); NULL: OK at once */
@@ -313,7 +313,7 @@ int  br_translate_step(browser *b, int32_t top, int32_t height, char *err, int e
 void br_translate_stop(browser *b);
 void br_translate_progress(browser *b, long *done, long *total, char *from, int fromlen);
 extern unsigned long br_poll_ms;
-/* a picture fetched again at the size shown (pens from the Pi): 1 during
+/* a picture fetched again at the size shown (pens from the Gateway): 1 during
    that fetch (ewrender's -Y W@again sizes the window then) */
 extern int br_pic_again;
 /* (the speed build: each step of a page's making named, main.c's gap_tag) */
@@ -432,13 +432,13 @@ int br_tracker(const char *url);
 void br_scripts_too_much(const browser *b, const char *url);
 /* url's site tried again though its scripts were too much */
 void br_scripts_retry(browser *b, const char *url);
-/* the Pi's live view (webgate's own page) opening url first (an http or
+/* the Gateway's live view (webgate's own page) opening url first (an http or
    https one; NULL or another: as it is) */
 void br_live_url(const char *url, char *out, int size);
 /* the window's page area in device px at zoom (br_init's), which live
    view's address names in CSS px */
 void br_live_size(int32_t width, int32_t height, int32_t zoom);
-/* live view's page says a field of the Pi's browser has the keyboard
+/* live view's page says a field of the Gateway's browser has the keyboard
    (webgate's <meta name=aera-live content=typing>): what is typed goes
    there (ui/main.c) */
 int br_live_typing(const browser *b);
@@ -462,7 +462,7 @@ int br_js_click(browser *b, int32_t x, int32_t y, int detail, int down, int *can
    likewise (a mousedown cancelled: the drag is the page's, not a
    selection of its text) */
 int br_js_mouse(browser *b, const char *type, int32_t x, int32_t y, int detail, int *cancelled, int *load);
-/* a click at (x, y) on a snapshot from the Pi's browser, on an element
+/* a click at (x, y) on a snapshot from the Gateway's browser, on an element
    its scripts take a press of (data-gw-press): pressed there, and what it
    changed put in the page (BRJ_DRAWN), or the page it went to loaded
    (BRJ_LOAD, *load its BR_*); BRJ_NONE: not such a press, the click is

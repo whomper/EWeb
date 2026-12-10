@@ -710,7 +710,7 @@ typedef struct {
 	int stale;		/* from the cache, out of date: the server couldn't be reached */
 	char refresh[2048];	/* a page's Refresh header, "" none */
 	int challenge;		/* Cloudflare's check, as its cf-mitigated header says */
-	int check;		/* and the Pi's browser met it too (X-Gateway-Check): 1 it
+	int check;		/* and the Gateway's browser met it too (X-Gateway-Check): 1 it
 				   didn't get through in time, 2 it wants a click */
 	/* a page's Content-Disposition (RFC 6266): the caches would lose
 	   what it says (so it isn't kept: they keep no headers), it says
@@ -893,7 +893,7 @@ static int has_text(const char *s, long n, const char *w)
    <noscript> sends it to /httpservice/retry/enablejs ("turn on JavaScript
    to keep searching"), and /sorry/ is its CAPTCHA. On those EWeb shows a
    page of its own in their place, with the same words on the search
-   engine set (SEARCH=), which needs no JavaScript and no Pi. q: the words
+   engine set (SEARCH=), which needs no JavaScript and no Gateway. q: the words
    (%-encoded, as in the address), "" when they aren't known */
 static int google_wall(const browser *b, const FETCH *f, char *q, int qsize)
 {
@@ -976,7 +976,7 @@ static void wall_page(const browser *b, SBUF *s, const char *url, const char *q)
 }
 
 /* the window's page area in CSS px, for live view's picture
-   (br_live_size): the Pi lays the page out at the width EWeb would, and
+   (br_live_size): the Gateway lays the page out at the width EWeb would, and
    the picture is drawn as EWeb draws a page, a CSS pixel 0.8 of the
    screen's at 100%, so it fills the window */
 static int32_t live_w, live_h;
@@ -1026,7 +1026,7 @@ void br_live_url(const char *url, char *out, int size)
 	char wh[32];			/* (1.23's: the ST edition's code as it was) */
 #endif
 	/* the picture as wide as the window, three of its screens tall: the
-	   Pi's browser lays the page out at that width (decided 30 Oct 2026);
+	   Gateway's browser lays the page out at that width (decided 30 Oct 2026);
 	   pic=1: the page made with its picture, its links over it and whether
 	   a field there has the keyboard (webgate's live_shot; decided 21 Nov 2026) */
 #ifndef EW_ST
@@ -1453,7 +1453,7 @@ static int yt_video(const FETCH *f, char *id)
 
 /* EWeb's own page for a YouTube video (decided 25 Nov 2026): its title,
    its picture and what it says of itself (the page's og: tags), and
-   with the Gateway its live view, where the Pi's browser plays it */
+   with the Gateway its live view, where the Gateway's browser plays it */
 static void yt_page(SBUF *s, const FETCH *f, const char *id)
 {
 	CODE_PAD((uintptr_t) s == 1, CP_BROWSE_YT_PAGE);
@@ -1484,7 +1484,7 @@ static void yt_page(SBUF *s, const FETCH *f, const char *id)
 		sb_adds(s, "\">Watch it in live view</a>: the Gateway's browser plays it, and live view shows "
 			   "its screen.</p>");
 	} else {
-		sb_adds(s, "<p class=small>EWeb can't play a video. With the Gateway (Settings &gt; Secure), "
+		sb_adds(s, "<p class=small>EWeb can't play a video. With the Gateway (Settings &gt; Gateway), "
 			   "live view shows the Gateway's browser playing it.</p>");
 	}
 	sb_adds(s, "<p class=small>YouTube's own page for a video is made by scripts far bigger than EWeb "
@@ -1515,7 +1515,7 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 	esc(s, url);
 	sb_adds(s, "</p>");
 	if (check) {
-		/* (asked for through the Pi's browser, which didn't pass it: its
+		/* (asked for through the Gateway's browser, which didn't pass it: its
 		   screen, the address opened, to tick the box) */
 		char live[4200];
 		br_live_url(url, live, sizeof live);
@@ -1526,7 +1526,7 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 					"again (^R).</p>" :
 			   "\">Live view</a> shows what it shows; then load this page again (^R).</p>");
 	} else if (http_gateway[0] && ticked && form) {
-		/* (a form sent while the Pi's browser opens the pages: until
+		/* (a form sent while the Gateway's browser opens the pages: until
 		   forms go through it, sent the plain way and stopped) */
 		char live[4200];
 		br_live_url(url, live, sizeof live);
@@ -1534,17 +1534,17 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 		sb_adds(s, who);
 		sb_adds(s, " stopped a form EWeb sent. Log in through <a href=\"");
 		esc(s, live);
-		sb_adds(s, "\">View &gt; Live view</a>, on the Pi's browser's own screen.</p>");
+		sb_adds(s, "\">View &gt; Live view</a>, on the Gateway's browser's own screen.</p>");
 	} else if (http_gateway[0]) {
 		sb_adds(s, "<p>");
 		sb_adds(s, who);
 		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Tick View &gt; Through the "
-			   "Gateway's browser: the browser on your Raspberry Pi then opens this site's pages for EWeb.</p>");
+			   "Gateway's browser: the Gateway's browser then opens this site's pages for EWeb.</p>");
 	} else {
 		sb_adds(s, "<p>");
 		sb_adds(s, who);
 		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Through the Gateway (Settings "
-			   "&gt; Secure), the browser on your Raspberry Pi can open this site's pages for EWeb.</p>");
+			   "&gt; Gateway), the Gateway's browser can open this site's pages for EWeb.</p>");
 	}
 	if (strcmp(host, "web.archive.org") != 0) {
 		/* (the Wayback Machine's newest copy of the address, if any) */
@@ -1939,9 +1939,9 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 			strcat(key, "#");	/* no address has one: the fragment is cut off */
 			strcat(key, fetch_variant);
 		}
-		/* a page through the Pi's browser: a snapshot of it as it is now,
+		/* a page through the Gateway's browser: a snapshot of it as it is now,
 		   never kept (webgate says no-store), so not looked for either; a
-		   form typed in it (URL-encoded) sent by the Pi's browser too (the
+		   form typed in it (URL-encoded) sent by the Gateway's browser too (the
 		   owner, 2 Dec 2026: his AtariAge login, stopped by Cloudflare
 		   when sent the plain way; a webgate before it sends it the plain
 		   way still) */
@@ -2100,7 +2100,7 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 			f->status = rs->status;
 			str_copy(f->url, rs->url.href, sizeof f->url);
 			str_copy(f->mime, rs->mime, sizeof f->mime);
-			/* a script's compiled code is run only as the Pi sends it,
+			/* a script's compiled code is run only as the Gateway sends it,
 			   asked for (webgate drops the servers' own X-Gateway-
 			   headers): anything else that says it is, isn't (src/js) */
 			if (strcmp(f->mime, JS_CODE_MIME) == 0) {
@@ -4714,7 +4714,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		   only; the front end translates nothing more), else why not */
 		b->tr_gate = f->tr;
 		b->trg_shows = b->shows;
-		/* a snapshot whose presses are the Pi's browser's (br_press) */
+		/* a snapshot whose presses are the Gateway's browser's (br_press) */
 		str_copy(b->press, f->press, sizeof b->press);
 		b->press_shows = b->shows;
 		if (f->tr == 1) {
@@ -5489,7 +5489,7 @@ static int jh_fetch(void *ud, const char *site, const char *url, const char *met
 	return r;
 }
 
-/* does the Pi compile scripts for this build: asked once a gateway, at
+/* does the Gateway compile scripts for this build: asked once a gateway, at
    http://webgate/scripts, which only a webgate that compiles them answers
    ("aerajsc TAG"), one that drops the servers' own X-Gateway- headers. An
    older webgate passes them on, so a server could say through it that its
@@ -5531,7 +5531,7 @@ static int gate_translates(browser *b)
 	return xl_gate_ok;
 }
 
-/* a <script src>'s file: through the Pi, asked for as QuickJS's bytecode
+/* a <script src>'s file: through the Gateway, asked for as QuickJS's bytecode
    (tag: this build's), which webgate compiles when its compiler has the
    same tag, and kept as such (under its own key); in Direct mode as it
    is, and src/js keeps what it compiles (jh_code_put) */
@@ -5874,7 +5874,7 @@ int br_js_click(browser *b, int32_t x, int32_t y, int detail, int down, int *can
 /* A press in a snapshot (DESIGN.md, Presses in a snapshot; the owner, 7
    Dec 2026): Quick links on a forum, a tab, a menu, a "more" button are
    the site's scripts, which the snapshot hasn't; webgate-ext marks what
-   they take a press of (data-gw-press=N) and keeps the page in the Pi's
+   they take a press of (data-gw-press=N) and keeps the page in the Gateway's
    browser (X-Gateway-Press-Page). A click on one is sent to webgate
    (POST http://webgate/press, page=PAGE&el=N), which clicks it there and
    answers with what changed (press.c), or GO and the page it went to. A
@@ -5907,7 +5907,7 @@ int br_press(browser *b, int32_t x, int32_t y, int *load_r)
 	post.len = (long) strlen(body);
 	str_copy(post.ctype, "application/x-www-form-urlencoded", sizeof post.ctype);
 	conn_stop = 0;
-	say(b, "%s", "Pressing it in the Pi's browser...");
+	say(b, "%s", "Pressing it in the Gateway's browser...");
 	{
 		/* EWeb's cookies for the page's site, for the browser to have
 		   while it is pressed (as for the page itself) */
@@ -6716,7 +6716,7 @@ static int waiting(const browser *b)
 
 /* a picture of a kind EWeb can't show, by its address's ending (AVIF,
    a gzipped SVG...; WebP in the ST edition: EWEB.PRG decodes it,
-   libwebp): not fetched on its own (the Pi's gateway makes them JPEG or
+   libwebp): not fetched on its own (the Gateway makes them JPEG or
    PNG). An SVG is EWeb's own (src/svg) */
 static int unshowable(const char *url)
 {
@@ -6742,12 +6742,12 @@ static const char picture_refuse[] =
 #endif
 	"image/avif image/jxl image/heic image/heif image/tiff text/";
 
-/* pictures through the Pi's gateway as the screen's pens (webgate's
-   aerapens: the Atari's own decoder and dither, on the Pi)? The ST
+/* pictures through the Gateway as the screen's pens (webgate's
+   aerapens: the Atari's own decoder and dither, on the Gateway)? The ST
    edition always (a picture is tens of seconds on a 68000, its pens a
    moment), and a 68030 without the DSP; with the DSP when the answers
    come at 30 KB/s or more (16 colours or fewer) or 45 (256): below
-   that, the JPEG is quicker (DESIGN.md, Pens from the Pi) */
+   that, the JPEG is quicker (DESIGN.md, Pens from the Gateway) */
 static int pens_wanted(const browser *b)
 {
 	if (!http_gateway[0] || img_pal == NULL || b->pens == 0)
@@ -6761,7 +6761,7 @@ static int pens_wanted(const browser *b)
 #endif
 }
 
-/* the colours sent to the Pi (webgate keeps them by their CRC), for the
+/* the colours sent to the Gateway (webgate keeps them by their CRC), for the
    pens it makes: 1 if it took them */
 static int send_colours(browser *b)
 {
@@ -6803,7 +6803,7 @@ static int shown_size(const browser *b, const ew_img *im, int32_t *w, int32_t *h
 	return 0;
 }
 
-/* how a picture is asked for through the Pi's gateway (rw x rh: at
+/* how a picture is asked for through the Gateway (rw x rh: at
    that size, else at the size it is shown, else as wide as the page):
    its header line ("X-Gateway-Picture: ...\r\n", fit), and with pens
    the disk cache's variant for them (variant); 1 if pens are asked for */
@@ -6817,7 +6817,7 @@ static int pic_ask(const browser *b, const ew_img *im, const char *url, int32_t 
 	if (pens && ((w > 0 && h > 0) || shown_size(b, im, &w, &h))) {
 		if (w > page)
 			/* never pens wider than the window (decided 29 Oct 2026: a
-			   layout gone wrong asked the Pi for yaary.music's
+			   layout gone wrong asked the Gateway for yaary.music's
 			   portrait at 1,651 x 2,201, 3.6 MB of pens, and a little
 			   larger at each picture that came): no wider than the
 			   page, as a picture, made larger here if it must be */
@@ -6826,7 +6826,7 @@ static int pic_ask(const browser *b, const ew_img *im, const char *url, int32_t 
 			snprintf(size, sizeof size, "size=%ldx%ld; ", (long) w, (long) h);
 	}
 	if (pens) {
-		/* soft=N: the dither's share (pic_pal_soft), so the Pi's pens are
+		/* soft=N: the dither's share (pic_pal_soft), so the Gateway's pens are
 		   the screen's own; a webgate that doesn't know it leaves it out */
 		char soft[12] = "";
 		if (img_pal->soft)
@@ -6847,7 +6847,7 @@ static int pic_ask(const browser *b, const ew_img *im, const char *url, int32_t 
 		variant[strcspn(variant, ";")] = 0;
 	} else {
 		/* deep=1: a screen of no palette (true colour) shows every colour
-		   of a picture the Pi makes smaller, so it keeps them (a PNG not
+		   of a picture the Gateway makes smaller, so it keeps them (a PNG not
 		   cut to 256, a JPEG of quality 90: the owner, 8 Nov 2026, the pictures
 		   through the Gateway as exact as direct) */
 		snprintf(fit, fsize, "X-Gateway-Picture: fit=%ld%s\r\n", (long) page, img_pal == NULL ? "; deep=1" : "");
@@ -6858,7 +6858,7 @@ static int pic_ask(const browser *b, const ew_img *im, const char *url, int32_t 
 
 /* ---------------------------------------------------------------- pictures made ahead */
 
-/* Through the Pi's gateway, a page's pictures are named to webgate when
+/* Through the Gateway, a page's pictures are named to webgate when
    they begin (POST http://webgate/prefetch, a line each: the address as
    the request will have it, its X-Gateway-Picture, its cookies), the
    window's first: webgate fetches and makes them a few at a time, so
@@ -6884,7 +6884,7 @@ static void prefetch(browser *b, int32_t top, int32_t height)
 		long j;
 		if (d->type != DL_IMAGE || !to_fetch(b, d->img) || img_stale(d->img) ||
 		    (!b->trackers && br_tracker(img_url(d->img))))
-			continue;	/* (a tracker's isn't named to the Pi either) */
+			continue;	/* (a tracker's isn't named to the Gateway either) */
 		for (k = 0; k < n && b->p->items[list[k].item].img != d->img; k++)
 			;
 		if (k < n)
@@ -6919,7 +6919,7 @@ static void prefetch(browser *b, int32_t top, int32_t height)
 		if (!url_parse(u, url, NULL) || !u->special ||
 		    (u->hostlen == 7 && memcmp(u->href + u->host, "webgate", 7) == 0)) {
 			/* (webgate's own, live view's screen: nothing to make
-			   ahead, and the Pi would look for a site named webgate) */
+			   ahead, and the Gateway would look for a site named webgate) */
 			free(u);
 			continue;
 		}
@@ -6971,7 +6971,7 @@ static void prefetch(browser *b, int32_t top, int32_t height)
 		if (f != NULL) {
 			r = fetch(b, "http://webgate/prefetch", NULL, 1, "*/*", 4096, 0, &post, f) ? f->status : 0;
 			if (r == 409) {
-				/* the Pi hasn't the screen's colours: sent, then the list again */
+				/* the Gateway hasn't the screen's colours: sent, then the list again */
 				free(f->data);
 				r = send_colours(b) && fetch(b, "http://webgate/prefetch", NULL, 1, "*/*", 4096, 0, &post, f) ?
 				    f->status : 0;
@@ -6991,7 +6991,7 @@ static void prefetch(browser *b, int32_t top, int32_t height)
 }
 
 /* the file of a picture: from the network, a file or a data: address.
-   Through the Pi's gateway, the picture is asked for as the page can
+   Through the Gateway, the picture is asked for as the page can
    show it: no wider than the page (webgate makes a bigger one smaller,
    and WebP and the like JPEG or PNG, saying the picture's own size in
    it: img.c), or as the screen's pens (pens_wanted) at the size it is
@@ -7032,7 +7032,7 @@ static int fetch_picture(browser *b, ew_img *im, int32_t rw, int32_t rh)
 		fetch_record_ok = !fetch_whole;
 		ok = fetch(b, url, b->url, 0, "image/jpeg,image/png,image/svg+xml,image/gif;q=0.9", max, 0, NULL, f);
 		if (ok && pens && f->status == 409 && !conn_stop) {
-			/* the Pi hasn't the screen's colours: sent, then asked again */
+			/* the Gateway hasn't the screen's colours: sent, then asked again */
 			free(f->data);
 			f->data = NULL;
 			fetch_more = fetch_variant = fetch_refuse = NULL;
@@ -7090,7 +7090,7 @@ static int pictures_step(browser *b, int32_t top, int32_t height, int32_t *y0, i
 		return BRP_NONE;
 	conn_stop = 0;
 	if (b->pf_shows != b->shows) {
-		/* (a page's pictures begin: through the Pi, made ahead) */
+		/* (a page's pictures begin: through the Gateway, made ahead) */
 		b->pf_shows = b->shows;
 		prefetch(b, top, height);
 		if (conn_stop)
@@ -7157,7 +7157,7 @@ static int pictures_step(browser *b, int32_t top, int32_t height, int32_t *y0, i
 		if (d->type != DL_IMAGE || d->img != im || (d->flags & DLF_ALT))
 			continue;
 		if (img_refetch(im, DL_PIC_W(d), DL_PIC_H(d)) && img_refetched(im) < 4) {
-			/* pens from the Pi for another size or screen: asked for
+			/* pens from the Gateway for another size or screen: asked for
 			   at this size, for this screen */
 			int r;
 			br_pic_again = 1;
@@ -7175,7 +7175,7 @@ static int pictures_step(browser *b, int32_t top, int32_t height, int32_t *y0, i
 			   sized, fulled or moved to the screen's edge): d was the
 			   old page's, freed with it; its size is read again from
 			   the new one at the next step (the owner's bombs of 1 Nov 2026,
-			   pictures through the Pi fetched again at their size) */
+			   pictures through the Gateway fetched again at their size) */
 			if (b->p != p0)
 				return BRP_LAYOUT;
 		}

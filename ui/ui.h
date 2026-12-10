@@ -20,13 +20,13 @@ typedef struct {
 	short win_x, win_y, win_w, win_h;	/* WINDOW=: where the window was */
 	char workdir[200];		/* where EWEB.PRG is: EWEB.FNT, EWEB.INF, the certificates */
 	short pictures;			/* PICTURES=: shown (1), or only their alt text (0) */
-	char gate[64];			/* GATE=: the Pi gateway (AERA-Gateway's webgate), "" none */
+	char gate[64];			/* GATE=: the Gateway (AERA-Gateway's webgate), "" none */
 	unsigned short gateport;	/* GATEPORT=: its port, 8280 */
-	short snapshot;			/* SNAPSHOT=: pages through the Pi's browser (webgate's snapshots) */
+	short snapshot;			/* SNAPSHOT=: pages through the Gateway's browser (webgate's snapshots) */
 	char scripts[512];		/* SCRIPTS=: the sites whose scripts run, host names ("" none) */
 	short cache;			/* CACHE=: the disk cache's size, MB (0 none; -1: 8 with TT RAM, else 2) */
 	short picdsp;			/* PICDSP=: JPEGs and the dither on the DSP (EWEB.PRG) */
-	short pens;			/* PENS=: pictures as the Pi's pens: 1 always (as it starts), -1 when quicker, 0 never */
+	short pens;			/* PENS=: pictures as the Gateway's pens: 1 always (as it starts), -1 when quicker, 0 never */
 	short palette;			/* PALETTE=: in 256 colours, EWeb's own (1) or the system's (0) */
 	short runscripts;		/* RUNSCRIPTS=: pages' scripts run on no site (0), the sites in
 					   SCRIPTS= (1), every site but those in NOSCRIPTS= (2) */

@@ -21,7 +21,7 @@
  * it takes PHOTO.JPG (tests/bench/mkphoto.py) at its size dithered to 16
  * colours and at 192 x 128 to 256, as a release has it.
  *
- * A FILE ending in .Z is a picture's pens as the Pi gateway would make
+ * A FILE ending in .Z is a picture's pens as the Gateway would make
  * them (raw deflate, a byte a pixel): it is inflated TIMES times into
  * WIDTH x HEIGHT bytes, each timed (what the Atari would do in place of
  * decoding and dithering).
@@ -48,7 +48,7 @@ static unsigned long ms(unsigned long t)
 static int which;		/* 0 both ways, 1 the 68030's, 2 the DSP's */
 static int soft = -1;		/* the dither's share, sixteenths; -1: EWeb's (IMG_SOFT) */
 
-/* pens made on the Pi: inflated, timed */
+/* pens made on the Gateway: inflated, timed */
 static int inflate_bench(const char *file, int w, int h, int times)
 {
 	size_t len;
