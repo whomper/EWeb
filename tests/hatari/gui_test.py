@@ -585,7 +585,18 @@ def browse():
                     closed = got
                     break
                 m = re.match(r"download box click (-?\d+) (-?\d+) on (-?\d+)", got or "")
-                if not m or int(m.group(3)) >= 0 and abs(int(m.group(1)) - tx) < bw // 2 and \
+                if not m:
+                    # (no press reached the box at all: the 1.40 gate's full
+                    # browse run, its three cases after this one failing in
+                    # turn as the file came whole. The pointer glided off
+                    # and back, so that the AES sees it move and the
+                    # button's state is sent again, then pressed once more)
+                    print("note  downloads: the press on Cancel not seen, pressed again", flush=True)
+                    r.mouse.move(tx, ty - bh * 3)
+                    r.mouse.move(tx, ty)
+                    time.sleep(1)
+                    continue
+                if int(m.group(3)) >= 0 and abs(int(m.group(1)) - tx) < bw // 2 and \
                         abs(int(m.group(2)) - ty) < bh // 2:
                     break
                 loc = dict(l.split("=") for l in r.mouse.xdo("getmouselocation", "--shell").split())
