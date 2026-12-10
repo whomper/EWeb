@@ -78,6 +78,7 @@ void acc_menu(short x, short y);	/* the toolbar's menu (3.1) */
 void cookies_import(void);		/* ckimport.c: File > Import cookies... */
 int busy_turn(void);			/* main.c: a turn of the event loop while busy; 1 when asked to stop */
 void play_tracks(const char *about);	/* play.c: a Bandcamp page's Play, to EPlay */
+void play_video(const char *about);	/* play.c: a YouTube page's Play in EVideo */
 void quit_for_other(void);		/* main.c: EWeb ends, another program started in its place */
 int wide_site(const char *url);		/* wide.c: url's site laid out 1024 CSS px wide */
 int wide_can(const char *url);		/* an http or https address (a site to tick) */

@@ -1054,6 +1054,15 @@ there at once; where the window was, when you quit:
   Gateway is older and sends forms the plain way: update it, or log in through **View > Live
   view**, on the Gateway's browser's own screen. The page also links to the
   Internet Archive's copy, if it has one
+- **A YouTube video's page** shows a page of EWeb's own with its title, its
+  picture and what it says of itself: YouTube's own page is made by scripts
+  far too big for EWeb. **Play in EVideo** hands the video to EVideo, which
+  plays it on the Atari through the Gateway's video service (set in
+  EVideo's Settings > Gateway). A running EVideo gets it at once; else EWeb
+  starts `EVIDEO.PRG` as it starts EPlay (below): beside EWeb under MiNT or
+  MagiC, in EWeb's place on plain TOS, and EWeb comes back at the page when
+  you quit EVideo. With the Gateway, **Watch it in live view** shows the
+  Gateway's browser playing it (not in the ST edition)
 - **A Google Drive file's link** shows a page of EWeb's own with the
   file's name, its size and **Download**: Drive's own page is made by a script far
   too big for EWeb. A file shared with anyone downloads at once; a very

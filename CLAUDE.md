@@ -413,7 +413,10 @@ AERA Orchestrator stay complete, with the evidence.
   (`au_playable`, `au_one`; ui/win.c). A page on the disk too (`au_join` joins its links, `bc_m3u` writes
   their paths). After changing it: `make test` (`tests/browse/bctest.c`), `make
   sites` (bandcamp-album, bandcamp-artist), and `make hatarigui`'s `playtos` group after changing
-  `ui/play.c` (EPlay's stand-in `tests/hatari/backtrip/eplay.c` started in EWeb's place).
+  `ui/play.c` (EPlay's stand-in `tests/hatari/backtrip/eplay.c` started in EWeb's place). A YouTube
+  page's **Play in EVideo** (the owner, 10 Dec 2026: `yt_page`'s `about:evideo?v=ID`, `play_video` in
+  `ui/play.c`: VA_START to "EVIDEO  ", else `EVIDEO.PRG` started with `--back=` first, then the page's
+  address, EVideo 0.10) the same way: `playtos` too (EVideo's stand-in `backtrip/evideo.c`).
 - **View > Desktop width** (decided 27 Nov 2026): the sites in `WIDE=` (`ui/wide.c`) laid out 1024 CSS
   pixels wide, the window scrolling sideways (`layout_w`, `win_fit_width` in `ui/win.c`, called as a page
   is shown); not in the ST edition. After changing it: `make hatarigui` (browse).

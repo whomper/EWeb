@@ -3192,6 +3192,70 @@ def playtos():
                           str(r.events()[-5:]))
             finally:
                 r.end()
+        # a YouTube page's Play in EVideo (the owner, 10 Dec 2026; ui/play.c's
+        # play_video): the link as yt_page makes it, on a page on the disk;
+        # EWeb ends and EVideo's stand-in is started in its place with
+        # --back= and EWeb's path first, then the video's address (EVideo
+        # 0.10), and starts EWeb again with --resume; without EVIDEO.PRG
+        # EWeb says so (the owner's words) and stays
+        vpage = ("<!doctype html><title>a video</title><body><h1>A video</h1>"
+                 "<p><a href=\"about:evideo?v=AERAsample1\">Play in EVideo</a><br>EVideo plays it on this "
+                 "Atari, through the Gateway's video service.</p>")
+        for ev_on in (True, False):
+            name = "playvideo" if ev_on else "playvideo-none"
+            hd = hd_for(name, "file:///C:/VIDEO.HTM")
+            with open(os.path.join(hd, "VIDEO.HTM"), "w") as f:
+                f.write(vpage)
+            if ev_on:
+                shutil.copy(os.path.join(stand, "EVIDEO.PRG"), os.path.join(hd, "EVIDEO.PRG"))
+            r = Run(name, "Falcon:16", hd, windowed=True)
+            try:
+                ev = r.wait(r"shown file:///C:/VIDEO\.HTM ", 300)
+                m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
+                if not check("%s: the page shown" % name, m is not None, str(ev)):
+                    continue
+                area, top = tuple(int(m.group(i)) for i in range(1, 5)), int(m.group(5))
+                time.sleep(2)
+                p = link_point("file://" + os.path.join(hd, "VIDEO.HTM"), area, top, "Play in EVideo")
+                if not check("%s: Play in EVideo found" % name, p is not None, str(p)):
+                    continue
+                r.mouse.click(*p)
+                if ev_on:
+                    for _ in range(120):
+                        time.sleep(0.5)
+                        if "EVIDEO video" in open(r.log, errors="replace").read():
+                            break
+                    time.sleep(1)
+                    log = [l.strip() for l in open(r.log, errors="replace")]
+                    check("playvideo: EWeb ends for EVideo", any(l.endswith("play: EWeb ends for EVideo") for l in log) and
+                          any(re.match(r"EWEB .*quit$", l) for l in log), str(r.events()[-5:]))
+                    started = [l for l in log if l.startswith("EVIDEO started ")]
+                    check("playvideo: EVideo started with --back= first, then the video's address",
+                          bool(started) and re.match(r"EVIDEO started --back=\S+ https://www\.youtube\.com/watch\?v="
+                                                     r"AERAsample1$", started[0]) is not None, str(started))
+                    back = [l for l in log if l.startswith("EVIDEO back ")]
+                    check("playvideo: --back= with EWeb's own path, in capitals",
+                          bool(back) and back[0].endswith("C:\\EWEB.PRG"), str(back))
+                    ev = r.wait(r"resume file:///C:/VIDEO\.HTM top \d+$", 300)
+                    check("playvideo: started again with --resume, the page it was on asked for", ev is not None,
+                          str(r.events()[-5:]))
+                    ev = r.wait(r"shown file:///C:/VIDEO\.HTM .* top \d+ ms", 300)
+                    check("playvideo: back at the page", ev is not None, str(r.events()[-5:]))
+                    r.shot(0)
+                    time.sleep(2)
+                    r.key(Q, (CTRL,))
+                    r.wait(r"quit$", 120)
+                else:
+                    ev = r.wait(r"play: no EVideo$", 60)
+                    check("playvideo-none: no EVIDEO.PRG: EWeb says so", ev is not None, str(r.events()[-5:]))
+                    r.shot(0)
+                    r.key(RETURN)
+                    time.sleep(2)
+                    r.key(Q, (CTRL,))
+                    check("playvideo-none: EWeb stays, then quits", r.wait(r"quit$", 120) is not None,
+                          str(r.events()[-5:]))
+            finally:
+                r.end()
     finally:
         if xvfb is not None:
             xvfb.terminate()

@@ -89,7 +89,8 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   Cancel;
   under the name the site gives it (RFC 6266), made to fit a TOS disk,
   archives as they came.
-- **Pages of EWeb's own for sites made by scripts**: a YouTube video, a
+- **Pages of EWeb's own for sites made by scripts**: a YouTube video (Play in
+  EVideo), a
   Google Drive, Dropbox, Box or iCloud Drive shared file or folder (its files
   listed, each one downloaded), and a Bandcamp album with its tracks, each
   played in EPlay with one click (Play, Play the album). Other pages made by

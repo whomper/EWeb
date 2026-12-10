@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 AERA | Erez Yaary
-# The caller for tests/hatari/backtrip.py and EPlay's stand-in for
+# The caller for tests/hatari/backtrip.py and EPlay's and EVideo's stand-ins for
 # tests/hatari/gui_test.py's playtos group, on common's runtime (as
 # common/tests/appdir's launcher): make B=DIR
 CROSS   ?= m68k-linux-gnu-
@@ -14,7 +14,7 @@ LDFLAGS := -m68000 -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,$(A)/link.
            -Wl,--build-id=none -Wl,-z,noexecstack -Wl,--no-warn-rwx-segments
 B       := build
 
-all: $(B)/CALLER.PRG $(B)/EPLAY.PRG
+all: $(B)/CALLER.PRG $(B)/EPLAY.PRG $(B)/EVIDEO.PRG
 $(B)/CALLER.PRG: $(B)/CALLER.elf ../../../common/tools/elf2tos.py
 	python3 ../../../common/tools/elf2tos.py $< $@
 $(B)/CALLER.elf: $(B)/crt0.o $(B)/caller.o $(B)/gem.o $(B)/tos.o $(B)/libc.o $(B)/nf.o
@@ -22,6 +22,10 @@ $(B)/CALLER.elf: $(B)/crt0.o $(B)/caller.o $(B)/gem.o $(B)/tos.o $(B)/libc.o $(B
 $(B)/EPLAY.PRG: $(B)/EPLAY.elf ../../../common/tools/elf2tos.py
 	python3 ../../../common/tools/elf2tos.py $< $@
 $(B)/EPLAY.elf: $(B)/crt0.o $(B)/eplay.o $(B)/gem.o $(B)/tos.o $(B)/libc.o $(B)/nf.o
+	$(CC) $(LDFLAGS) -o $@ $^ -lgcc
+$(B)/EVIDEO.PRG: $(B)/EVIDEO.elf ../../../common/tools/elf2tos.py
+	python3 ../../../common/tools/elf2tos.py $< $@
+$(B)/EVIDEO.elf: $(B)/crt0.o $(B)/evideo.o $(B)/gem.o $(B)/tos.o $(B)/libc.o $(B)/nf.o
 	$(CC) $(LDFLAGS) -o $@ $^ -lgcc
 $(B)/%.o: %.c | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<

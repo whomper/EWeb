@@ -1476,6 +1476,12 @@ static void yt_page(SBUF *s, const FETCH *f, const char *id)
 		esc(s, what);
 		sb_adds(s, "</p>");
 	}
+	/* EVideo plays it (the owner, 10 Dec 2026, his words): the front end
+	   hands it the video's address (ui/play.c, play_video) */
+	sb_adds(s, "<p><a href=\"about:evideo?v=");
+	esc(s, id);
+	sb_adds(s, "\">Play in EVideo</a><br>EVideo plays it on this Atari, through the Gateway's video "
+		   "service.</p>");
 	if (http_gateway[0]) {
 		char live[4200];
 		br_live_url(f->url, live, sizeof live);
@@ -4331,8 +4337,9 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		return BR_ELSEWHERE;
 	}
 #ifndef EW_ST
-	if (strncmp(url, "about:play?", 11) == 0) {
-		/* a Bandcamp page's Play: EPlay gets the tracks (the front end) */
+	if (strncmp(url, "about:play?", 11) == 0 || strncmp(url, "about:evideo?", 13) == 0) {
+		/* a Bandcamp page's Play: EPlay gets the tracks; a YouTube
+		   page's Play in EVideo: EVideo the video (the front end) */
 		str_copy(b->elsewhere, url, sizeof b->elsewhere);
 		return BR_ELSEWHERE;
 	}

@@ -2158,8 +2158,11 @@ static void loaded(int r)
 		break;
 	case BR_ELSEWHERE:
 #ifndef EW_ST
-		if (strncmp(br.elsewhere, "about:play?", 11) == 0) {
-			play_tracks(br.elsewhere);	/* (a Bandcamp page's Play: EPlay) */
+		if (strncmp(br.elsewhere, "about:play?", 11) == 0 || strncmp(br.elsewhere, "about:evideo?", 13) == 0) {
+			if (br.elsewhere[6] == 'p')
+				play_tracks(br.elsewhere);	/* (a Bandcamp page's Play: EPlay) */
+			else
+				play_video(br.elsewhere);	/* (a YouTube page's: EVideo) */
 			win_address(br.url);
 			win_toolbar();
 			break;
