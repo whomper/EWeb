@@ -82,6 +82,9 @@ static void record_turn(void)
 {
 	if (ahead_t)
 		ahead_fill(ahead_t);
+	if (tls_flowing && pf_idle && pf_ms() - tls_turn_ms >= 40)
+		*tls_flowing = 1;	/* the turn turn_after takes: work under way,
+					   not a wait (busy_idle's timer 0) */
 	turn_after(40);
 }
 
@@ -2138,3 +2141,6 @@ long tls_waiting(TLS *t)
 		(void)br_ssl_engine_recvapp_buf(&t->cc.eng, &len);
 	return n + (long)len;
 }
+
+/* tls.h; last in the file */
+int *tls_flowing;

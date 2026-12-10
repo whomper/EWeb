@@ -54,6 +54,9 @@
 #if ARCH_LOONGARCH64
 #   include "loongarch/cabac.h"
 #endif
+#if defined(__m68k__) && !defined(VDEC_NO_CABAC_ASM)
+#   include "m68k/cabac.h"
+#endif
 
 static const uint8_t * const ff_h264_norm_shift = ff_h264_cabac_tables + H264_NORM_SHIFT_OFFSET;
 static const uint8_t * const ff_h264_lps_range = ff_h264_cabac_tables + H264_LPS_RANGE_OFFSET;
@@ -141,7 +144,13 @@ static int av_noinline av_unused get_cabac_noinline(CABACContext *c, uint8_t * c
     return get_cabac_inline(c,state);
 }
 
+#if defined(__m68k__) && !defined(VDEC_NO_CABAC_ASM)
+/* (m68k/cabac.h's: each call of get_cabac its sums in place, the tables'
+   registers and low and range kept where the loop keeps them) */
+static av_always_inline av_unused int get_cabac(CABACContext *c, uint8_t * const state){
+#else
 static int av_unused get_cabac(CABACContext *c, uint8_t * const state){
+#endif
     return get_cabac_inline(c,state);
 }
 
