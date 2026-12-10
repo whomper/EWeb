@@ -43,7 +43,7 @@ void pf_close(int h)
 {
 	sys_close(h);
 }
-/* util.c's (common's ColdFire libc.c has sb_room and sb_add, not these) */
+/* util.c's (common's ColdFire libc.c has sb_room, sb_add and sb_reserve, not these) */
 #include <stdlib.h>
 #include "util.h"
 void sb_init(SBUF *b)
@@ -55,20 +55,6 @@ void sb_free(SBUF *b)
 {
 	free(b->s);
 	sb_init(b);
-}
-int sb_reserve(SBUF *b, long n)
-{
-	char *p;
-	if (n < 0)
-		return 0;
-	if (b->len + n + 1 <= b->cap)
-		return 1;
-	p = realloc(b->s, b->len + n + 1);
-	if (!p)
-		return 0;
-	b->s = p;
-	b->cap = b->len + n + 1;
-	return 1;
 }
 /* the C library's (font.c names EWEB.FNT's path with it since 1.38; the
    rig's libc.c has no strncpy) */
