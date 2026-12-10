@@ -665,7 +665,7 @@ build/asan/dctest: tests/browse/dctest.c src/browse/dcache.c src/browse/dcache.h
 	@mkdir -p $(@D)
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) $(NET_INC) -Isrc/browse \
 		-o $@ $(filter %.c,$^) build/host/libbearssl.a
-# pictures that come as pens from the Pi (src/browse/img.c)
+# pictures that come as pens from the Gateway (src/browse/img.c)
 build/asan/pentest: tests/browse/pentest.c src/browse/img.c src/browse/img.h src/browse/dcache.c $(HOSTNET_SRC) \
 		$(NET_HDRS) build/host/libbearssl.a build/asan/pic.a
 	@mkdir -p $(@D)
@@ -687,7 +687,7 @@ COMMON_WARN   := -Wall -Wno-pointer-sign
 # the secure connections are the family's TLS.OVL (common/tlsovl: tls.c,
 # BearSSL and the DSP's code, in 68030 code): loaded the first time a
 # Direct connection is made (common/atari/tls_ovl.c, ui/dsp_ovl.c), so
-# EWEB.PRG starts 133 KB smaller and a page through the Pi never needs it
+# EWEB.PRG starts 133 KB smaller and a page through the Gateway never needs it
 TOSNET_OBJ := $(patsubst src/net/%.c,build/tos/net/%.o,$(NET_SRC)) \
               $(addprefix build/tos/net/,conn.o) build/tos/rt/connpad.o $(addprefix build/tos/net/,tls_ovl.o ovl.o dsp_ovl.o util.o futil.o inflate.o translate.o secret.o net_tos.o \
               sting.o sting_s.o plat_tos.o crash.o crash_s.o bigbuf.o)
@@ -811,7 +811,7 @@ build/asan/pic.a: $(HOSTPIC_SRC) $(HOSTPIC_3P) $(NET_HDRS)
 QJS      := third_party/quickjs
 QJS_C    := quickjs libregexp libunicode cutils dtoa
 # (QuickJS's sources summed into its bytecode's tag, as tools/jsc/Makefile
-# sums them for the Pi's aerajsc: any change to them, a patch's too, is
+# sums them for the Gateway's aerajsc: any change to them, a patch's too, is
 # bytecode kept before not read again)
 QJS_SRCS := $(sort $(wildcard $(QJS)/*.c $(QJS)/*.h))
 QJS_SUM  := $(shell cat $(QJS_SRCS) | sha256sum | cut -c1-8)
@@ -822,7 +822,7 @@ LIBM     := common/third_party/libm
 LIBM_C   := $(filter-out frexp fabsf,$(basename $(notdir $(wildcard $(LIBM)/src/*.c))))
 JS_FLAGS  = $(EWB_FLAGS) $(NSINC) -I$(QJS) $(QJS_DEF)
 host_JS  := build/host/js/js.o $(addprefix build/host/qjs/,$(addsuffix .o,$(QJS_C)))
-# the Pi's compiler of scripts for EWeb (webgate, AERA-Gateway's jsc/:
+# the Gateway's compiler of scripts for EWeb (webgate, AERA-Gateway's jsc/:
 # tools/jsc/aerajsc.c on this QuickJS)
 build/host/aerajsc: tools/jsc/aerajsc.c $(addprefix build/host/qjs/,$(addsuffix .o,$(QJS_C)))
 	$(HOSTCC) -O2 -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Werror -I$(QJS) -o $@ $^ -lm
@@ -1028,7 +1028,7 @@ GEM_OBJ    := $(addprefix build/tos/gem/,$(addsuffix .o,$(GEM_UI))) \
 # the family's file dialog (guidelines 5.12; EWEB.PRG's: the ST edition is
 # frozen and keeps the AES's selector), linked last, so that the code before
 # it stays at 1.26's places
-FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o
+FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o build/tos/net/dirread.o
 # the accessory's parts (EWEB.ACC: DESIGN.md, The accessory), last too
 FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o build/tos/gem/common/accmem.o build/tos/gem/common/twin.o \
               build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/rt/pad_bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o \
@@ -1366,7 +1366,7 @@ build/asan/rftest: $(RF_SRC) $(asan_EWB) $(asan_EC) $(asan_PU) $(NET_HDRS) build
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(EWB_FLAGS) $(NSINC) -o $@ $(RF_SRC) \
 		$(asan_EWB) $(asan_EC) $(asan_PU) build/asan/js/js_none.o build/asan/pic.a build/host/libbearssl.a
 
-# a press's changes from the Pi's browser put into a page
+# a press's changes from the Gateway's browser put into a page
 # (tests/browse/presstest.c; DESIGN.md, Presses in a snapshot)
 PRESS_SRC := tests/browse/presstest.c tests/host/dsp_none.c $(HOSTNET_SRC)
 build/asan/presstest: $(PRESS_SRC) $(asan_EWB) $(asan_EC) $(asan_PU) $(NET_HDRS) build/host/libbearssl.a \
@@ -1594,7 +1594,7 @@ hatarifiles: binary/EWEB.PRG binary/EWEB.FNT binary/EWGET.TTP binary/TLS.OVL
 .PHONY: hatarifiles
 
 # against servers on this computer: plain, TLS, redirects, refused certificates
-# the Pi's compiled scripts on the 68030 (QEMU): the same bytes, the same run
+# the Gateway's compiled scripts on the 68030 (QEMU): the same bytes, the same run
 bc68k: build/host/aerajsc build/m68k/jsbench build/host/ewrender binary/EWEB.FNT
 	$(MAKE) -s -C tools/jsc
 	python3 tests/js/bc68k.py build/host/aerajsc build/m68k/jsbench build/host/ewrender binary/EWEB.FNT \
