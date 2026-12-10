@@ -66,7 +66,8 @@ AERA-Atari. The full list is [`docs/SOURCE.md`](docs/SOURCE.md); the design, [`d
 
 ## Tests
 
-`make test` runs the tests on this computer; every other check is in [`docs/TESTS.md`](docs/TESTS.md).
+EWeb is tested on a real Falcon and in daily use there, and on the family's emulated machines. `make test`
+runs the tests on this computer; every other check is in [`docs/TESTS.md`](docs/TESTS.md).
 
 ## Licence
 

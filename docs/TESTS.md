@@ -5,6 +5,11 @@
 Every check, what it covers and how to run it. `make test` is the first; the others are
 for the parts they name (CLAUDE.md says which to run after which change).
 
+EWeb is tested on a real Falcon (TOS 4.04, NVDI, an accelerated 68030) before and after each
+release, and is in daily use there. The emulated machines below (Hatari, ARAnyM) add the ones
+nobody here has: the ST, the STE, the TT, the FireBee and the 68060 are tested in emulation
+only, and a fault a user reports on one is named as such.
+
 - `make test`: nsbench with both CSS engines on `tests/bench/sample.html` and
   `NEWS.HTM`, the Hebrew pages in every Hebrew encoding (`tests/hebrew`), the
   CSS engine's cases (`tests/css/cases.txt`), csscmp on the test pages, and
@@ -173,3 +178,49 @@ for the parts they name (CLAUDE.md says which to run after which change).
 - `ITEST_PORTS=N make itest` moves the servers' ports up by N,
   and `GUI_SLOT=N make hatarigui` gives the rigs their own ports and X
   display, so two trees can run them at once.
+
+## The real-world corpus (the guidelines' 1.7)
+
+The rigs run on what users open, not only on small pages made for a test. EWeb's corpus is
+the sites sent to be fixed (`tests/sites/sites.txt`): each recorded once, every answer kept by
+`tests/sites/replay.py`, in the private EWeb-sites repository (the pages are their authors', so
+never in this repository; `SITES=`), and laid out from its recording by `make sites` with nothing
+fetched. Its typical case is `yaary`, its heavy ones `cnn` and `iamexpat-nl`. The made-up pages
+(`NEWS.HTM` from `tests/bench/mkpage.py`, made to match a real news site's size and parts, and
+`tests/bench/sample.html`) stay for the unit tests and the speed rig's fixed rows.
+
+| Case | What it exercises | Source |
+|---|---|---|
+| `atariscne` | a news list, its pictures and CSS | atariscne.org |
+| `atariscne-home` | the site's front page | atariscne.org |
+| `atari-home` | a portal's columns (the right one was cut) | www.atari-home.de |
+| `atari-home-forum` | a forum's tables | forum.atari-home.de |
+| `pouet-prod` | a background tile near the page's colour | www.pouet.net |
+| `pouet-prodlist` | a long table | www.pouet.net |
+| `apollo` | table cells at their narrowest | www.apollo-computer.com |
+| `yaary` | photos in 256 colours (the typical case) | yaary.music |
+| `yaary-16` (`-p 16 -w 320`) | the same in 16 colours, 320 wide | yaary.music |
+| `iamexpat` | pictures with Vary, a big page | www.iamexpat.de |
+| `iamexpat-nl` | 2.4 MB of Next.js scripts left out (the heavy case) | www.iamexpat.nl |
+| `iamexpat-nl-js` (`-J`) | the same with its scripts, over the budget | www.iamexpat.nl |
+| `demozoo` | a login menu's z-index | demozoo.org |
+| `demozoo-js` (`-J`) | the same with its scripts | demozoo.org |
+| `atarimania` | a teal glow at 8% | www.atarimania.com |
+| `webdriveruni` (`-J`) | scripts, forms, a test site of controls | webdriveruniversity.com |
+| `cnn` | 73 pictures, a news front page (heavy) | www.cnn.com |
+| `office` | menus shown as lists | www.office.com |
+| `bing` | a background picture | www.bing.com |
+| `google` | the apps icon, a small page | www.google.com |
+| `gdrive-sample` | EWeb's own page for a Drive file | made for the test, no real file |
+| `atariuptodate` (`-J`) | Tailwind's utilities made by EWeb, Alpine's menus | www.atariuptodate.de |
+| `devdocs` (`-J`) | a frameset and `<noscript>` | docs.dev-docs.org |
+| `gdrive-folder` | a shared Drive folder | drive.google.com |
+| `dropbox-folder` | a shared Dropbox folder | www.dropbox.com |
+| `icloud-file` | an iCloud file EWeb can't download | www.icloud.com |
+| `box-folder` | a shared Box folder, two pages, sizes past 2 GB | nrcs.app.box.com |
+| `box-files` | a Box folder's files | nrcs.app.box.com |
+| `yt-sample` | EWeb's own page for a YouTube video | made for the test, no real file |
+| `bandcamp-album` | EWeb's own page for a Bandcamp album | erezyaary.bandcamp.com |
+| `bandcamp-artist` | Bandcamp's own layout: floats and flex items | erezyaary.bandcamp.com |
+| `themarker` | a huge picture, grid columns, Hebrew | www.themarker.com |
+| `exxosforum` (`-J -T 3000`) | phpBB with its scripts: the Quick links menu | www.exxosforum.co.uk |
