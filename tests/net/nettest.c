@@ -450,6 +450,32 @@ static void https(void)
 	done(&r);
 	http_close_all();
 
+	/* a new connection closed before a byte of its answer (a server's
+	   time for the first request run out, as drive.usercontent.google.com
+	   on a Falcon, 9 Dec 2026): once more on a new one; twice, a failure;
+	   a POST never again (it may have been taken) */
+	say("" FUZZ_NET_NEXT "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nyes");
+	one(&r, u, 0);
+	want_body("closed before any answer, then answered", &r, 200, "yes");
+	done(&r);
+	say("" FUZZ_NET_NEXT "" FUZZ_NET_NEXT "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nyes");
+	one(&r, u, 0);
+	cases++;
+	if (r.ok)
+		fail("closed before any answer twice", "not a failure: %d", r.rs.status);
+	done(&r);
+	memset(&rq, 0, sizeof(rq));
+	rq.method = "POST";
+	rq.body = "a=1";
+	rq.bodylen = 3;
+	say("" FUZZ_NET_NEXT "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nyes");
+	one(&r, u, &rq);
+	cases++;
+	if (r.ok)
+		fail("a POST closed before any answer", "sent again: %d", r.rs.status);
+	done(&r);
+	http_close_all();
+
 	/* HEAD, a download to a sink, and an error page beside it */
 	memset(&rq, 0, sizeof(rq));
 	rq.method = "HEAD";

@@ -499,10 +499,11 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 	char target[URL_MAX], hostport[300];
 	int reused, got_status = 0, lines = 0, ok = 0;
 	long head = 0, start = body ? body->len : 0, r;
-	unsigned long t0;
+	unsigned long t0, opened = pf_ms();
 	k = get_conn(u, &rs->t, &reused, err, errlen);
 	if (!k)
 		return 0;
+	opened = pf_ms() - opened;
 	c = k->c;
 	rs->reused = reused;
 	str_copy(rs->security, conn_security(c), sizeof(rs->security));
@@ -567,6 +568,25 @@ static int exchange1(const HTTPREQ *rq, const char *method, const URL *u, HTTPRE
 		r = get_line(c, &line, LINE_MAX_);
 		if (r == -2)
 			goto too_long;
+		if (r < 0 && !got_status && !line.len && !reused &&
+		    (!strcmp(method, "GET") || !strcmp(method, "HEAD")) && !conn_stop &&
+		    !c->err[0]) {	/* (closed: conn_read names a timeout or a stop) */
+			/* a new connection closed before a byte of the answer: once
+			   more on another (the caller's second try), its TLS session
+			   resumed, so the request goes sooner. A server may give a
+			   new connection only so long for its request (laut.fm 5 s;
+			   drive.usercontent.google.com hung up 90 ms after EWeb's,
+			   2.4 s after connecting on a Falcon, with its handshake and
+			   certificate check; 9 Dec 2026): the log says when */
+			char m[160];
+			snprintf(m, sizeof(m), "closed before any answer, %lu ms after the request; connecting took "
+				 "%lu ms, the handshake %lu of them: once more on a new connection",
+				 pf_ms() - t0, opened, (unsigned long) c->tls_ms);
+			conn_log("HTTP", " -- ", m, (long) strlen(m));
+			sb_free(&line);
+			drop(k);
+			return -1;
+		}
 		if (r < 0)
 			goto lost;
 		if (!line.len && !got_status)
