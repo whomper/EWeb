@@ -6159,6 +6159,24 @@ bytes free beside two small probes, 1,122,928 with it.
   bounce buffer and a window's page kept off the screen. Measured on the Falcon with 14 MB of ST RAM
   (TOS 4.04, NVDI): with 1 MB the second opening had room for the bands and not the kept page (672 KB).
 
+## Saved passwords (decided 10 Dec 2026)
+
+The owner's decisions, 10 Dec 2026, for 1.42 (released whole with that release's other work; not in the
+ST edition, which is frozen, nor in snapshots from the Pi's browser, whose forms are filled on the Pi):
+
+- **Kept** in `passwords.dat` next to `EWEB.PRG`, each login (the site's origin, the user name, the
+  password) encrypted under a **master password**, asked once a session when EWeb first fills or saves a
+  login. Its key is derived from the master password (a slow key derivation, its count measured to about
+  a second on the stock Falcon) and never written to disk; a check value tells a wrong master password at
+  once. `EWEB.KEY`, the cookies' key file, is not used: anyone with the folder would have it.
+- **Saved** when a form with a password field is sent: Save / Never for this site / Not now, as in
+  Safari; a changed password for a saved login is offered as an update.
+- **Filled** at once on a page of a saved origin with one login; with several, a list under the user
+  name field.
+- **Imported** by File > Import passwords...: the CSV that Chrome and Safari (or the Mac's Passwords
+  app) export, then the offer to delete that file, which holds every password in the clear.
+- **Listed** on `about:passwords`, where a login is deleted.
+
 ## The design
 
 ### Every Falcon, fastest on an accelerated one
