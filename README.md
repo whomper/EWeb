@@ -19,7 +19,7 @@ Made for the Falcon and TT, with editions for the FireBee and for the ST and STE
 - **Every Atari:** ST, STE, TT and Falcon, and the accelerated ones: the FireBee, a CT60 or CT63, the V4SA; monochrome to true colour; Hebrew right to left.
 - **And the rest a browser needs:** downloads of any size, a disk cache, bookmarks as a grid of tiles, history, find in page, more windows.
 
-![EWeb on a Falcon in 256 colours, showing yaary.music](docs/screenshot.png)
+![EWeb on a Falcon with TT RAM in 256 colours, under TOS 4.04 and NVDI (emulated in Hatari), showing yaary.music](docs/screenshot.png)
 
 ## Getting started
 
