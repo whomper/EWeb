@@ -752,11 +752,12 @@ build/tos/net/%.o: common/atari/%.c $(NET_HDRS)
 build/tos/net/%.o: common/ui/%.c $(NET_HDRS)
 	@mkdir -p $(@D)
 	$(M68KCC) $(TOSNET_CFLAGS) $(COMMON_WARN) -c $< -o $@
-# inflate_piece's hot loop in assembly (common's INFLATE_ASM: the hub, 12
-# Dec 2026, with PNG on the DSP; ColdFire code where mkfirebee.py makes it
-# again with -mcpu=5475) and PNGs unpacked in pieces (png.c's PNG_PIECE)
-build/tos/net/inflate.o: TOSNET_CFLAGS += -DINFLATE_ASM
-build/tos/pic/png.o: PIC_INC += -DPNG_PIECE
+# inflate_piece's hot loop in assembly (common's INFLATE_ASM) and PNGs
+# unpacked in pieces (png.c's PNG_PIECE), taken in 1.42 with PNG on the
+# DSP, are off again (1.43): on the owner's Falcon 1.42 drew PNGs skewed
+# and striped, with the DSP or without it, though Hatari and qemu gave
+# every byte as the C does; 1.41's way until that is found. (inflate_fast.o
+# stays linked for its place: nothing calls it.)
 build/tos/net/inflate_fast.o: common/atari/inflate_fast.S
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -c $< -o $@

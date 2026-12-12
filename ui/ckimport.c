@@ -185,7 +185,7 @@ void cookies_import(void)
 	/* (the cookie jar's size, Settings > General: the least used went,
 	   the newest kept: decided 28 Nov 2026) */
 	if ((dropped > 0 ?
-	     alert(1, "[2][Imported %d cookies for %d %s.|The cookie jar was full: the|%ld least used went (Settings|> Secure makes it larger).|Delete the imported file?][Delete|Keep]",
+	     alert(1, "[2][Imported %d cookies for %d %s.|The cookie jar was full: the|%ld least used went (Settings|> General makes it larger).|Delete the imported file?][Delete|Keep]",
 		   n, sites, sites == 1 ? "site" : "sites", dropped) :
 	     alert(1, "[2][Imported %d cookies for %d %s.|Delete the file you|imported from?][Delete|Keep]", n, sites,
 		   sites == 1 ? "site" : "sites")) == 1) {

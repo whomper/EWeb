@@ -41,8 +41,11 @@ and white.
 ## Installing
 
 The files are in the latest release on EWeb's GitHub page
-(github.com/whomper/EWeb/releases), each on its own and all together in
-`eweb-x.y.zip`. Put them in a folder of their own, on any drive:
+(github.com/whomper/EWeb/releases), as two zips and no loose files:
+`eweb-x.y.zip` for the Falcon, the TT and the ST, and
+`eweb-x.y-firebee.zip` for the FireBee (the same names, its programs
+made for the ColdFire). Unpack one into a folder of its own, on any
+drive:
 
 ```
 EWEB.PRG      the program (Falcon, TT)
@@ -55,17 +58,23 @@ EWEBJS60.OVL  a page's scripts on a 68060
 EWEBTW.OVL    pages made with Tailwind: their styles (read when one is shown)
 EWEBBM.OVL    the bookmarks' tiles and their icons (read when they are shown)
 TLS.OVL       secure sites in a Direct connection: the code (the family's)
+TLS060.OVL    the same, for a 68060
 EWEB.HYP      this guide, for EHypView or ST-Guide (the Help key opens it)
 CACERT.PEM    secure sites: the root certificates
 ROOTS.DAT     the same, read ahead of time
+ICONS\        the icon for your desktop (EWEB.RSC, EWEBNV.RSC, EWEB.ICN, EWEBMK.ICN)
 EWEB.INF      settings, in the boot drive's root (EWeb writes it)
 SEED.DAT      secure sites: randomness kept for the next start
 SIGS.DAT      secure sites: certificate checks remembered
 COOKIES.TXT   cookies kept from one day to the next (EWeb writes it)
 EWEB.KEY      the key their values are encrypted with (EWeb writes it)
+PASSWORDS.DAT your saved passwords, sealed (EWeb writes it)
+HISTORY.TXT   the pages you have opened (EWeb writes it)
 BOOKMARK.HTM  your bookmarks (EWeb writes it)
 BMICONS\      the icons of your bookmarks' sites (EWeb writes them)
 CACHE\        the disk cache: EWEB00.PAK... and their lists, EWEB.IDX (EWeb writes them)
+EWEB.LOG      the log, while Options > Write a log is ticked (EWeb writes it)
+EWEB.M3U      the tracks last handed to EPlay (EWeb writes it)
 CRASH.LOG     what happened, if EWeb ever crashes
 ```
 
@@ -98,14 +107,14 @@ when it is opened; remove it from the boot drive there.
 
 ## Opening pages
 
-Click in the address field at the top (or press **^L**), type an
-address and press Return:
+Click in the address field at the top (or **File > Open address...**,
+**^L**), type an address and press Return:
 
 - a web address: `frogfind.com`, `en.wikipedia.org/wiki/Atari_Falcon`.
   EWeb adds `http://` when there is none; sites that want a secure
   connection send it on to `https://` themselves
-- a file on your disks: `C:\PAGES\INDEX.HTM`; **^O** picks one with
-  the file selector
+- a file on your disks: `C:\PAGES\INDEX.HTM`; **File > Open file...** (**^O**)
+  picks one with the file selector
 - words to search for, such as `atari falcon`: they go to DuckDuckGo
   Lite, DuckDuckGo's page of text and links (another, such as FrogFind,
   the search engine made for vintage computers, can be set in
@@ -208,7 +217,7 @@ In a field:
 
 Hebrew can be typed with the Atari's Hebrew keyboard, and shows right to
 left as it is typed. On an Atari with another keyboard, **F10** switches
-EWeb's own Hebrew keyboard on and off, as in the other AERA programs: the letter keys type the Hebrew
+EWeb's own Hebrew keyboard on and off (not in the ST edition), as in the other AERA programs: the letter keys type the Hebrew
 letters of the Israeli layout, in a page's fields and in the address,
 and the status line shows the badge "עב" at its right end while it is
 on (dialogs show it at the right of their title). It is off when
@@ -266,8 +275,9 @@ its cookies come from Safari in a file, which EWeb reads.
 4. In EWeb, File > Import cookies... and choose the file. The status
    line shows how far it has come ("Importing cookies... 45%");
    Esc (or Undo, or Stop) stops it, and then no cookie is added. EWeb says how
-   many cookies it took for how many sites, and offers to delete the
-   file: Delete, as it holds your logins in clear text. The cookies are
+   many cookies it took for how many sites (when the cookie jar was
+   full, that the least used went: Settings > General > Cookie jar makes
+   it larger), and offers to delete the file: Delete, as it holds your logins in clear text. The cookies are
    kept in `COOKIES.TXT`, encrypted, as EWeb's own are.
 
 Some sites tie a login to the computer it was made on and will ask you
@@ -288,8 +298,14 @@ page shown through the Gateway's browser, whose forms are filled there).
   password, twice. It locks every saved login, and EWeb asks for it once
   a session, the first time it fills or saves one; it is never written
   anywhere, so if you forget it, the saved passwords can't be opened
-  again (make a new one: the old logins go). Making its key takes about
-  a second and a half; opening them after, the same. Choose a long one:
+  again. To start again, delete `passwords.dat` next to `EWEB.PRG` (its
+  logins go with it): EWeb then asks for a new master password. Making
+  its key takes about a second and a half ("Making the key for the
+  master password..." on the status line); opening them after, the
+  same ("Opening the saved passwords...", which **Esc** stops). A wrong
+  master password is asked for again ("That wasn't it."), three times
+  in all; when the two typed for a new one differ, EWeb says "The two
+  weren't the same: no master password made." Choose a long one:
   on an Atari the key can't be made as slowly as on a modern computer,
   so a long master password is what keeps the file safe.
 - **Filling.** On a page of a site with one saved login, EWeb fills the
@@ -333,7 +349,9 @@ each bookmarked site, or through the AERA Gateway when Settings > Gateway says s
 they carry no cookies. Until a site's icon has come, its tile shows
 the site's first letter on a colour of its own. The icons are kept in
 `BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
-month). The ST edition shows the bookmarks as a list, and so does EWeb
+month). The accessory, `EWEB.ACC`, shows the icons `EWEB.PRG` fetched,
+and looks for missing ones only while its own window showing the
+bookmarks is in front. The ST edition shows the bookmarks as a list, and so does EWeb
 without `EWEBBM.OVL` next to it.
 
 They are kept in `BOOKMARK.HTM` next to `EWEB.PRG`, at once, in the
@@ -474,7 +492,7 @@ how it is secured. The window's title is the page's.
 Click a link to follow it (the pointer turns into a hand over one).
 Right-click a link for its commands (open it, open it in a new window,
 save its file, copy its address), the page for Back, Forward, Reload,
-Copy and Select all, or the address for Copy, Cut, Paste and Select all.
+Copy (Copy the text, with nothing selected) and Select all, or the address for Copy, Cut, Paste and Select all.
 The Insert key opens the same menus from the keyboard: the address's at
 its cursor while you type in it, else the page's, at the text you chose
 (or at the page's top left).
@@ -575,8 +593,9 @@ and a tip. Bookmarks and History at its foot list all of them.
 
 ## Text size
 
-**^+** makes the text larger, **^-** smaller, by a tenth each time, and
-**^0** puts it back as it was. Only the text changes: the pictures keep
+**View > Larger text** (**^+**) makes the text larger, **Smaller text**
+(**^-**) smaller, by a tenth each time, and **Actual size** (**^0**)
+puts it back as it was. Only the text changes: the pictures keep
 their size and stay as they were decoded, so nothing is fetched or
 decoded again (a page's pixel is 0.8 of the screen's, so that pages
 made for wider screens fit the Falcon's 640).
@@ -743,6 +762,7 @@ of it.
 | Return | in a field: send its form |
 | ^, | the Settings |
 | F10 | the Hebrew keyboard, on and off (the Falcon's EWEB.PRG) |
+| Insert | the context menu, from the keyboard (the Falcon's EWEB.PRG) |
 | Help | this guide |
 | ^W | EWeb's next window to the front |
 | ^U | close the window in front (the last one: quit) |
@@ -781,7 +801,10 @@ own colours (in greys on a monochrome screen, in a few bands with 4 or
 16 colours) and any other in its colours' average. A gradient painted
 through text, a shadow or an outline, which EWeb doesn't draw, shows
 the text in their colour. Of a background in several layers EWeb draws
-the top one. Older pages that centre their tables and boxes with
+the top one. Icons from Font Awesome 4.7, the icon font many sites use
+(a phpBB forum's buttons, menus and topic lists), are in EWeb's fonts and
+drawn in the text's colour and size (the ST edition shows only the
+commonest, as characters its fonts have). Older pages that centre their tables and boxes with
 `<center>` or `align` show them centred (or at the right) as they were
 meant, with pictures beside or within the text where `align` puts them.
 It doesn't yet show:
@@ -821,7 +844,9 @@ Scripts says where, by three buttons under "Run pages' scripts":
   whose scripts are too much for EWeb (below) is left out until you quit
   EWeb, so its pages aren't made twice; picking the menu item tries it
   again.
-- **Off**: on no site.
+- **Off**: on no site; Options > Run this site's scripts then says
+  "Pages' scripts are off on every site: Settings > Scripts turns them
+  on."
 
 When a page whose site isn't chosen looks empty without its scripts, or
 says it needs JavaScript, the status line at the foot of the window says
@@ -876,7 +901,11 @@ browser:
   next three. The Gateway sends it ready for your screen, so the Atari has
   nothing to decode (AERA-Gateway 1.17 or later). A click on the picture is a click there;
   type into the field under it and press Type (or Type and Enter), or use
-  the buttons for keys, scrolling and Back. For what a snapshot can't
+  the buttons for keys, scrolling and Back. When a field in the Gateway's
+  browser has the keyboard, what you type goes straight to it, and the
+  status line shows "Typing into the Gateway's browser:" and the
+  letters; **Esc** ends it for that page ("Typing into the Gateway's
+  browser ended."). For what a snapshot can't
   do: a login made by scripts, a cookie question, a puzzle. "As a page"
   brings what the Gateway's browser shows back as a page in EWeb.
 
@@ -946,7 +975,7 @@ system has one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
 - *Pictures on the DSP* (`EWEB.PRG`): a Falcon's DSP decodes JPEGs and
   dithers pictures to the screen's colours, about eight times as quick
   as the 68030 alone.
-- *Use the system file selector:* files are saved through the system's
+- *Use the system file selector* (`EWEB.PRG`): files are saved through the system's
   file selector, not the family's save dialog.
 - *Cookie jar* (`EWEB.PRG`): the room for the cookies that last, in KB,
   64 to 1024 (192 as it comes); when it is full, the least used go first.
@@ -1052,6 +1081,20 @@ there at once; where the window was, when you quit:
   starts) shows them as they come
 - `TRANSLATETO=` the language they are translated into (`en`; Settings >
   Translate)
+- `TRANSLATEPORT=` the port of the Gateway's translation service, in the
+  file only when it isn't 8480
+- `COOKIEKB=` the cookie jar's size, KB, 64 to 1024 (192 as it comes;
+  Settings > General)
+- `TTLEAVE=` the per cent of the TT RAM left for other programs, 0 to 90
+  (50 as it comes; Settings > General)
+- `WIDE=` the sites laid out as on a desktop's wide screen (View >
+  Desktop width), their names with spaces between
+- `FOLDER=` EWeb's folder, with `EWEB.PRG` and its files (EWEB.PRG writes
+  it; the accessory finds its files there)
+- `RESUME=` the page EWeb was on when it ended for EPlay or EVideo, and
+  its place: opened again when you come back
+- `HEAPKB=` the accessory's memory in TT RAM, KB (EWeb doesn't write it;
+  without it, the TT RAM but the share `TTLEAVE=` leaves)
 - `TRACKERS=` 0 (as it starts) leaves out what a page asks of known
   trackers (Google Tag Manager, Google Analytics): their scripts,
   pictures and frames aren't fetched; 1 fetches them too. A page you
@@ -1153,6 +1196,6 @@ GIF decoder NetSurf's libnsgif (MIT), its JPEG decoder libjpeg-turbo (the
 IJG's and BSD licences; ChaN's TJpgDec in the ST edition), its secure
 connections BearSSL (MIT), and its scripts QuickJS with musl's maths
 (MIT). It belongs to the AERA family of Atari programs (ECal, EContact,
-EMail, EFTP, EHypView, ClaudeST, EUpdate) and looks and works as they do.
-Desk > About EWeb says how EWeb reaches the web and whether it is
+EMail, EFTP, EHypView, ClaudeST, EUpdate, EPlay, EVideo, EPDF) and looks
+and works as they do. EWeb > About EWeb... says how EWeb reaches the web and whether it is
 online, the screen mode, and the memory free.

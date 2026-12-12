@@ -53,7 +53,9 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
   regression gate (decided 17 Nov 2026: EWeb has users, so every configuration is tested and no
   speed is lost; guidelines 1.2, AERA-Atari's standards/TEST-MATRIX.md gate table). Every code
   candidate, in this order:
-  1. this repo's checks pass;
+  1. this repo's checks pass, and the help file is up to date with the candidate (decided 12 Dec 2026;
+     AERA-Atari f2caf18, the guidelines' 1.2): `docs/GUIDE.md` and `docs/front.json` checked against what
+     the candidate does, and the candidate message says so with the commit;
   2. the rigs this file asks for pass on the gate's core six (decided 30 Nov 2026: AERA-Atari's
      standards/TEST-MATRIX.md, "The regression gate's six"), on the reference TOS images and NVDI
      (EmuTOS is no evidence for a release), each named in the report with `describe()`: the reference
@@ -381,7 +383,7 @@ AERA Orchestrator stay complete, with the evidence.
   JPEG is the DSP's, Huffman codes to pixels, and a progressive one's from libjpeg's coefficients
   (`common/dsp/jpeg.a56`, `common/atari/dspjpeg.c`;
   `PICDSP=`), a truecolour PNG's rows unfiltered and scaled (`common/dsp/png.a56`, `pic_dsp_png`; its
-  data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026; off in EWeb, `pic_dsp_png = 0` in `pictures_dsp_init`, until common's floor or fix: its host-port traffic cost the stock Falcon's speed session far more than it saved), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
+  data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026; off in EWeb, `pic_dsp_png = 0` in `pictures_dsp_init`, until common's floor or fix: its host-port traffic cost the stock Falcon's speed session far more than it saved; `PNG_PIECE` and `INFLATE_ASM` off too since 1.43: 1.42 drew PNGs skewed on the owner's Falcon, the owner 12 Dec 2026), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
   the 68030's: `make testdsp` there compares them), made fast for the stock Falcon (the owner's
   rule, 20 Oct 2026); softer (`IMG_SOFT`, `pictures_soft`: the DSP and the fast CPUs, the owner 22 Nov
   2026; DESIGN.md, Softer picture colours): after changing them,
