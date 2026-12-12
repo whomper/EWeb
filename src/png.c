@@ -723,15 +723,6 @@ int png_decode(const unsigned char *d, long n, long max_px,
 	return png_decode_rgb(d, n, max_px, row, NULL, ud);
 }
 
-int png_decode_raw(const unsigned char *d, long n, long max_px,
-		   int (*row)(void *ud, long y, const unsigned char *rgba),
-		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb),
-		   int (*raw)(void *ud, long y, const unsigned char *frow), void *ud)
-{
-	(void) raw;
-	return png_decode_rgb(d, n, max_px, row, row_rgb, ud);
-}
-
 int png_decode_rgb(const unsigned char *d, long n, long max_px,
 		   int (*row)(void *ud, long y, const unsigned char *rgba),
 		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb), void *ud)
@@ -745,18 +736,21 @@ int png_decode_rgb(const unsigned char *d, long n, long max_px,
 	png_end(j);
 	return r;
 }
+
+/* (after the others: a new function goes last in common, 17 Nov 2026) */
+int png_decode_raw(const unsigned char *d, long n, long max_px,
+		   int (*row)(void *ud, long y, const unsigned char *rgba),
+		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb),
+		   int (*raw)(void *ud, long y, const unsigned char *frow), void *ud)
+{
+	(void) raw;
+	return png_decode_rgb(d, n, max_px, row, row_rgb, ud);
+}
 #else
 int png_decode(const unsigned char *d, long n, long max_px,
 	       int (*row)(void *ud, long y, const unsigned char *rgba), void *ud)
 {
 	return png_decode_rgb(d, n, max_px, row, NULL, ud);
-}
-
-int png_decode_rgb(const unsigned char *d, long n, long max_px,
-		   int (*row)(void *ud, long y, const unsigned char *rgba),
-		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb), void *ud)
-{
-	return png_decode_raw(d, n, max_px, row, row_rgb, NULL, ud);
 }
 
 int png_decode_raw(const unsigned char *d, long n, long max_px,
@@ -950,5 +944,14 @@ out:
 	free(prev);
 	ZS_CLOSE();
 	return r;
+}
+
+/* (png_decode_raw where png_decode_rgb's body was, this after it: the
+   other programs' code at its places) */
+int png_decode_rgb(const unsigned char *d, long n, long max_px,
+		   int (*row)(void *ud, long y, const unsigned char *rgba),
+		   int (*row_rgb)(void *ud, long y, const unsigned char *rgb), void *ud)
+{
+	return png_decode_raw(d, n, max_px, row, row_rgb, NULL, ud);
 }
 #endif

@@ -127,6 +127,7 @@ extern int pic_dsp_dither;
    transparency) is unfiltered and scaled on the DSP (dsp/png.a56), where
    the port has put24; 0: the 68030 (the tests compare the two) */
 extern int pic_dsp_png;
+extern int pic_gif_own;		/* 0: every GIF through libnsgif (for the tests) */
 /* where those PNGs are unfiltered: "DSP", "68030" (not to be had, or it
    failed its check or stopped answering), "-" (not tried yet) */
 const char *pic_png_state(void);
