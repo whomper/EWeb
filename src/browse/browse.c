@@ -4388,16 +4388,20 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 		} else if (strncmp(url + 6, "bookmarks", 9) == 0) {
 			/* ?remove=I-MARK: that one gone, the list shown again in
 			   its place (Back doesn't remove it twice); ?edit: the
-			   grid with a Remove under each (?edit&remove=...) */
+			   grid with a Remove under each (?edit&remove=...). These
+			   are done only from about:bookmarks itself (or as the first
+			   page, given): a link on another page (a site's) shows the
+			   bookmarks, changing none */
+			int own = b->cur < 0 || strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0;
 #ifndef EW_ST
 			const char *q = strstr(url, "remove=");
 			int edit = strncmp(url + 15, "?edit", 5) == 0 && (url[20] == 0 || url[20] == '&');
-			if (q != NULL && (q[-1] == '?' || q[-1] == '&')) {
+			if (own && q != NULL && (q[-1] == '?' || q[-1] == '&')) {
 				char *e;
 				long i = strtol(q + 7, &e, 10);
 #else
 			const char *q = strstr(url, "?remove=");
-			if (q != NULL) {
+			if (own && q != NULL) {
 				char *e;
 				long i = strtol(q + 8, &e, 10);
 #endif
@@ -4409,7 +4413,7 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 #ifndef EW_ST
 			/* a tile dragged (ui/win.c): ?move=I-MARK&to=J-MARK before
 			   bookmark J, or &to=fK at the end of folder K's */
-			if ((q = strstr(url, "move=")) != NULL && (q[-1] == '?' || q[-1] == '&')) {
+			if (own && (q = strstr(url, "move=")) != NULL && (q[-1] == '?' || q[-1] == '&')) {
 				char *e;
 				long i = strtol(q + 5, &e, 10), j;
 				const char *to = strstr(url, "&to=");
@@ -4424,6 +4428,30 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 						if (*e == '-' && j >= 0 && j < bm_n &&
 						    strtoul(e + 1, NULL, 16) == bm_mark((int) j))
 							bm_move((int) i, (int) j, 0);
+					}
+				}
+				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)
+					mode = NAV_RELOAD;
+			}
+			/* a tile's pen (the owner, 10 Dec 2026): ?edit&rename=I-MARK
+			   asks the front end for the name (BR_ELSEWHERE), which comes
+			   back as ?edit&rename=I-MARK&name=NAME (percent-encoded) */
+			if (own && (q = strstr(url, "rename=")) != NULL && (q[-1] == '?' || q[-1] == '&')) {
+				char *e;
+				const char *nm = strstr(url, "&name=");
+				long i = strtol(q + 7, &e, 10);
+				if (*e == '-' && i >= 0 && i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i)) {
+					if (nm == NULL) {
+						str_copy(b->elsewhere, url, sizeof b->elsewhere);
+						sb_free(&src);
+						return BR_ELSEWHERE;
+					}
+					{
+						char enc[768], name[256];
+						int k = (int) strcspn(nm + 6, "&");
+						snprintf(enc, sizeof enc, "%.*s", k, nm + 6);
+						unescape(enc, name, sizeof name, 1);
+						bm_rename((int) i, name);
 					}
 				}
 				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)

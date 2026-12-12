@@ -296,7 +296,11 @@ AERA Orchestrator stay complete, with the evidence.
   `EWEBBM.OVL` (1.38: `atari/bm_ovl.c`, common's `tools/mkovl.py --tag EWBI --list bm_imports`;
   `EWEBBMFB.OVL` the FireBee's), loaded at the grid's first use; without it the list. A tile is moved
   by dragging it onto another or a folder's section (the owner, 5 Dec 2026: `tile_drag`, `grid_id` in
-  `ui/win.c`; `about:bookmarks?move=I-MARK&to=J-MARK` or `&to=fK`, `bm_move`, `bm_mark`). After
+  `ui/win.c`; `about:bookmarks?move=I-MARK&to=J-MARK` or `&to=fK`, `bm_move`, `bm_mark`). In Edit,
+  a trash can and a pen under each tile (the owner, 10 Dec 2026): `?edit&remove=I-MARK`, and
+  `?edit&rename=I-MARK`, whose name `rename_asked` in `ui/main.c` asks for (`rename_dialog`) and
+  gives as `&name=` (`bm_rename`); the tile's menu has both. These changes are made only from
+  `about:bookmarks` itself (or as the first page), never from a link on a site's page. After
   changing them: `make test` (`bmtest`, `tests/browse/grid.py`), ewrender `--icons DIR
   --fetch-icons`, `make hatarigui`, `make hatarifiles`.
   **The history** is `src/browse/history.c` (`HISTORY.TXT` next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first

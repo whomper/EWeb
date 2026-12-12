@@ -1999,6 +1999,47 @@ static void previewed(void *ud)
 	log_event("preview height %ld items %ld", (long) br.pv_p->height, (long) br.pv_p->nitems);
 }
 
+#ifndef EW_ST
+/* a bookmark's new name, asked for by its tile's pen on about:bookmarks?edit
+   (?edit&rename=I-MARK; the owner, 10 Dec 2026): the address that renames
+   it, gone to once the load that asked is done */
+static char renamed[1024];
+
+void rename_asked(const char *url, int now)
+{
+	const char *q = strstr(url, "rename=");
+	char name[256], *e;
+	long i;
+	int k, o;
+	renamed[0] = 0;
+	if (q == NULL)
+		return;
+	i = strtol(q + 7, &e, 10);
+	if (*e != '-' || i < 0 || i >= bm_n || strtoul(e + 1, NULL, 16) != bm_mark((int) i))
+		return;
+	str_copy(name, bm_list[i].title, sizeof name);
+	if (!rename_dialog(name, sizeof name) || strcmp(name, bm_list[i].title) == 0)
+		return;
+	o = snprintf(renamed, sizeof renamed, "about:bookmarks?%srename=%ld-%08lx&name=",
+		     strstr(br.url, "?edit") != NULL ? "edit&" : "", i, bm_mark((int) i));
+	for (k = 0; name[k] && o < (int) sizeof renamed - 4; k++) {
+		unsigned char c = (unsigned char) name[k];
+		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.')
+			renamed[o++] = (char) c;
+		else
+			o += snprintf(renamed + o, sizeof renamed - o, "%%%02X", c);
+	}
+	renamed[o] = 0;
+	if (now) {
+		/* (from a tile's menu: no load under way) */
+		char u[sizeof renamed];
+		str_copy(u, renamed, sizeof u);
+		renamed[0] = 0;
+		go(u);
+	}
+}
+#endif
+
 static void loaded(int r)
 {
 	/* a new page: the load's own (BR_SHOWN), or one shown on the way to
@@ -2158,6 +2199,13 @@ static void loaded(int r)
 		break;
 	case BR_ELSEWHERE:
 #ifndef EW_ST
+		if (strncmp(br.elsewhere, "about:bookmarks?", 16) == 0) {
+			/* a tile's pen: its name asked for, then the grid again */
+			rename_asked(br.elsewhere, 0);
+			win_address(br.url);
+			win_toolbar();
+			break;
+		}
 		if (strncmp(br.elsewhere, "about:play?", 11) == 0 || strncmp(br.elsewhere, "about:evideo?", 13) == 0) {
 			if (br.elsewhere[6] == 'p')
 				play_tracks(br.elsewhere);	/* (a Bandcamp page's Play: EPlay) */
@@ -2188,6 +2236,14 @@ static void loaded(int r)
 	menu_update();
 	if (r == BR_WINDOW)
 		to_window(br.elsewhere, br.window);
+#ifndef EW_ST
+	if (renamed[0]) {
+		char u[sizeof renamed];
+		str_copy(u, renamed, sizeof u);
+		renamed[0] = 0;
+		go(u);		/* (the name given: the grid made again with it) */
+	}
+#endif
 }
 
 #ifndef EW_ST

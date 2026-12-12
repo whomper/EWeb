@@ -5,7 +5,8 @@
 bookmarks under their folders' headings, a site's icon fetched as EWeb
 does it at rest (ewrender --fetch-icons: br_icons_step) from a server
 here, kept (BMICONS\\, icons.txt) and shown in its tile, the others their
-letter, each tile's corners rounded (the owner, 6 Dec 2026); ?edit a Remove under each. The ST edition's list stays a list.
+letter, each tile's corners rounded (the owner, 6 Dec 2026); ?edit a trash can and a pen
+under each (10 Dec 2026), a pen's rename, none from another page. The ST edition's list stays a list.
 The bookmarks are made up.
 
     tests/browse/grid.py EWRENDER EWEB.FNT [EWRENDERST]"""
@@ -119,8 +120,9 @@ try:
     check(len(re.findall(r"^image .* file://", out, re.M)) == 3 and "icon: " not in out, "the next start: from the disk",
           out)
     rc, out = render("about:bookmarks?edit")
-    check(len(re.findall(r'link \d+ "Remove"$', out, re.M)) == 4 and re.search(r'"Done"$', out, re.M),
-          "?edit: a Remove under each, and Done", out)
+    marks = re.findall(r"^image \S+ 13x13 link \d+ \"\" (data:image/svg\S+)", out, re.M)
+    check(len(marks) == 8 and len(set(marks)) == 2 and re.search(r'"Done"$', out, re.M),
+          "?edit: a trash can and a pen under each (the owner, 10 Dec 2026), and Done", out)
     # a tile dragged (ui/win.c's tile_drag): the page's address moves it,
     # and the file is written in its new order
     def mark(url):
@@ -143,6 +145,22 @@ try:
     check(got[:3] == ["Favorites", "The orange site again", "A blue one"], "onto a tile: its place", str(got))
     rc, out = render("about:bookmarks?move=1-00000000&to=f0")
     check(order() == [] or [a or b for a, b in order()] == got, "a wrong mark: nothing moved", out)
+    # a tile's pen: its name asked for by the front end, then given in
+    # the address (percent-encoded, UTF-8)
+    rc, out = render("about:bookmarks?edit&rename=1-%s&name=Blue%%20%%C3%%A9t%%C3%%A9+site" % mark(blue))
+    got = [a or b for a, b in order()]
+    check(rc == 0 and got[:3] == ["Favorites", "The orange site again", "Blue \u00e9t\u00e9 site"],
+          "renamed by its pen's address", str(got))
+    rc, out = render("about:bookmarks?edit&rename=1-00000000&name=X")
+    check([a or b for a, b in order()] == got, "a wrong mark: nothing renamed", out)
+    # from a site's page, a link to the same address changes nothing (only
+    # about:bookmarks itself, or the first page given, does)
+    rc, out = render("http://127.0.0.1:%d/page.html" % port, "-N",
+                     "about:bookmarks?rename=1-%s&name=Gone" % mark(blue))
+    check([a or b for a, b in order()] == got, "from another page: nothing renamed", out)
+    rc, out = render("http://127.0.0.1:%d/page.html" % port, "-N",
+                     "about:bookmarks?remove=1-%s" % mark(blue))
+    check([a or b for a, b in order()] == got, "from another page: nothing removed", out)
     if len(sys.argv) > 3:
         p = subprocess.run([os.path.abspath(sys.argv[3]), "-f", fnt, "-w", "608", "-d", "-m", bm, "about:bookmarks"],
                            capture_output=True, text=True, timeout=120)

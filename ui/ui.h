@@ -427,6 +427,8 @@ void dl_box_close(void);
 int  dlg_prompt(const char *text, char *answer, int size);
 /* Edit > Find: the words to find (UTF-8, the last ones first); 1 OK */
 int  find_dialog(char *words, int size);
+int  rename_dialog(char *name, int size);
+void rename_asked(const char *url, int now);
 void go(const char *typed);		/* an address typed, a file dropped */
 void follow(int link);			/* a link clicked */
 void follow_window(int link);		/* its page in a new window (Control-click, the link's menu) */

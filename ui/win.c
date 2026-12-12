@@ -3524,14 +3524,14 @@ static void context_menu(short mx, short my)
 	if (l >= 0) {
 		static const char *items[] = { "Open the link", "Open it in a new window  Ctrl-click",
 					       "Save the link's file...  Alt-click", "Copy the link's address",
-					       "Play in EPlay", "Remove the bookmark" };
+					       "Play in EPlay", "Remove the bookmark", "Rename the bookmark..." };
 		short r;
 #ifndef EW_ST
 		/* (a link to audio EPlay plays: Play in EPlay, 1.30; the owner,
 		   28 Nov 2026; a bookmark's tile on about:bookmarks: Remove,
 		   5 Dec 2026) */
 		char lu[1024], rm[64];
-		const char *its[5];
+		const char *its[6];
 		bc_album *one = NULL;
 		int play = 0, bm = 0;
 		br_link_url(&br, l, lu, sizeof lu);
@@ -3539,9 +3539,14 @@ static void context_menu(short mx, short my)
 		play = !bm && au_playable(lu);
 		memcpy(its, items, 4 * sizeof its[0]);
 		its[4] = bm ? items[5] : items[4];
-		r = popup_m(mx, my, its, play || bm ? 5 : 4);
+		its[5] = items[6];
+		r = popup_m(mx, my, its, bm ? 6 : play ? 5 : 4);
 		if (r == 4 && bm) {
 			go(rm);
+			return;
+		}
+		if (r == 5 && bm) {
+			rename_asked(rm, 1);	/* (its I-MARK: the remove address's) */
 			return;
 		}
 		if (r == 4 && (one = au_one(lu, NULL)) != NULL) {

@@ -380,6 +380,19 @@ def link_point(url, area, top, text, extra=()):
     return None
 
 
+def icon_point(url, area, top, k, extra=()):
+    """where on the screen the k-th small mark that is a link is (about:bookmarks?edit's
+    trash cans and pens, 13 by 13): ewrender's display list of the same page"""
+    x0, y0, w, _ = area
+    p = subprocess.run([os.path.join(ROOT, "build/host/ewrender"), "-f", os.path.join(ROOT, "binary/EWEB.FNT"),
+                        "-w", str(w), "-d"] + list(extra) + [url], capture_output=True, text=True, timeout=60)
+    marks = re.findall(r"^image (\d+),(\d+) 13x13 link [1-9]\d* ", p.stdout, re.M)
+    if k >= len(marks):
+        return None
+    x, y = int(marks[k][0]), int(marks[k][1])
+    return x0 + x + 6, y0 + y - top + 6
+
+
 def numbered_page(hd):
     """C:\\NUM.HTM: 400 lines, each numbered, on a ground of its own"""
     with open(os.path.join(hd, "NUM.HTM"), "w") as f:
@@ -1243,14 +1256,34 @@ def browse():
                     # (the grid may be shown again first: the site's icon
                     # came at rest, made again with it)
                     r.mouse.click(*pt)
-                    ev = r.wait(r"shown about:bookmarks .* links 3 ", 60)
-                    # (the log has no query, 7.3: the page with a Remove
-                    # under the tile has a link more, Done and Remove for Edit)
+                    ev = r.wait(r"shown about:bookmarks .* links 4 ", 60)
+                    # (the log has no query, 7.3: the page with a trash can
+                    # and a pen under the tile has two links more, and Done
+                    # for Edit: the owner, 10 Dec 2026)
                     check("bookmarks: Edit", ev is not None and ev.startswith("shown about:bookmarks ") and
-                          " links 3 " in ev, str(r.events()))
+                          " links 4 " in ev, str(r.events()))
                     m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "") or m
                     page = "about:bookmarks?edit"
-                pt = link_point(page, area, int(m.group(5)), "Remove", ("-m", os.path.join(hd, "bookmark.htm")))
+                    # the pen: the name asked for (Esc empties the field,
+                    # 3.5), a new one given, the grid made again with it
+                    pt = icon_point(page, area, int(m.group(5)), 1, ("-m", os.path.join(hd, "bookmark.htm")))
+                    if check("bookmarks: the pen found on the page", pt is not None):
+                        r.mouse.click(*pt)
+                        time.sleep(2)	# the dialog
+                        r.shot(82)
+                        r.key(ESC)
+                        r.type("Renamed")
+                        r.key(RETURN)
+                        ev = r.wait(r"shown about:bookmarks .* links 4 ", 60)
+                        check("bookmarks: the pen renames it", ev is not None and
+                              ">Renamed</A>" in (saved("bookmark.htm") or b"").decode("utf-8", "replace"),
+                              str(r.events()))
+                        r.shot(83)
+                        m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "") or m
+                if page.endswith("?edit"):
+                    pt = icon_point(page, area, int(m.group(5)), 0, ("-m", os.path.join(hd, "bookmark.htm")))
+                else:
+                    pt = link_point(page, area, int(m.group(5)), "Remove", ("-m", os.path.join(hd, "bookmark.htm")))
                 r.shot(13)
                 if check("bookmarks: Remove found on the page", pt is not None):
                     r.mouse.click(*pt)

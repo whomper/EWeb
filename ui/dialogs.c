@@ -930,3 +930,11 @@ int find_dialog(char *words, int size)
 	return ask(" Find on this page", "Words to find (Return; then ^G finds the next, Shift-^G the one before):",
 		   words, size);
 }
+
+#ifndef EW_ST
+/* a bookmark's name, for its tile's pen on about:bookmarks (UTF-8 both ways) */
+int rename_dialog(char *name, int size)
+{
+	return ask(" Rename bookmark", "The bookmark's name:", name, size);
+}
+#endif

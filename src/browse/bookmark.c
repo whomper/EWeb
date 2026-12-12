@@ -563,3 +563,34 @@ int bm_move(int i, int j, int f)
 	bm_changes++;
 	return 1;
 }
+
+int bm_rename(int i, const char *title)
+{
+	char *t, *was;
+	size_t n;
+	if (i < 0 || i >= bm_n || title == NULL)
+		return 0;
+	/* (a name of one line, its spaces at the ends left out) */
+	while (*title == ' ' || *title == '\t')
+		title++;
+	n = strlen(title);
+	while (n > 0 && (title[n - 1] == ' ' || title[n - 1] == '\t'))
+		n--;
+	if ((t = malloc(n + 1)) == NULL)
+		return 0;
+	memcpy(t, title, n);
+	t[n] = 0;
+	for (size_t k = 0; k < n; k++)
+		if (t[k] == '\r' || t[k] == '\n')
+			t[k] = ' ';
+	was = bm_list[i].title;
+	bm_list[i].title = t;
+	if (!save()) {
+		bm_list[i].title = was;
+		free(t);
+		return 0;
+	}
+	free(was);
+	bm_changes++;
+	return 1;
+}

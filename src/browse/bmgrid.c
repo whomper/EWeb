@@ -86,6 +86,12 @@ static void tile_label(SBUF *s, int i)
 #define CORNERS "<svg viewBox=\"0 0 52 52\"><path fill=\"#fff\" d=\"M0 0H12A12 12 0 0 0 0 12Z" \
 		"M52 0V12A12 12 0 0 0 40 0Z" "M52 52H40A12 12 0 0 0 52 40Z" "M0 52V40A12 12 0 0 0 12 52Z\"/></svg>"
 
+/* edit mode's two marks under a tile, 16 by 16: a trash can (red) and a pen */
+#define TRASH "<svg viewBox=\"0 0 16 16\"><path fill=\"#b00\" d=\"M6 1H10V2H14V4H2V2H6Z" \
+		"M3 5H13L12 15H4ZM5.5 7V13H7V7ZM9 7V13H10.5V7Z\"/></svg>"
+#define PEN "<svg viewBox=\"0 0 16 16\"><path fill=\"#333\" d=\"M11 1L15 5L6 14L2 15L1 14L2 10Z" \
+		"\"/></svg>"
+
 int bmg_page(SBUF *s, int edit, const char *style)
 {
 	/* the letters' colours: a site's always the same one */
@@ -104,7 +110,8 @@ int bmg_page(SBUF *s, int edit, const char *style)
 		   ".i svg{position:absolute;left:0;top:0;width:52px;height:52px}"
 		   ".c{display:block;width:52px;height:52px;line-height:52px;font-size:28px;text-align:center;color:#fff}"
 		   ".l{display:block;font-size:12px;line-height:14px;height:28px;overflow:hidden}"
-		   ".t .rm{font-size:12px;color:#a00;margin-top:2px}</style></head><body><h1>Bookmarks</h1>");
+		   ".ed2{display:flex;justify-content:center;margin-top:3px}"
+		   ".ed2 a{display:block;width:16px;height:16px;margin:0 6px}.ed2 svg{width:16px;height:16px}</style></head><body><h1>Bookmarks</h1>");
 	if (bm_n > 0)
 		sb_adds(s, edit ? "<a class=ed href=\"about:bookmarks\">Done</a>" :
 			   "<a class=ed href=\"about:bookmarks?edit\">Edit</a>");
@@ -155,9 +162,15 @@ int bmg_page(SBUF *s, int edit, const char *style)
 		tile_label(s, i);
 		sb_adds(s, "</span></a>");
 		if (edit) {
-			snprintf(mark, sizeof mark, "<a class=rm href=\"about:bookmarks?edit&remove=%d-%08lx\">Remove</a>",
-				 i, bm_mark(i));
+			/* a trash can that deletes it and a pen that renames it
+			   (the owner, 10 Dec 2026) */
+			snprintf(mark, sizeof mark, "<span class=ed2><a href=\"about:bookmarks?edit&remove=%d-%08lx\" "
+				 "title=Delete>", i, bm_mark(i));
 			sb_adds(s, mark);
+			sb_adds(s, TRASH "</a><a href=\"about:bookmarks?edit&rename=");
+			snprintf(mark, sizeof mark, "%d-%08lx\" title=Rename>", i, bm_mark(i));
+			sb_adds(s, mark);
+			sb_adds(s, PEN "</a></span>");
 		}
 		sb_adds(s, "</div>");
 	}

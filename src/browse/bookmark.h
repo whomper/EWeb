@@ -49,5 +49,7 @@ unsigned long bm_mark(int i);
 /* bookmark i moved before bookmark j, into j's folder; j -1: to the end
    of folder f's. Saved: 1; 0 the disk wouldn't take it (then it stays) */
 int bm_move(int i, int j, int f);
+/* bookmark i's name changed (UTF-8), saved at once; 0 if the disk won't take it */
+int bm_rename(int i, const char *title);
 
 #endif
