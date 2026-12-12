@@ -1800,7 +1800,11 @@ changed"), not the whole page again (a forum's page is 60–150 KB, a menu a few
     the outermost element that changed which was there before the press, in its place still (a
     menu put in its container: the container); more than 32, or more than half the page's bytes,
     is `R 1 body ...`; a change in the head or to the document element is the page again, as GO
-    to its own address.
+    to its own address. A node the press added and took away again changed nothing (Gateway
+    1.91, webgate-ext 1.8): phpBB's menus put a `<div>` in `<body>` to measure and remove it, and
+    each first press came back as the whole body, 88,750 bytes of a 92,502-byte page, which EWeb
+    parsed again with every sheet (its `<style>` in the body), about 29 M 68030 instructions; now
+    the menu's `<li>`, 1,411 bytes (the owner's 10–12 s a press, 12 Dec 2026).
   - **200 with `GO URL`** in place of records: the press went to another page (a link, a form, a
     script's `location`); EWeb asks for URL as a snapshot, and webgate answers that request with
     the tab's page as it is, not opening it again.
@@ -6400,7 +6404,10 @@ immobilienscout24.de) gets the same page naming Imperva (`imperva_wall`: a 401, 
 `_Incapsula_Resource`, its incident line, or a site's own page with files under `/imperva/`); EWeb doesn't
 try to pass either (What we won't do, below). Asked, webgate (AERA-Gateway) opens the page in the
 browser, whose extension waits through the check, and sends EWeb the page; nothing of the pass leaves
-the browser, so a picture the check refuses stays out. A check that wants a click comes back with
+the browser. A picture the check refuses to webgate's own fetch (an avatar's `download/file.php` on a
+phpBB board) is fetched by the browser's tab instead, from the page's own host, an image of 8 MB at
+most (Gateway 1.91, the owner's Atari-Forum photos of 12 Dec 2026). A page that is still an empty
+shell when it settles (a script's app that draws itself late) is waited for, 20 s at most (1.91). A check that wants a click comes back with
 `X-Gateway-Check: click`, and EWeb's page links to live view (`br_live_url`). `make itest` runs it
 with a stand-in for the browser when its webgate has it.
 
