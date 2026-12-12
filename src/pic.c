@@ -4157,16 +4157,162 @@ static long gif_u16(const unsigned char *b)
 	return b[0] | (long) b[1] << 8;
 }
 
+/* the dictionary and the bits, for both passes */
+typedef struct {
+	unsigned short pre[4096], len[4096];
+	unsigned char suf[4096], fst[4096], hi[4096], stk[4097];
+	const unsigned char *d;
+	long n, pos;
+	unsigned long acc;
+	int bits, blk;
+} GIF_LZW;
+
+/* the next code, or -1 at a block cut short (libnsgif's) */
+static int gif_code(GIF_LZW *z, int size)
+{
+	int c;
+	while (z->bits < size) {
+		if (z->blk == 0) {
+			if (z->pos >= z->n || z->d[z->pos] == 0 || z->pos + 1 + z->d[z->pos] > z->n)
+				return -1;
+			z->blk = z->d[z->pos++];
+		}
+		z->acc |= (unsigned long) z->d[z->pos++] << z->bits;
+		z->bits += 8;
+		z->blk--;
+	}
+	c = (int) (z->acc & ((1UL << size) - 1));
+	z->acc >>= size;
+	z->bits -= size;
+	return c;
+}
+
+/* a row of colour indexes out as RGBA to the scaler: 0 stopped */
+static int gif_out(SCALER *sc, unsigned char *row, const unsigned char *s, long w,
+		   const unsigned char *pal, int trans)
+{
+	unsigned char *o = row;
+	long x;
+	for (x = 0; x < w; x++, o += 4) {
+		int v = s[x];
+		if (v == trans) {
+			o[0] = o[1] = o[2] = o[3] = 0;
+		} else {
+			o[0] = pal[3 * v];
+			o[1] = pal[3 * v + 1];
+			o[2] = pal[3 * v + 2];
+			o[3] = 255;
+		}
+	}
+	return sc_row(sc, row);
+}
+
+/* the frame's codes from pos. check (to NULL): every code good, every colour
+   in the table and the whole frame there, by each string's length, highest
+   colour and first colour, not its pixels: 1 or 0 (libnsgif's). Decode: the
+   pixels into to, a row at a time out through the scaler (lace 0) or the
+   whole frame (to holds it): 1, or -1 stopped */
+static int gif_lzw(GIF_LZW *z, long pos, int m, long w, long total, long npal,
+		   unsigned char *to, int lace, SCALER *sc, unsigned char *row,
+		   const unsigned char *pal, int trans)
+{
+	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, k;
+	long out = 0, x = 0;
+	z->pos = pos;
+	z->acc = 0;
+	z->bits = z->blk = 0;
+	for (k = 0; k < clear; k++) {
+		z->suf[k] = z->fst[k] = z->hi[k] = (unsigned char) k;
+		z->len[k] = 1;
+	}
+	while (out < total) {
+		int c = gif_code(z, size), code, sp = 0, hi, len, fst;
+		if (c < 0)
+			return 0;
+		if (c == clear) {
+			next = clear + 2;
+			size = m + 1;
+			prev = -1;
+			continue;
+		}
+		if (c == clear + 1)
+			return 0;
+		if (prev < 0) {
+			if (c > clear || c >= npal)
+				return 0;
+			first = prev = c;
+			if (to == NULL) {
+				out++;
+				continue;
+			}
+			z->stk[sp++] = (unsigned char) c;
+		} else {
+			if (c > next || (c == next && next >= 4096))
+				return 0;
+			if (to == NULL) {
+				/* its length, its highest colour, its first */
+				if (c == next) {
+					len = z->len[prev] + 1;
+					fst = z->fst[prev];
+					hi = z->hi[prev] > fst ? z->hi[prev] : fst;
+				} else {
+					len = z->len[c];
+					fst = z->fst[c];
+					hi = z->hi[c];
+				}
+				if (hi >= npal)
+					return 0;
+				if (next < 4096) {
+					z->len[next] = (unsigned short) (z->len[prev] + 1);
+					z->fst[next] = z->fst[prev];
+					z->hi[next] = (unsigned char) (z->hi[prev] > fst ? z->hi[prev] : fst);
+					if (++next == 1 << size && size < 12)
+						size++;
+				}
+				out += len;
+				prev = c;
+				continue;
+			}
+			code = c;
+			if (c == next) {
+				z->stk[sp++] = (unsigned char) first;
+				code = prev;
+			}
+			while (code >= clear) {
+				z->stk[sp++] = z->suf[code];
+				code = z->pre[code];
+			}
+			z->stk[sp++] = (unsigned char) (first = code);
+			if (next < 4096) {
+				z->pre[next] = (unsigned short) prev;
+				z->suf[next] = (unsigned char) first;
+				if (++next == 1 << size && size < 12)
+					size++;
+			}
+			prev = c;
+		}
+		while (sp > 0 && out < total) {
+			to[x++] = z->stk[--sp];
+			out++;
+			if (!lace && x == w) {
+				if (!gif_out(sc, row, to, w, pal, trans))
+					return -1;
+				x = 0;
+			}
+		}
+	}
+	return 1;
+}
+
 /* 1 shown, -1 failed (*why), 0 libnsgif's */
 static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why)
 {
-	long pos = 13, w, h, total, out = 0, y, x, k, c1, c2, c3;
+	long pos = 13, w, h, k, y, c1, c2, c3;
 	const unsigned char *pal = NULL;
 	long npal = 0;
-	int trans = -1, lace, m, clear, next, size, prev = -1, first = 0, bits = 0, blk = 0;
-	unsigned long acc = 0;
-	unsigned short *pre;
-	unsigned char *suf, *stk, *idx, *row;
+	int trans = -1, lace, m, r;
+	GIF_LZW *z;
+	unsigned char *to, *row;
 	if (!pic_gif_own || n < 13 || memcmp(d, "GIF8", 4) != 0)
 		return 0;
 	w = gif_u16(d + 6);
@@ -4214,124 +4360,48 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 	m = d[pos++];
 	if (m < 2 || m > 8)
 		return 0;
-	clear = 1 << m;
-	total = w * h;
-	pre = malloc(4096 * sizeof *pre);
-	suf = malloc(4096);
-	stk = malloc(4097);
-	idx = malloc((size_t) total);
-	if (pre == NULL || suf == NULL || stk == NULL || idx == NULL)
-		goto give;
-	for (k = 0; k < clear; k++)
-		suf[k] = (unsigned char) k;
-	next = clear + 2;
-	size = m + 1;
-	while (out < total) {
-		int c, sp = 0, code;
-		while (bits < size) {
-			if (blk == 0) {
-				/* (a block cut short: libnsgif's) */
-				if (pos >= n || d[pos] == 0 || pos + 1 + d[pos] > n)
-					goto give;
-				blk = d[pos++];
-			}
-			acc |= (unsigned long) d[pos++] << bits;
-			bits += 8;
-			blk--;
-		}
-		c = (int) (acc & ((1UL << size) - 1));
-		acc >>= size;
-		bits -= size;
-		if (c == clear) {
-			next = clear + 2;
-			size = m + 1;
-			prev = -1;
-			continue;
-		}
-		if (c == clear + 1)
-			goto give;
-		if (prev < 0) {
-			if (c > clear)
-				goto give;
-			idx[out++] = (unsigned char) (first = c);
-			prev = c;
-			continue;
-		}
-		if (c > next || (c == next && next >= 4096))
-			goto give;
-		code = c;
-		if (c == next) {
-			stk[sp++] = (unsigned char) first;
-			code = prev;
-		}
-		while (code >= clear) {
-			stk[sp++] = suf[code];
-			code = pre[code];
-		}
-		stk[sp++] = (unsigned char) (first = code);
-		if (next < 4096) {
-			pre[next] = (unsigned short) prev;
-			suf[next] = (unsigned char) first;
-			if (++next == 1 << size && size < 12)
-				size++;
-		}
-		while (sp > 0 && out < total)
-			idx[out++] = stk[--sp];
-		prev = c;
+	if ((z = malloc(sizeof *z)) == NULL)
+		return 0;
+	z->d = d;
+	z->n = n;
+	/* checked first, so that a frame libnsgif must decide never reaches the
+	   scaler; then only a row held (an 800 x 600 frame's 469 KB not), or
+	   the whole frame for an interlaced one's passes */
+	if (gif_lzw(z, pos, m, w, w * h, npal, NULL, 0, NULL, NULL, NULL, -1) != 1) {
+		free(z);
+		return 0;
 	}
-	if (clear > npal)
-		for (k = 0; k < total; k++)
-			if (idx[k] >= npal)
-				goto give;
-	free(pre);
-	free(suf);
-	free(stk);
-	pre = NULL;
-	suf = stk = NULL;
+	to = malloc((size_t) (lace ? w * h : w));
 	row = malloc((size_t) w * 4);
-	if (row == NULL || !sc_init(sc, p, w, h)) {
+	if (to == NULL || row == NULL || !sc_init(sc, p, w, h)) {
+		free(z);
+		free(to);
 		free(row);
-		free(idx);
 		*why = PIC_MEMORY;
 		return -1;
 	}
 	p->how = PIC_GIF;
-	/* an interlaced picture's rows in its four passes' order */
-	c1 = (h + 7) / 8;
-	c2 = (h + 3) / 8;
-	c3 = (h + 1) / 4;
-	for (y = 0; y < h; y++) {
-		long at = !lace ? y : y % 8 == 0 ? y / 8 : y % 8 == 4 ? c1 + y / 8 :
-		          y % 4 == 2 ? c1 + c2 + y / 4 : c1 + c2 + c3 + y / 2;
-		const unsigned char *s = idx + at * w;
-		unsigned char *o = row;
-		for (x = 0; x < w; x++, o += 4) {
-			int v = s[x];
-			if (v == trans) {
-				o[0] = o[1] = o[2] = o[3] = 0;
-			} else {
-				o[0] = pal[3 * v];
-				o[1] = pal[3 * v + 1];
-				o[2] = pal[3 * v + 2];
-				o[3] = 255;
-			}
-		}
-		if (!sc_row(sc, row)) {
-			free(row);
-			free(idx);
-			*why = PIC_STOPPED;
-			return -1;
+	r = gif_lzw(z, pos, m, w, w * h, npal, to, lace, sc, row, pal, trans);
+	free(z);
+	if (r == 1 && lace) {
+		/* an interlaced picture's rows in its four passes' order */
+		c1 = (h + 7) / 8;
+		c2 = (h + 3) / 8;
+		c3 = (h + 1) / 4;
+		for (y = 0; y < h && r == 1; y++) {
+			long at = y % 8 == 0 ? y / 8 : y % 8 == 4 ? c1 + y / 8 :
+			          y % 4 == 2 ? c1 + c2 + y / 4 : c1 + c2 + c3 + y / 2;
+			if (!gif_out(sc, row, to + at * w, w, pal, trans))
+				r = -1;
 		}
 	}
+	free(to);
 	free(row);
-	free(idx);
+	if (r != 1) {
+		*why = r < 0 ? PIC_STOPPED : PIC_DAMAGED;
+		return -1;
+	}
 	return 1;
-give:
-	free(pre);
-	free(suf);
-	free(stk);
-	free(idx);
-	return 0;
 }
 #endif
 
