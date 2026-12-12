@@ -46,4 +46,11 @@ void tlsc_pbkdf2_begin(TLSC_PBKDF2 *j, const void *pass, size_t plen, const void
 unsigned long tlsc_pbkdf2_step(TLSC_PBKDF2 *j, unsigned long iterations);
 void tlsc_pbkdf2_end(TLSC_PBKDF2 *j, unsigned char out[64]);
 
+/* ChaCha20-Poly1305 (RFC 8439) over n bytes in place, aad authenticated
+   but not encrypted (TLS.OVL 1.27; EWeb's saved passwords first). Sealing
+   writes the 16-byte tag; opening checks it: 0, or -1 when it isn't the
+   data's (the data then all zeros) and where TLS.OVL is older than 1.27 */
+int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const void *aad, size_t alen,
+	      unsigned char *data, size_t n, unsigned char tag[16], int seal);
+
 #endif

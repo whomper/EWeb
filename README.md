@@ -274,6 +274,11 @@ A server's alert 20 or 47 after a connection whose work was partly the DSP's, or
 took over three times its usual turns with its self-test then wrong, leaves the DSP alone for the
 session (`tls_dsp_distrust`, `src/dsptrust.h`, `tests/dsptrust`, `tests/tlsfiles`'s dsp case): RSA,
 the curves and Poly1305 on the 68030, the connection tried again (`TLS_RETRY_68030`).
+TLS.OVL's cryptography is offered on its own too (`src/tlscrypto.h`, `tlsc_*`, since 1.26): hashes,
+AES-256-IGE, a modular exponentiation and PBKDF2-HMAC-SHA512 in steps for EChat, and since 1.27
+ChaCha20-Poly1305 (`tlsc_aead`) for EWeb's saved passwords; `tests/tlscrypto` checks the sealing and
+the key derivation against RFC 8439 and Python's hashlib, here and as 68030 code, and
+`tests/coldfire`'s `test_tlsfb` the ColdFire's.
 
 ## People from EContact (17 Oct 2026)
 

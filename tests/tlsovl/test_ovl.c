@@ -595,8 +595,9 @@ static void entries(const char *built, const char *committed)
 		return;
 	}
 	t = be32(file + 2);
-	/* 1.26 adds nine entries after `waiting` (tlscrypto.h): 120 bytes */
-	check((file[28 + 6] << 8 | file[28 + 7]) == 120, "the built table holds `waiting` and 1.26's nine: 120 bytes");
+	/* 1.26 adds nine entries after `waiting` (tlscrypto.h), 1.27 `aead`: 124 bytes */
+	check((file[28 + 6] << 8 | file[28 + 7]) == 124,
+	      "the built table holds `waiting`, 1.26's nine and 1.27's aead: 124 bytes");
 	check(be32(file + 28 + 80) != 0 && be32(file + 28 + 80) < (uint32_t)t, "`waiting` points into its code");
 	fx = file + 28 + t + be32(file + 6) + be32(file + 14);
 	at = (long)be32(fx);	/* (as real() walks them: 1 a step of 254 alone) */
@@ -618,6 +619,10 @@ static void entries(const char *built, const char *committed)
 	o.size = (short)sizeof(TLS_OVL);
 	check(TLSOVL_HAS(&o, waiting), "an overlay of 1.24's table: `waiting` there");
 	check(TLSOVL_HAS(&o, pbkdf2_end), "an overlay of 1.26's table: tlscrypto's entries there");
+	check(TLSOVL_HAS(&o, aead), "an overlay of 1.27's table: aead there");
+	o.size = (short)offsetof(TLS_OVL, aead);
+	check(TLSOVL_HAS(&o, pbkdf2_end) && !TLSOVL_HAS(&o, aead),
+	      "an overlay of 1.26's table: tlscrypto's first nine, no aead (tlsc_aead -1)");
 	o.size = (short)offsetof(TLS_OVL, sha1);
 	check(TLSOVL_HAS(&o, waiting) && !TLSOVL_HAS(&o, pbkdf2_end),
 	      "an overlay of 1.24's table: `waiting`, no tlscrypto (tlsc_have 0)");
