@@ -370,3 +370,12 @@ void tlsc_pbkdf2_end(TLSC_PBKDF2 *j, unsigned char out[64])
 	else
 		memset(out, 0, 64);
 }
+
+/* TLS.OVL 1.27's: -1 from an older one (nothing sealed or opened) */
+int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const void *aad, size_t alen,
+	      unsigned char *data, size_t n, unsigned char tag[16], int seal)
+{
+	if (!tlsc_have() || !TLSOVL_HAS(ov, aead))
+		return -1;
+	return ov->aead(key, nonce, aad, alen, data, n, tag, seal);
+}

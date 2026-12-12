@@ -69,7 +69,8 @@ const TLS_OVL tlsovl = {
 	tlsc_sha1, tlsc_sha256, tlsc_sha512, tlsc_aes_ige, tlsc_modexp, tlsc_modexp_by,
 	(void (*)(void *, const void *, size_t, const void *, size_t, unsigned long))tlsc_pbkdf2_begin,
 	(unsigned long (*)(void *, unsigned long))tlsc_pbkdf2_step,
-	(void (*)(void *, unsigned char *))tlsc_pbkdf2_end
+	(void (*)(void *, unsigned char *))tlsc_pbkdf2_end,
+	tlsc_aead
 };
 
 /* ---- the program's, through TLS_HOST ---- */

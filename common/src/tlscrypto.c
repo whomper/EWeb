@@ -3,7 +3,8 @@
 /*
  * tlscrypto.c - tlscrypto.h: BearSSL's hashes and AES, TLS.OVL's RSA chain
  * (the DSP through tls_rsa_accel, rsa030.c on a 68020 or later, BearSSL's
- * i31 elsewhere) for any exponent, and PBKDF2-HMAC-SHA512 in steps. In
+ * i31 elsewhere) for any exponent, PBKDF2-HMAC-SHA512 in steps and
+ * ChaCha20-Poly1305 on its own. In
  * TLS.OVL (tlsovl/head.c's table) and in the build machine's builds.
  */
 #include <string.h>
@@ -224,4 +225,27 @@ void tlsc_pbkdf2_end(TLSC_PBKDF2 *j, unsigned char out[64])
 	PB *p = (PB *)j;
 	memcpy(out, p->t, 64);
 	memset(p, 0, sizeof *p);
+}
+
+/* ---- ChaCha20-Poly1305 (RFC 8439): BearSSL's ChaCha20 and Poly1305 ---- */
+
+int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const void *aad, size_t alen,
+	      unsigned char *data, size_t n, unsigned char tag[16], int seal)
+{
+	unsigned char t[16];
+	unsigned diff = 0;
+	int i;
+	if (seal) {
+		br_poly1305_ctmul_run(key, nonce, data, n, aad, alen, tag, br_chacha20_ct_run, 1);
+		return 0;
+	}
+	/* (the tag is over the sealed bytes: worked out as they are opened) */
+	br_poly1305_ctmul_run(key, nonce, data, n, aad, alen, t, br_chacha20_ct_run, 0);
+	for (i = 0; i < 16; i++)
+		diff |= (unsigned)(t[i] ^ tag[i]);
+	if (diff) {
+		memset(data, 0, n);
+		return -1;
+	}
+	return 0;
 }
