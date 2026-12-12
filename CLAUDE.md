@@ -374,7 +374,8 @@ AERA Orchestrator stay complete, with the evidence.
   and run its `common/tests/pic` (`fetch.sh`, `make test`, `make test68k`). On a Falcon a baseline
   JPEG is the DSP's, Huffman codes to pixels, and a progressive one's from libjpeg's coefficients
   (`common/dsp/jpeg.a56`, `common/atari/dspjpeg.c`;
-  `PICDSP=`), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
+  `PICDSP=`), a truecolour PNG's rows unfiltered and scaled (`common/dsp/png.a56`, `pic_dsp_png`; its
+  data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
   the 68030's: `make testdsp` there compares them), made fast for the stock Falcon (the owner's
   rule, 20 Oct 2026); softer (`IMG_SOFT`, `pictures_soft`: the DSP and the fast CPUs, the owner 22 Nov
   2026; DESIGN.md, Softer picture colours): after changing them,

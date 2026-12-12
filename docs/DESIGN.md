@@ -1171,6 +1171,13 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   The 32 MHz columns' "with the DSP" figures are too good: Hatari runs the DSP at the 68030's pace,
   some three times its room there (EPlay's finding, 1 Nov 2026); the stock Falcon's columns are the
   ones to go by, and DSP figures are taken on `Falcon-4` only from then on.
+  **A PNG on the DSP (12 Dec 2026, common's, EMail's work for every app that shows PNGs):** an
+  8-bit truecolour PNG, not interlaced, with no `tRNS`, up to 2047 wide, has its rows unfiltered
+  and scaled by the DSP (`common/dsp/png.a56`, `pic_dsp_png`), checked against the 68030 at its
+  first use (any difference: the 68030 for the session); its data unpacked in pieces (`png.c`'s
+  `PNG_PIECE`) by the assembly loop (`common/atari/inflate_fast.S`, `INFLATE_ASM`, ColdFire code in
+  `EWEBFB.PRG`). The photo above as a PNG (160 KB) on `Falcon-4:256`: 4.43 s to decode on the
+  68030, 3.21 s with the DSP.
   Hatari runs a stock Falcon about 1.8 times as fast as the owner's (4.56 s against 8.49 s on the
   68030, 1.40 s against 2.57 s with the DSP), so his should take about 1.1 s for the photo with
   the DSP. What is left: the 68030 reading each pixel through the host port (a status read and

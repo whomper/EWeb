@@ -696,7 +696,7 @@ COMMON_WARN   := -Wall -Wno-pointer-sign
 # EWEB.PRG starts 133 KB smaller and a page through the Gateway never needs it
 TOSNET_OBJ := $(patsubst src/net/%.c,build/tos/net/%.o,$(NET_SRC)) \
               $(addprefix build/tos/net/,conn.o) build/tos/rt/connpad.o $(addprefix build/tos/net/,tls_ovl.o ovl.o dsp_ovl.o util.o futil.o inflate.o translate.o secret.o net_tos.o \
-              sting.o sting_s.o plat_tos.o crash.o crash_s.o bigbuf.o)
+              sting.o sting_s.o plat_tos.o crash.o crash_s.o bigbuf.o inflate_fast.o)
 binary/TLS.OVL: common/tlsovl/tls.ovl
 	@mkdir -p binary
 	cp $< $@
@@ -740,6 +740,14 @@ build/tos/net/%.o: common/atari/%.c $(NET_HDRS)
 build/tos/net/%.o: common/ui/%.c $(NET_HDRS)
 	@mkdir -p $(@D)
 	$(M68KCC) $(TOSNET_CFLAGS) $(COMMON_WARN) -c $< -o $@
+# inflate_piece's hot loop in assembly (common's INFLATE_ASM: the hub, 12
+# Dec 2026, with PNG on the DSP; ColdFire code where mkfirebee.py makes it
+# again with -mcpu=5475) and PNGs unpacked in pieces (png.c's PNG_PIECE)
+build/tos/net/inflate.o: TOSNET_CFLAGS += -DINFLATE_ASM
+build/tos/pic/png.o: PIC_INC += -DPNG_PIECE
+build/tos/net/inflate_fast.o: common/atari/inflate_fast.S
+	@mkdir -p $(@D)
+	$(M68KCC) -m68030 -c $< -o $@
 build/tos/net/sting_s.o: common/atari/sting.S
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -c $< -o $@
@@ -1334,7 +1342,7 @@ build/tos/bench/plat_pic.o: tests/bench/plat_tos.c tests/bench/plat.h
 	$(M68KCC) $(TOSNET_CFLAGS) -DNSBENCH_TOS $(NET_VER) -DBENCH_NAME='"PICBENCH"' -DBENCH_TITLE='"picbench"' \
 		-DBENCH_MAIN=picbench -Itests/bench -c $< -o $@
 build/tos/picbench.elf: $(tos_RT) build/tos/bench/picbench.o build/tos/bench/plat_pic.o $(TOSPIC_OBJ) \
-		build/tos/gem/common/dspjpeg.o build/tos/net/util.o build/tos/net/inflate.o $(FB_OBJ)
+		build/tos/gem/common/dspjpeg.o build/tos/net/util.o build/tos/net/inflate.o build/tos/net/inflate_fast.o $(FB_OBJ)
 	$(M68KCC) $(TOS_LDFLAGS) -o $@ $(filter %.o,$^) -lgcc
 binary/PICBENCH.TTP: build/tos/picbench.elf common/tools/elf2tos.py
 	@mkdir -p binary
