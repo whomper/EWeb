@@ -20,6 +20,12 @@
  *   gghash  GHASH as 1.22 does it (gcmfast.c's 8-bit tables): ghash's sum
  *   gcm     a whole AES-128-GCM record opened as 1.22 does it (BearSSL's
  *           ssl_rec_gcm.c's steps with gcmfast.c's parts)
+ *   igec    AES-256-IGE encryption as TLS.OVL 1.28 did it (src/tlscrypto.c's
+ *           C: BearSSL's aes_big a block at a time), EChat's MTProto
+ *   igedc   its decryption, the record back as fill() made it
+ *   ige     IGE encryption with tlscrypto.c's T-tables in 68030 assembly
+ *           (atari/ige030.S): igec's sum
+ *   iged    its decryption: igedc's sum
  * and a sum of the bytes and the tag, which must not change with the
  * code. Lines go to the emulator's console as "TLB ...", the last
  * "TLB done".
@@ -32,6 +38,12 @@
 #include "../../src/chapol.c"
 #include "dsppoly.h"
 #include "../../src/gcmfast.c"
+#include "tlscrypto.h"
+
+int (*tls_rsa_accel)(unsigned char *x, size_t xlen, const unsigned char *n, size_t nlen, const unsigned char *e,
+		     size_t elen);
+static void ige_c(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n,
+		  int encrypt);
 
 long nf_on = 1;
 unsigned long pf_ms(void) { return tos_ms(); }
@@ -192,6 +204,70 @@ int main(void)
 		report("gcm", pf_ms() - t, sum(buf, REC) ^ sum(tg, 16));
 	}
 
+	{
+		unsigned char ivg[32];
+		for (i = 0; i < 32; i++)
+			ivg[i] = (unsigned char)(i * 11 + 7);
+		fill();
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			ige_c(key, ivg, buf, REC, 1);
+		report("igec", pf_ms() - t, sum(buf, REC));
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			ige_c(key, ivg, buf, REC, 0);
+		report("igedc", pf_ms() - t, sum(buf, REC));
+		fill();
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			tlsc_aes_ige(key, ivg, buf, REC, 1);
+		report("ige", pf_ms() - t, sum(buf, REC));
+		t = pf_ms();
+		for (i = 0; i < REPS; i++)
+			tlsc_aes_ige(key, ivg, buf, REC, 0);
+		report("iged", pf_ms() - t, sum(buf, REC));
+	}
+
 	say("TLB done");
 	return 0;
+}
+
+/* tlscrypto.c's C path as TLS.OVL 1.28 had it */
+static void ige_c(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n,
+		  int encrypt)
+{
+	union {
+		br_aes_big_cbcenc_keys e;
+		br_aes_big_cbcdec_keys d;
+	} k;
+	unsigned char x[16], y[16], t[16], keep[16], zero[16];
+	size_t i, j;
+	memcpy(x, iv, 16);
+	memcpy(y, iv + 16, 16);
+	if (encrypt)
+		br_aes_big_cbcenc_init(&k.e, key, 32);
+	else
+		br_aes_big_cbcdec_init(&k.d, key, 32);
+	for (i = 0; i + 16 <= n; i += 16) {
+		unsigned char *b = data + i;
+		memcpy(keep, b, 16);
+		memset(zero, 0, 16);
+		if (encrypt) {
+			for (j = 0; j < 16; j++)
+				t[j] = b[j] ^ x[j];
+			br_aes_big_cbcenc_run(&k.e, zero, t, 16);
+			for (j = 0; j < 16; j++)
+				b[j] = t[j] ^ y[j];
+			memcpy(y, keep, 16);
+			memcpy(x, b, 16);
+		} else {
+			for (j = 0; j < 16; j++)
+				t[j] = b[j] ^ y[j];
+			br_aes_big_cbcdec_run(&k.d, zero, t, 16);
+			for (j = 0; j < 16; j++)
+				b[j] = t[j] ^ x[j];
+			memcpy(x, keep, 16);
+			memcpy(y, b, 16);
+		}
+	}
 }

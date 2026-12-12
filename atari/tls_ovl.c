@@ -379,3 +379,11 @@ int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const 
 		return -1;
 	return ov->aead(key, nonce, aad, alen, data, n, tag, seal);
 }
+
+/* TLS.OVL 1.28's: -1 from an older one (nothing written) */
+int tlsc_random(void *out, size_t n)
+{
+	if (!tlsc_have() || !TLSOVL_HAS(ov, random_bytes))
+		return -1;
+	return ov->random_bytes(out, n);
+}

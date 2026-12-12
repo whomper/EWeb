@@ -34,6 +34,19 @@
  * The time is Timer C's count, read in a loop while the mask is on.
  * common/tools/machines.py writes the file from network(hold_ms=N), or
  * from AERA_FAKESTING_HOLDMS=N in the rig's environment.
+ *
+ * The block transport (machines.py network(block=True)): with a file
+ * C:\AUTO\FAKESTNG.RX there at the start, the same frames go through two
+ * files on Hatari's GEMDOS drive instead of the serial port: the bridge
+ * appends what it sends to FAKESTNG.RX and FAKESTNG reads it a block at a
+ * time, as a network card hands STinG whole packets; FAKESTNG appends to
+ * FAKESTNG.TX what it sends. Over the serial port every byte costs the
+ * emulated CPU a receive interrupt (Hatari takes one in at each Timer D
+ * tick), which holds a Falcon to about 65 KB/s, a third of what a real
+ * Falcon's network card carries; a rig paces its server to the rate it
+ * wants instead. The files are opened in each call (Hatari ties a handle
+ * to the process that opened it) and only grow: for a rig's run, not for
+ * days.
  */
 #include "tos.h"
 
@@ -100,8 +113,34 @@ static long tx_room(void)
 	return TXSIZE - 1 - (tx_head - tx_tail + TXSIZE) % TXSIZE;
 }
 
+static int blk;			/* the block transport (see the top) */
+static long blk_pos;			/* how far FAKESTNG.RX has been read */
+static const char blk_rx[] = "C:\\AUTO\\FAKESTNG.RX", blk_tx[] = "C:\\AUTO\\FAKESTNG.TX";
+
+/* all that waits, appended to FAKESTNG.TX in one or two writes */
+static void blk_flush(void)
+{
+	long fh;
+	if (tx_tail == tx_head)
+		return;
+	fh = Fopen(blk_tx, 1);
+	if (fh < 0)
+		return;
+	Fseek(0L, (short)fh, 2);
+	while (tx_tail != tx_head) {
+		long end = tx_head > tx_tail ? tx_head : TXSIZE;
+		Fwrite((short)fh, end - tx_tail, txq + tx_tail);
+		tx_tail = end % TXSIZE;
+	}
+	Fclose((short)fh);
+}
+
 static void flush(long n)
 {
+	if (blk) {
+		blk_flush();
+		return;
+	}
 	while (n-- > 0 && tx_tail != tx_head) {
 		Bconout(1, txq[tx_tail]);
 		tx_tail = (tx_tail + 1) % TXSIZE;
@@ -131,6 +170,34 @@ static int in_byte(void)
 		h = 0;
 	io->ibufhd = h;
 	return (unsigned char)io->ibuf[h];
+}
+
+/* the block transport: what FAKESTNG.RX has gained, read into the serial
+   buffer behind its tail (where the interrupt would have put it), as much
+   as there is room for; the rest waits in the file */
+static void blk_fill(void)
+{
+	short hd = io->ibufhd, tl = io->ibuftl, sz = io->ibufsiz;
+	long fh = Fopen(blk_rx, 0);
+	if (fh < 0)
+		return;
+	Fseek(blk_pos, (short)fh, 0);
+	for (;;) {
+		short w = tl + 1 >= sz ? 0 : tl + 1;	/* where the next byte goes */
+		long run, got;
+		if (w == hd)
+			break;			/* full */
+		run = hd > w ? hd - w : sz - w;
+		got = Fread((short)fh, run, io->ibuf + w);
+		if (got <= 0)
+			break;
+		blk_pos += got;
+		tl = w + (short)got - 1;
+		io->ibuftl = tl;
+		if (got < run)
+			break;
+	}
+	Fclose((short)fh);
 }
 
 /* File what the bridge has sent, byte by byte as it has come, keeping
@@ -228,7 +295,9 @@ static void pump(void)
 	u32 start = tos_hz200();
 	int n = 0;
 	flush(16);
-	while (n < 2048 && in_ready()) {
+	if (blk)
+		blk_fill();
+	while (n < (blk ? RXSIZE : 2048) && in_ready()) {
 		/* a data frame's bytes in a run, straight into its ring: byte by
 		   byte through rx_byte they cost a Falcon-4 some 450 cycles each,
 		   a 128 kbit/s station over http 67 % of the music's rate (the
@@ -240,6 +309,27 @@ static void pump(void)
 			unsigned char *rb = conn[rx_cn].buf;
 			const char *ib = io->ibuf;
 			int run = 0;
+			/* the block transport: in runs, as long as both rings go on */
+			while (blk && k > 0 && h != t && run < 4096) {
+				short s0 = h + 1 >= sz ? 0 : h + 1;	/* the next byte in */
+				long m = (t >= s0 ? t + 1 : sz) - s0;
+				long room = (tl > hd ? tl - 1 : tl ? RXSIZE : RXSIZE - 1) - hd;
+				if (m > k)
+					m = k;
+				if (room > 0) {
+					const char *src = ib + s0;
+					unsigned char *dst = rb + hd;
+					long c;
+					if (m > room)
+						m = room;
+					for (c = m; c > 0; c--)
+						*dst++ = (unsigned char)*src++;
+					hd = (hd + m) & (RXSIZE - 1);
+				}		/* a full ring: dropped, as below */
+				h = s0 + (short)m - 1;
+				k -= m;
+				run += (int)m;
+			}
 			while (k > 0 && h != t && run < 512) {
 				long nx = (hd + 1) & (RXSIZE - 1);
 				if (++h >= sz)
@@ -408,6 +498,20 @@ long c_CNget_block(const short *a)
 	if (cn < 0 || cn >= NCONN || !conn[cn].used)
 		return -9;
 	pump();
+	/* the block transport: in runs, up to the ring's end and then from its
+	   start (byte by byte with the ring's arithmetic, the stand-in cost the
+	   CPU more than the program did) */
+	while (blk && n < len && conn[cn].tail != conn[cn].head) {
+		long tl = conn[cn].tail, hd = conn[cn].head;
+		long run = (hd > tl ? hd : RXSIZE) - tl;
+		const unsigned char *src = conn[cn].buf + tl;
+		if (run > len - n)
+			run = len - n;
+		conn[cn].tail = (tl + run) & (RXSIZE - 1);
+		n += (short)run;
+		while (run-- > 0)
+			*buf++ = *src++;
+	}
 	while (n < len && conn[cn].tail != conn[cn].head) {
 		buf[n++] = conn[cn].buf[conn[cn].tail];
 		conn[cn].tail = (conn[cn].tail + 1) % RXSIZE;
@@ -530,6 +634,12 @@ long fake_install(long *basepage)
 		Cconws("FASTCLK: timer C at 312 Hz\r\n");
 	}
 	read_inf();
+	h = Fopen(blk_rx, 0);
+	if (h >= 0) {
+		Fclose((short)h);
+		blk = 1;
+		Cconws("FAKESTNG: the block transport (C:\\AUTO\\FAKESTNG.RX and .TX)\r\n");
+	}
 	/* a Falcon's AUX port is its SCC; Hatari wires the MFP port (6) */
 	if ((get_cookie(0x5f4d4348L) >> 16) == 3)	/* '_MCH' */
 		trap14_ww(44, 6);			/* Bconmap(6) */

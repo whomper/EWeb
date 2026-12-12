@@ -4,7 +4,7 @@
  * tlscrypto.c - tlscrypto.h: BearSSL's hashes and AES, TLS.OVL's RSA chain
  * (the DSP through tls_rsa_accel, rsa030.c on a 68020 or later, BearSSL's
  * i31 elsewhere) for any exponent, PBKDF2-HMAC-SHA512 in steps and
- * ChaCha20-Poly1305 on its own. In
+ * ChaCha20-Poly1305 on its own, and random bytes from BearSSL's HMAC-DRBG. In
  * TLS.OVL (tlsovl/head.c's table) and in the build machine's builds.
  */
 #include <string.h>
@@ -27,6 +27,16 @@ uint32_t br_i31_modpow_opt(uint32_t *x, const unsigned char *e, size_t elen, con
 #define HAVE_DSP_MODEXP
 #include "dsprsa.h"
 int falcon_dsp_trusted(void);		/* ui/dsp.c */
+#endif
+
+/* AES-256-IGE in 68030 assembly (atari/ige030.S): TLS.OVL's 68030 and
+   68060 builds, and a build that asks for it (TLSC_IGE030: tests/tlscrypto's
+   qemu-m68k one); the C below elsewhere */
+#if ((defined(TLSOVL_BUILD) && defined(TLS_030)) || defined(TLSC_IGE030)) && !defined(__mcoldfire__) && \
+	!defined(TLSC_IGE_C_ONLY)
+#define HAVE_IGE030
+static void ige_030(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n,
+		    int encrypt);
 #endif
 
 #ifndef TLSOVL_BUILD
@@ -67,8 +77,11 @@ void tlsc_sha512(const void *d, size_t n, unsigned char out[64])
 	br_sha512_out(&c, out);
 }
 
-/* ---- AES-256-IGE: BearSSL's aes_big a block at a time ----
+/* ---- AES-256-IGE: BearSSL's aes_big a block at a time (on a 68030,
+   ige_030 at the end of this file) ----
    (c_i = E(p_i ^ c_{i-1}) ^ p_{i-1}; c_0 = iv[0..15], p_0 = iv[16..31]) */
+static void ige_wipe(void *p, size_t n);
+
 void tlsc_aes_ige(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n,
 		  int encrypt)
 {
@@ -78,6 +91,10 @@ void tlsc_aes_ige(const unsigned char key[32], const unsigned char iv[32], unsig
 	} k;
 	unsigned char x[16], y[16], t[16], keep[16], zero[16];
 	size_t i, j;
+#ifdef HAVE_IGE030
+	ige_030(key, iv, data, n, encrypt);
+	return;
+#endif
 	memcpy(x, iv, 16);
 	memcpy(y, iv + 16, 16);
 	if (encrypt)
@@ -106,6 +123,12 @@ void tlsc_aes_ige(const unsigned char key[32], const unsigned char iv[32], unsig
 			memcpy(y, b, 16);
 		}
 	}
+	/* the key schedule and the last blocks, plaintext among them, don't stay behind */
+	ige_wipe(&k, sizeof k);
+	ige_wipe(x, 16);
+	ige_wipe(y, 16);
+	ige_wipe(t, 16);
+	ige_wipe(keep, 16);
 }
 
 /* ---- the exponentiation ---- */
@@ -248,4 +271,127 @@ int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const 
 		return -1;
 	}
 	return 0;
+}
+
+/* ---- random bytes (TLS.OVL 1.28): BearSSL's HMAC-DRBG over SHA-256 ----
+   Seeded once, at the first call, from tls.c's get_seed (timer jitter and
+   the seed file, as TLS's own randomness); each call then stirs in fresh
+   jitter before it gives anything, so two calls in one tick differ too.
+   Both are weak here: a build without tls.c (the build machine's tests of
+   this file on its own) links without them, and tlsc_random says -1 there
+   unless the test gives its own */
+void tls_get_seed(unsigned char out[48]) __attribute__((weak));
+void pf_entropy(unsigned char *buf, int n) __attribute__((weak));
+
+static br_hmac_drbg_context drbg;
+static int drbg_on;
+
+int tlsc_random(void *out, size_t n)
+{
+	unsigned char fresh[16];
+	if (!drbg_on) {
+		unsigned char seed[48];
+		if (!tls_get_seed)
+			return -1;
+		tls_get_seed(seed);
+		br_hmac_drbg_init(&drbg, &br_sha256_vtable, seed, sizeof seed);
+		memset(seed, 0, sizeof seed);
+		drbg_on = 1;
+	}
+	if (pf_entropy) {
+		pf_entropy(fresh, sizeof fresh);
+		br_hmac_drbg_update(&drbg, fresh, sizeof fresh);
+		memset(fresh, 0, sizeof fresh);
+	}
+	if (n)
+		br_hmac_drbg_generate(&drbg, out, n);
+	return 0;
+}
+
+#ifdef HAVE_IGE030
+/* ---- AES-256-IGE on the 68030: T-tables in assembly (atari/ige030.S) ----
+   BearSSL's key schedules (aes_big's), its S-box, and four tables a
+   direction made at the first call: encryption's are gcmfast.c's gcm_te
+   (tls.c's, the same words made again here if AES-GCM hasn't yet),
+   decryption's ige_td (the inverse S-box column times (14, 9, 13, 11),
+   rotated, as BearSSL's iSsm0) and ige_is, 4.25 KB more. The results are
+   the C's above to the byte (tests/tlscrypto) */
+void ige030_enc(const uint32_t *skey, unsigned rounds, unsigned char *pa, unsigned char *pb, unsigned char *data,
+		unsigned long nblk);
+void ige030_dec(const uint32_t *skey, unsigned rounds, unsigned char *pa, unsigned char *pb, unsigned char *data,
+		unsigned long nblk);
+extern const unsigned char br_aes_S[];
+extern uint32_t gcm_te[4][256];
+uint32_t ige_td[4][256];
+unsigned char ige_is[256];
+static int ige_made;
+
+static unsigned ige_mul(unsigned a, unsigned b)
+{
+	unsigned r = 0;
+	while (b) {
+		if (b & 1)
+			r ^= a;
+		a = ((a << 1) ^ ((a & 0x80) ? 0x1b : 0)) & 0xff;
+		b >>= 1;
+	}
+	return r;
+}
+
+static void ige_make(void)
+{
+	int i;
+	for (i = 0; i < 256; i++)
+		ige_is[br_aes_S[i]] = (unsigned char)i;
+	for (i = 0; i < 256; i++) {
+		uint32_t s = br_aes_S[i], s2 = ige_mul(s, 2), d = ige_is[i];
+		uint32_t t = (s2 << 24) | (s << 16) | (s << 8) | (s2 ^ s);
+		uint32_t u = (ige_mul(d, 14) << 24) | (ige_mul(d, 9) << 16) | (ige_mul(d, 13) << 8) | ige_mul(d, 11);
+		gcm_te[0][i] = t;
+		gcm_te[1][i] = (t >> 8) | (t << 24);
+		gcm_te[2][i] = (t >> 16) | (t << 16);
+		gcm_te[3][i] = (t >> 24) | (t << 8);
+		ige_td[0][i] = u;
+		ige_td[1][i] = (u >> 8) | (u << 24);
+		ige_td[2][i] = (u >> 16) | (u << 16);
+		ige_td[3][i] = (u >> 24) | (u << 8);
+	}
+	ige_made = 1;
+}
+
+static void ige_030(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n,
+		    int encrypt)
+{
+	union {
+		br_aes_big_cbcenc_keys e;
+		br_aes_big_cbcdec_keys d;
+	} k;
+	uint32_t dk[60];
+	unsigned char ch[32];		/* the previous ciphertext, then the previous plaintext */
+	unsigned r, u;
+	if (!ige_made)
+		ige_make();
+	memcpy(ch, iv, 32);
+	if (encrypt) {
+		br_aes_big_cbcenc_init(&k.e, key, 32);
+		ige030_enc(k.e.skey, k.e.num_rounds, ch, ch + 16, data, n / 16);
+	} else {
+		br_aes_big_cbcdec_init(&k.d, key, 32);
+		r = k.d.num_rounds;
+		for (u = 0; u <= r; u++)	/* the round keys in the order they are used */
+			memcpy(dk + 4 * u, k.d.skey + 4 * (r - u), 16);
+		ige030_dec(dk, r, ch + 16, ch, data, n / 16);
+	}
+	ige_wipe(&k, sizeof k);
+	ige_wipe(dk, sizeof dk);
+	ige_wipe(ch, sizeof ch);	/* the chaining blocks: the last plaintext block is one */
+}
+#endif
+
+/* a wipe the compiler can't leave out as a store nothing reads */
+static void ige_wipe(void *p, size_t n)
+{
+	volatile unsigned char *v = p;
+	while (n--)
+		*v++ = 0;
 }

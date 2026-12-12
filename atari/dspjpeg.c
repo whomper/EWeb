@@ -26,6 +26,7 @@
 #include "dspjpeg.h"
 #include "../dsp/jpeg_prog.h"
 #include "../dsp/dither_prog.h"
+#include "../dsp/png_prog.h"
 
 #pragma GCC diagnostic ignored "-Warray-bounds"	/* fixed hardware addresses */
 
@@ -93,6 +94,22 @@ static void sup_put16(void)
 		if (!(HISR & 2) && !wait_bit(2))
 			return;
 		HTX16 = *w++;
+	}
+}
+
+/* R G B bytes, three to a word (a PNG's row) */
+static const unsigned char *io_b3;
+static void sup_put24(void)
+{
+	const unsigned char *b = io_b3;
+	long n = io_n;
+	while (n-- > 0) {
+		if (!(HISR & 2) && !wait_bit(2))
+			return;
+		HTXH = b[0];
+		HTXM = b[1];
+		HTXL = b[2];
+		b += 3;
 	}
 }
 
@@ -248,6 +265,15 @@ static void put16(const unsigned short *w, long n)
 	Supexec(sup_put16);
 }
 
+static void put24(const unsigned char *b, long n)
+{
+	if (pic_dsp_failed)
+		return;
+	io_b3 = b;
+	io_n = n;
+	Supexec(sup_put24);
+}
+
 static void putpx(const unsigned short *px, const unsigned char *alpha, long n)
 {
 	if (pic_dsp_failed)
@@ -295,6 +321,8 @@ static const DSPPROG prog_jpeg = { dsp_jpeg_prog, dsp_jpeg_prog_ext, DSP_JPEG_PR
 				   0x4A5047UL };	/* "JPG" */
 static const DSPPROG prog_dither = { dsp_dither_prog, dsp_dither_prog_ext, DSP_DITHER_PROG_EXT_AT,
 				     DSP_DITHER_PROG_EXT_N, 0x445448UL };	/* "DTH" */
+static const DSPPROG prog_png = { dsp_png_prog, dsp_png_prog_ext, DSP_PNG_PROG_EXT_AT, DSP_PNG_PROG_EXT_N,
+				  0x504E47UL };		/* "PNG" */
 
 static int begin_prog(int prog, const DSPPROG *pg)
 {
@@ -330,7 +358,7 @@ static int begin_prog(int prog, const DSPPROG *pg)
 
 static int begin(int prog)
 {
-	return begin_prog(prog, prog == PIC_DSP_JPEG ? &prog_jpeg : &prog_dither);
+	return begin_prog(prog, prog == PIC_DSP_JPEG ? &prog_jpeg : prog == PIC_DSP_PNG ? &prog_png : &prog_dither);
 }
 
 static int begin_jpeg(int prog)
@@ -362,5 +390,5 @@ void pic_dsp_give_back(void)
 	}
 }
 
-const PIC_DSP dspjpeg_port = { begin, end, put, put16, putpx, get16, get24 };
+const PIC_DSP dspjpeg_port = { begin, end, put, put16, putpx, get16, get24, put24 };
 const PIC_DSP dspjpeg_port_jpeg = { begin_jpeg, end, put, put16, putpx, get16, get24 };
