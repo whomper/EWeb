@@ -51,7 +51,7 @@ translation, and its own browser for pages made by scripts. On a Falcon or TT it
 ## Building
 
 ```sh
-sudo apt install gcc-m68k-linux-gnu python3 perl gperf fonts-dejavu-core fonts-dejavu-extra
+sudo apt install gcc-m68k-linux-gnu python3 perl gperf fonts-dejavu-core fonts-dejavu-extra fonts-font-awesome
 pip install -r tools/requirements.txt
 make            # binary/: EWEB.PRG, EWEBST.PRG, EWEB.FNT and the rest
 make test       # the tests, with AddressSanitizer and UBSan
@@ -74,7 +74,8 @@ runs the tests on this computer; every other check is in [`docs/TESTS.md`](docs/
 EWeb is free software under the GNU General Public License, version 2 or (at your option) any
 later version; see [`COPYING`](COPYING). Copyright (C) 2026 AERA | Erez Yaary.
 
-`EWEB.FNT` is drawn from the DejaVu fonts (Bitstream Vera's licence). NetSurf's libraries,
+`EWEB.FNT` is drawn from the DejaVu fonts (Bitstream Vera's licence) and Font Awesome 4.7's icons
+(SIL Open Font Licence 1.1). NetSurf's libraries,
 QuickJS, musl's maths and BearSSL are under the MIT licence; libjpeg-turbo under the IJG's and
 BSD licences; TJpgDec under ChaN's licence; `CACERT.PEM` is Mozilla's (MPL 2.0).
 

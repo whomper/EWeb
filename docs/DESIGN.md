@@ -4390,10 +4390,17 @@ with Chromium, after your decision to leave known trackers out:
   an element of its own, filled and looked in by the script, not drawn (EWeb has no styles scoped
   to part of a page). The AI Playground's script stopped at `customElements`: its employee table
   and everything after it now come.
-- **Icon fonts**: Glyphicons' and Font Awesome's commonest icons (stars, chevrons, check, cross,
-  arrows, carets, menu, home, envelope, heart) are drawn as the characters `EWEB.FNT` has for them,
-  the others left out rather than drawn as '?' (Page Object Model's rating stars, its carousel's
-  chevrons).
+- **Icon fonts**: Glyphicons' commonest icons (stars, chevrons, check, cross, arrows, carets,
+  menu, home, envelope, heart) are drawn as the characters `EWEB.FNT` has for them, the others
+  left out rather than drawn as '?' (Page Object Model's rating stars, its carousel's chevrons).
+  Font Awesome's are `EWEB.FNT`'s own since 1.42 (the owner's photos of Atari-Forum, 12 Dec 2026:
+  phpBB's search and settings buttons, its Quick links menu and its topic list showed none): all
+  693 of 4.7's, from Debian's `fonts-font-awesome` (SIL OFL 1.1), at their own code points
+  (U+F000 to U+F2EE) in the font's last block, drawn once at each size and stored once for every
+  face (`tools/mkfont.py`; a block the same in several faces is stored once): 165 KB more in
+  `EWEB.FNT`, nothing more for a page without them (a block is read when a page first needs one
+  of its characters). `layout.c` keeps a Font Awesome character the font has (`font_has`) and
+  draws it in the text's colour and size, as a browser does; the ST edition maps them as before.
 
 Left as they are: emoji (three on the front page, no glyphs in `EWEB.FNT`: '?'), rounded corners
 and shadows, a shadow root's content (not drawn), and two scripts the site serves as HTML (its

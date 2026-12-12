@@ -5,8 +5,10 @@
 <style>
 body { font: 13px sans-serif; margin: 8px }
 /* Bootstrap 3's Glyphicons and Font Awesome: web fonts EWeb doesn't
-   fetch; their common icons drawn as EWEB.FNT's characters for them,
-   the others left out, never '?' (webdriveruniversity.com's stars) */
+   fetch. Font Awesome's are EWEB.FNT's own, 4.7's (the owner's
+   Atari-Forum, 12 Dec 2026: phpBB's buttons and menus); Glyphicons'
+   common icons are drawn as EWEB.FNT's characters for them, the others
+   left out, never '?' (webdriveruniversity.com's stars) */
 @font-face { font-family: 'Glyphicons Halflings'; src: url(none.woff) }
 .glyphicon { font-family: 'Glyphicons Halflings'; font-style: normal; color: #c90 }
 .glyphicon-star:before { content: "\e006" } .glyphicon-star-empty:before { content: "\e007" }
@@ -16,6 +18,13 @@ body { font: 13px sans-serif; margin: 8px }
 .fa { font-family: FontAwesome; font-style: normal; color: #36c }
 .fa-star:before { content: "\f005" } .fa-heart:before { content: "\f004" } .fa-envelope:before { content: "\f0e0" }
 .fa-bars:before { content: "\f0c9" } .fa-caret-down:before { content: "\f0d7" } .fa-camera:before { content: "\f030" }
+.fa-search:before { content: "\f002" } .fa-cog:before { content: "\f013" } .fa-file-o:before { content: "\f016" }
+.fa-users:before { content: "\f0c0" } .fa-shield:before { content: "\f132" } .fa-bell:before { content: "\f0f3" }
+.fa-fw { width: 1.28571429em; text-align: center; display: inline-block }
+/* phpBB's search box: the field and its two buttons, each an icon */
+.box { display: inline-block; border: 1px solid #999 } .box input { border: 0; width: 120px; padding: 2px }
+.box button { border: 0; border-left: 1px solid #ccc; background: #eee; padding: 2px 6px; font-size: 14px }
+ul.menu { list-style: none; padding: 0; border: 1px solid #ccc; width: 160px } ul.menu li { padding: 2px 6px }
 </style></head><body>
 <p>Rating: <span class="glyphicon glyphicon-star"></span><span class="glyphicon glyphicon-star"></span><span
 class="glyphicon glyphicon-star"></span><span class="glyphicon glyphicon-star-empty"></span> (3 of 4)
@@ -23,7 +32,11 @@ class="glyphicon glyphicon-star"></span><span class="glyphicon glyphicon-star-em
 <p><span class="glyphicon glyphicon-ok"></span> done <span class="glyphicon glyphicon-remove"></span> not
 <span class="glyphicon glyphicon-menu-hamburger"></span> menu, a film [<span class="glyphicon glyphicon-film"></span>] left out
 <p><i class="fa fa-star"></i> <i class="fa fa-heart"></i> <i class="fa fa-envelope"></i> mail <i class="fa fa-bars"></i>
-<i class="fa fa-caret-down"></i> a camera [<i class="fa fa-camera"></i>] left out
+<i class="fa fa-caret-down"></i> a camera [<i class="fa fa-camera"></i>], drawn as every Font Awesome icon
+<p><span class="box"><input placeholder="Search..."><button><i class="fa fa-search"></i></button><button><i
+class="fa fa-cog"></i></button></span> <i class="fa fa-bell"></i> Notifications
+<ul class="menu"><li><i class="fa fa-file-o fa-fw"></i> Your posts<li><i class="fa fa-search fa-fw"></i> Search
+<li><i class="fa fa-users fa-fw"></i> Members<li><i class="fa fa-shield fa-fw"></i> The team</ul>
 <p>Private-use text in another font stays as it is: [&#xe006;]
 <!-- emoji: EWEB.FNT has no pictures of them; left out with what joins
      and colours them, never '?' (webdriveruniversity.com's front page);

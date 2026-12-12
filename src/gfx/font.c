@@ -717,3 +717,10 @@ void font_retry(void)
 		faces[i].shortb = 0;
 	}
 }
+
+/* whether the fonts have a glyph for cp (layout.c: an icon font's
+   character kept when EWEB.FNT has its picture, Font Awesome's) */
+int font_has(uint32_t cp)
+{
+	return codes != NULL && (index_of(cp) >= 0 || xindex_of(cp) >= 0);
+}

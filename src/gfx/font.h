@@ -73,6 +73,8 @@ void font_glyph(ew_font *f, uint32_t cp, GLYPH *g);
 int  font_advance(ew_font *f, uint32_t cp);
 /* the width of UTF-8 text */
 long font_width(ew_font *f, const char *s, size_t n);
+/* whether the fonts have a glyph for cp (Font Awesome's icons: layout.c) */
+int  font_has(uint32_t cp);
 /* the advance of each byte below 0x80 as a character, by the byte (256
    entries, 0 from 0x80 on): a word of them measured as it is read (the
    layout's words). NULL when the face can't be read */

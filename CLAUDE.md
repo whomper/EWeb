@@ -438,7 +438,8 @@ AERA Orchestrator stay complete, with the evidence.
 - **View > Desktop width** (decided 27 Nov 2026): the sites in `WIDE=` (`ui/wide.c`) laid out 1024 CSS
   pixels wide, the window scrolling sideways (`layout_w`, `win_fit_width` in `ui/win.c`, called as a page
   is shown); not in the ST edition. After changing it: `make hatarigui` (browse).
-- **`EWEB.FNT`** is made by `tools/mkfont.py` from DejaVu with the Pillow in `tools/requirements.txt`
+- **`EWEB.FNT`** is made by `tools/mkfont.py` from DejaVu (and Font Awesome 4.7's icons, its last block:
+  `fonts-font-awesome`; 12 Dec 2026) with the Pillow in `tools/requirements.txt`
   (pinned: its FreeType draws the glyphs, and `tests/layout`'s lists depend on them): Sans, Serif,
   Sans Mono and Sans Condensed, the last for pages that ask for Arial's kind (decided 13 Nov 2026:
   `family_of` in `src/layout/layout.c`; EWeb's own pages name DejaVu Sans), unless `NARROW=0`

@@ -1587,8 +1587,10 @@ static int block_level(int d)
 
 /* icon fonts: a web font of pictures at private-use code points (Bootstrap
    3's Glyphicons, Font Awesome), which EWeb doesn't fetch (DESIGN.md: no
-   web fonts). Their commonest icons are drawn as the characters EWEB.FNT
-   has for them; the others are left out, not drawn as '?' */
+   web fonts). Font Awesome's are EWEB.FNT's own (4.7's, its last block:
+   phpBB's buttons and menus, the owner's Atari-Forum, 12 Dec 2026; not in
+   the ST edition); Glyphicons' commonest are drawn as the characters
+   EWEB.FNT has for them; the others are left out, not drawn as '?' */
 enum { ICON_NONE, ICON_GLYPH, ICON_FA };
 typedef struct {
 	uint16_t pua, cp;
@@ -1647,6 +1649,15 @@ static const char *icon_text(L *l, const char *s, uint32_t *n, int kind)
 		if ((c == 0xee || c == 0xef) && i + 2 < *n &&
 		    ((cp = (uint32_t) (c & 0x0f) << 12 | (uint32_t) (s[i + 1] & 0x3f) << 6 | (s[i + 2] & 0x3f)) <= 0xf8ff)) {
 			int lo = 0, hi = nmap - 1;
+#ifndef EW_ST
+			if (kind == ICON_FA && font_has(cp)) {	/* (its own picture) */
+				*o++ = s[i];
+				*o++ = s[i + 1];
+				*o++ = s[i + 2];
+				i += 3;
+				continue;
+			}
+#endif
 			i += 3;
 			while (lo <= hi) {
 				int m = (lo + hi) / 2;
@@ -2678,10 +2689,8 @@ static void loose_cells(L *l, box *b)
 
 /* fixup_block's bytes that never run, so that the code after fixup stays
    where it was in 1.22 modulo 256 (the Makefile sets them for the Atari's
-   builds; the speed pairs time the change, not where it moved code) */
-#ifndef LAYOUT_PAD
-#define LAYOUT_PAD "0"
-#endif
+   builds, none elsewhere; the speed pairs time the change, not where it
+   moved code) */
 static void fixup_block(L *l, box *b);
 
 static void fixup(L *l, box *b)
@@ -2724,8 +2733,10 @@ static void fixup_block(L *l, box *b)
 	int has_block = 0, has_inline = 0, has_float = 0, tf;
 	if (b->kind != BX_BLOCK)
 		return;
+#ifdef LAYOUT_PAD	/* (none where the Makefile sets none: the host's builds) */
 	if (b->first == b)	/* (never: bytes that keep the code after fixup at 1.22's places, LAYOUT_PAD) */
 		__asm__ __volatile__(".skip " LAYOUT_PAD);
+#endif
 	if (b->table || row_group(b)) {
 		table_anon(l, b);
 		if (l->fail)

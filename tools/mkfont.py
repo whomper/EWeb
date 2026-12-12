@@ -12,12 +12,17 @@ drawn by FreeType (through Pillow) without smoothing at a set of pixel
 sizes, for ASCII and the punctuation and signs pages use most, and in
 blocks of their own the Latin-1 and Latin Extended-A letters, Hebrew, more
 Latin letters, Greek, Cyrillic and the common symbols (Erez's choice, 24
-Oct 2026: not Armenian, Georgian or the rarer symbols).
+Oct 2026: not Armenian, Georgian or the rarer symbols), and a last block of
+Font Awesome 4.7's icons at their own code points (U+F000 to U+F2EE: the
+icon font phpBB and many sites draw their buttons with; the owner's photos
+of Atari-Forum, 12 Dec 2026), the same for every face and stored once.
 
-    tools/mkfont.py OUT.FNT [FONTDIR]
+    tools/mkfont.py OUT.FNT [FONTDIR [FADIR]]
 
 FONTDIR (default /usr/share/fonts/truetype/dejavu) needs the Debian
-packages fonts-dejavu-core and fonts-dejavu-extra. The same fonts and
+packages fonts-dejavu-core and fonts-dejavu-extra; FADIR (default
+/usr/share/fonts/truetype/font-awesome) fonts-font-awesome (4.7.0, SIL OFL
+1.1). A block the same in several faces is stored once. The same fonts and
 the same Pillow (tools/requirements.txt: its wheel carries the FreeType
 that draws the glyphs) give the same glyphs, and with the same zlib (which
 packs them) the same file, byte for byte; tests/layout's lists were made
@@ -120,6 +125,16 @@ BLOCKS = [
 ]
 
 
+FA_TTF = "fontawesome-webfont.ttf"
+
+
+def icon_codes(path):
+    """the code points Font Awesome draws something for"""
+    f = ImageFont.truetype(path, 16, layout_engine=ImageFont.Layout.BASIC)
+    notdef = signature(f, "\ue000")
+    return [cp for cp in range(0xF000, 0xF300) if signature(f, chr(cp)) != notdef]
+
+
 def blocks(fontdir):
     """the code lists, the first block's first"""
     first = codes()
@@ -209,8 +224,15 @@ def main():
         print("mkfont: Pillow %s, not %s (tools/requirements.txt): the glyphs may come out otherwise "
               "than tests/layout's lists expect" % (PIL.__version__, PILLOW), file=sys.stderr)
     fontdir = sys.argv[2] if len(sys.argv) > 2 else "/usr/share/fonts/truetype/dejavu"
+    fadir = sys.argv[3] if len(sys.argv) > 3 else "/usr/share/fonts/truetype/font-awesome"
+    fa = os.path.join(fadir, FA_TTF)
+    if not os.path.exists(fa):
+        sys.exit("mkfont: %s is missing (fonts-font-awesome)" % fa)
     lists = blocks(fontdir)
+    lists.append(icon_codes(fa))
+    icons = len(lists) - 1
     faces = []
+    drawn = {}
     for fam, stems in FAMILIES:
         for style, stem in enumerate(stems):
             path = os.path.join(fontdir, stem + ".ttf")
@@ -220,7 +242,12 @@ def main():
             for px in SIZES:
                 made = []
                 for k, cps in enumerate(lists):
-                    asc, desc, glyphs = render(path, px, cps, fallback if fallback != path else None)
+                    if k == icons:  # (drawn once a size)
+                        if px not in drawn:
+                            drawn[px] = render(fa, px, cps)
+                        asc, desc, glyphs = drawn[px]
+                    else:
+                        asc, desc, glyphs = render(path, px, cps, fallback if fallback != path else None)
                     head = struct.pack(">BBH", asc, desc, 0) if k == 0 else struct.pack(">BBH", 0, 0, 0)
                     metrics = b""
                     bitmaps = b""
@@ -236,13 +263,16 @@ def main():
     off = len(data) + (4 + 12 * len(lists)) * len(faces)
     dirs = b""
     packs = b""
+    stored = {}  # a block's bytes: where they are (the icons' block, the same in every face)
     for fam, style, px, made in faces:
         dirs += struct.pack(">BBBB", fam, style, px, 0)
         for block in made:
-            z = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
-            packed = z.compress(block) + z.flush()
-            dirs += struct.pack(">III", off + len(packs), len(packed), len(block))
-            packs += packed
+            if block not in stored:
+                z = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
+                packed = z.compress(block) + z.flush()
+                stored[block] = (off + len(packs), len(packed))
+                packs += packed
+            dirs += struct.pack(">III", stored[block][0], stored[block][1], len(block))
     with open(out, "wb") as f:
         f.write(data + dirs + packs)
     print("%s: %d faces, %d characters in %d blocks (%s), %d KB" % (

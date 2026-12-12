@@ -103,7 +103,9 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
 - **EWeb's own fonts** (`EWEB.FNT`): DejaVu Sans, Serif and Mono in four
   styles and twelve sizes, the same on every Atari, with or without GDOS:
   Latin (Vietnamese and Romanian too), Hebrew, Greek, Cyrillic and the
-  common symbols, each alphabet read only when a page shows it.
+  common symbols, each alphabet read only when a page shows it; and Font
+  Awesome's icons, which phpBB forums and many other sites draw their
+  buttons and menus with.
 - **The desk accessory**: `EWEB.PRG` renamed `EWEB.ACC` in the boot
   drive's root, on a Falcon or TT with TT RAM: E-Web in the Desk menu opens
   the same browser over any program (its menu bar's commands from the

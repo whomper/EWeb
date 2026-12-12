@@ -1148,7 +1148,7 @@ there at once; where the window was, when you quit:
 
 EWeb is made by AERA | Erez Yaary, free software under the GNU GPL,
 version 2 or later: github.com/whomper/EWeb. Its fonts are drawn from
-DejaVu; its character set tables are NetSurf's libparserutils (MIT), its
+DejaVu, and its icons from Font Awesome 4.7 (SIL OFL 1.1); its character set tables are NetSurf's libparserutils (MIT), its
 GIF decoder NetSurf's libnsgif (MIT), its JPEG decoder libjpeg-turbo (the
 IJG's and BSD licences; ChaN's TJpgDec in the ST edition), its secure
 connections BearSSL (MIT), and its scripts QuickJS with musl's maths
