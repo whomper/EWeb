@@ -59,7 +59,7 @@ cmp $B/host.txt $B/030.txt && echo "jsmath: the 68030's with its 68881 give the 
 if [ -f build/cf/ewb/gfx/font.o ] && [ -f binary/EWEB.FNT ]; then
 	$CC $CF -I$RT -Isrc -Isrc/gfx -Icommon/src -c -o $B/cf/fonttest.o tests/coldfire/fonttest.c
 	$CC -mcpu=5475 -nostdlib -static -no-pie -Wl,-z,noexecstack -o $B/fonttest $B/cf/rt.o $B/cf/libc.o \
-		$B/cf/fonttest.o build/cf/ewb/gfx/font.o build/cf/net/inflate.o
+		$B/cf/fonttest.o build/cf/ewb/gfx/font.o build/cf/net/inflate.o build/cf/net/inflate_fast.o
 	cc -O2 -std=gnu99 -Isrc -Isrc/gfx -Icommon/src -o $B/fonttest_host tests/coldfire/fonttest.c \
 		src/gfx/font.c common/src/inflate.c common/src/util.c
 	./$B/fonttest_host binary/EWEB.FNT > $B/font_host.txt

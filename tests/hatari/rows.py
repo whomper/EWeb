@@ -86,6 +86,24 @@ def row(arg):
             send("hatari-event keyup 0x%x" % CTRL)
 
     desc = m.describe() + (", NatFeats off" if nonf else "")
+    if spec.endswith(":low") or spec.endswith(":ttlow"):
+        # 320 wide: EWeb refuses with common's screen_check alert (the
+        # guidelines' 5.2) before any event; the rows of 1.40 and 1.41 waited
+        # for the start page there and failed
+        time.sleep(60)
+        shot = os.path.join(w, "refused.png")
+        send("hatari-debug screenshot %s" % shot)
+        time.sleep(3)
+        shown = next((e for e in events(log) if e.startswith("EWEB shown")), None)
+        check(shown is None and os.path.exists(shot),
+              "%s: %s refused the 320-wide screen with its alert (screen: %s)" % (desc, prg, shot))
+        send("hatari-event keypress 0x1c")	# Return: the alert's OK
+        time.sleep(5)
+        crash = os.path.exists(os.path.join(hd, "crash.log")) or os.path.exists(os.path.join(hd, "CRASH.LOG"))
+        check(not crash, "%s: no crash.log" % desc)
+        p.kill()
+        p.wait()
+        return
     if nonf:
         time.sleep(90)
         send("hatari-debug screenshot %s" % os.path.join(w, "screen.png"))

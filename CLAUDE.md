@@ -124,6 +124,11 @@ to him only when he has to decide something, with a short context and the decisi
 findings: the information, your assessment, and what he should do, nothing more. Messages to the
 AERA Orchestrator stay complete, with the evidence.
 
+- **Messages to the owner** (decided 12 Dec 2026; the guidelines' "Messages to the owner"): only when a
+  milestone is reached (a release out, a phase done, a body of work finished), an analysis has reached its
+  conclusion, or the owner has a decision to make. No intermediate steps or progress logs; work between
+  milestones goes to the hub.
+
 ## EWeb
 
 - **The design is `docs/DESIGN.md`:** the owner's decisions, what was measured, and the plan. Keep it
