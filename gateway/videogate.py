@@ -50,6 +50,9 @@ beside this file). The Atari only copies. The protocol is EVideo's
         col   screen (the default), grey, or bw (black and white)
         tenc  latin1 (the default) or utf8: the title's encoding; utf8 marks
               the head (its flags' bit 0) and keeps every script (Hebrew)
+        vq    1: the codebook's frames (Q) for st4, f6, f8 and tc16, the
+              others' V as ever (decided 12 Dec 2026, docs/FRAMESTUDY.md);
+              an older service ignores it and sends V
         pal   st2 and st4 only: the screen's own colours, 4 or 16 x RRGGBB
               in hex, for a picture dithered to them (the Atari keeps its
               palette); without it the Gateway chooses the video's own
@@ -67,6 +70,12 @@ beside this file). The Atari only copies. The protocol is EVideo's
            P  u16 first pen, u16 count, count x R, G, B
            V  u32 time in ms from `at`, u16 runs, the runs (flag 1: the
               whole picture)
+           Q  (vq=1) as V, but each run's groups a u16 each: under 0x8000
+              the book's group of that number; 0x8000 | N the group's
+              bytes follow, shown and put in the book as N (a book of
+              4096). Flag 1 the whole picture, flag 2 the book cleared
+              first: the first frame's and each 5 s of the video's, where
+              the Atari keeps its pictures for a jump
            A  u32 time in ms from `at`, the sound's frames as asked, an
               even number of bytes: each one follows the one before it,
               with no gap, from `at` (silence where the video has none),
@@ -139,10 +148,15 @@ for d in (HERE, os.path.join(HERE, "..", "gateway")):
         break
 import aeragate  # noqa: E402
 
-VERSION = "1.0"
+# (its version, the Server header's: the Atari's log names it. 1.1: f8's palette its own
+# 239 in registers 16-254, 10 Dec 2026; 1.2: the version raised with each change of the
+# stream or its picture, 12 Dec 2026; 1.3: vq=1, the codebook's Q frames)
+VERSION = "1.3"
 URL_MAX = 2048
 FORMATS = {"mono": 1, "st2": 2, "st4": 4, "f6": 6, "f8": 8, "tc16": 16, "c8": 108}
 PAL_SIZE = {"st2": 4, "st4": 16, "f6": 64, "f8": 256, "c8": 64}
+VQ_FORMATS = ("st4", "f6", "f8", "tc16")   # the codebook's (vq=1)
+VQ_CLEAR_S = 5                      # the book cleared each so many seconds of the video
 BASE_THRESH = {"mono": 0}           # the rest 8: videnc.py's defaults
 LEAD = 2.0                          # seconds sent ahead: the preroll
 LATE = 0.25                         # a frame later than this behind real time is left out
@@ -759,10 +773,14 @@ class Handler(BaseHTTPRequestHandler):
             if fmt not in ("st2", "st4") or len(v) != n * 6 or not re.fullmatch(r"[0-9a-fA-F]+", v):
                 raise Refused(400, "pal: 4 (st2) or 16 (st4) colours as RRGGBB")
             pal = bytes.fromhex(v)
-        return fmt, w, h, fps, at, kbs, par, col, pal, ahead, snd, tenc
+        vq = q.get("vq", "0")
+        if vq not in ("0", "1"):
+            raise Refused(400, "vq: 0 or 1")
+        vq = vq == "1" and fmt in VQ_FORMATS
+        return fmt, w, h, fps, at, kbs, par, col, pal, ahead, snd, tenc, vq
 
     def play(self, q):
-        fmt, w, h, fps, at, kbs, par, col, pal, ahead, snd, tenc = self.params(q)
+        fmt, w, h, fps, at, kbs, par, col, pal, ahead, snd, tenc, vq = self.params(q)
         jf = "jf" in q
         if jf:
             url, host = None, "Jellyfin"
@@ -790,7 +808,7 @@ class Handler(BaseHTTPRequestHandler):
                 info["url"] = "http://%s/%s/Videos/%s/stream?static=true" % (JF_HOST, lease, info["_jf"][0])
             else:
                 info = probe(url, h, stop, snd is not None)
-            why = self.stream(info, fmt, w, h, fps, at, kbs, par, sent, col, pal, ahead, stop, snd, tenc)
+            why = self.stream(info, fmt, w, h, fps, at, kbs, par, sent, col, pal, ahead, stop, snd, tenc, vq)
         except Refused:
             raise
         except OSError:
@@ -809,7 +827,7 @@ class Handler(BaseHTTPRequestHandler):
                      (self.client_address[0], host, time.time() - t0, sent[0] // 1024, why))
 
     def stream(self, info, fmt, w, h, fps, at, kbs, par, sent, col="screen", pal=None, ahead=LEAD, stop=None, snd=None,
-               tenc="latin1"):
+               tenc="latin1", vq=False):
         media = media_of(info)
         if not media:
             aeragate.say("videogate: no stream for that video: " + why_none(info))
@@ -889,7 +907,7 @@ class Handler(BaseHTTPRequestHandler):
         palfile = None
         if col == "bw" and fmt in PAL_SIZE:
             pal = b"\0\0\0" + b"\xff\xff\xff" * (PAL_SIZE[fmt] - 1)
-        args = [Config.aeravid, fmt, str(pw), str(ph)]
+        args = [Config.aeravid, fmt, str(pw), str(ph)] + (["--vq"] if vq else [])
         if pal:
             fd, palfile = tempfile.mkstemp(prefix="videogate-pal-")
             os.write(fd, pal)
@@ -958,6 +976,7 @@ class Handler(BaseHTTPRequestHandler):
         frame = pw * ph * 3
         base = BASE_THRESH.get(fmt, 8)
         thresh, skip_every = base, 1
+        last_block = -1
         window = []                     # (time, bytes) of what went out: the rate against kbs
         i = shown = late = 0
         start = None
@@ -993,14 +1012,19 @@ class Handler(BaseHTTPRequestHandler):
                 if skip_every > 1 and i % skip_every and shown:
                     continue
                 t0 = time.time()
-                enc.stdin.write(b"F\0" + struct.pack(">HL", int(thresh * 16), int(pts * 1000)) + fr)
+                # (vq: the book cleared at each 5 s of the video, where the Atari keeps a picture)
+                block = int((at + pts) // VQ_CLEAR_S)
+                clear = vq and block != last_block
+                last_block = block
+                enc.stdin.write(b"F" + bytes([1 if clear else 0]) + struct.pack(">HL", int(thresh * 16), int(pts * 1000)) +
+                                fr)
                 enc.stdin.flush()
                 while True:
                     p = read_packet(enc.stdout)
                     if p is None:
                         raise Refused(502, "the encoder stopped")
                     send(packet(p[0], p[2], p[1]))
-                    if p[0] == "V":
+                    if p[0] in ("V", "Q"):
                         break
                 self.wfile.flush()
                 waited[1] += time.time() - t0

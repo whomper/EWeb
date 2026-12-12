@@ -95,7 +95,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aeragate
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 PIECE_MAX = 1 << 20         # the most a put carries (the Atari sends 8 to 32 KB)
 LIST_MAX = 1 << 20          # the most a list piece carries
@@ -126,6 +126,34 @@ class Refused(Exception):
 # after another; this keeps two Ataris of the same name apart)
 _locks = {}
 _locks_lock = threading.Lock()
+
+# a backup's pieces, timed on the Gateway's side (said at its commit, or at the next begin when it was cut short):
+# how long they took to arrive, to be stored, and the Gateway's wait for the Atari between them. Counts and times
+# only, never a name (7.3)
+_times = {}
+_times_lock = threading.Lock()
+
+
+def times_add(key, nbytes, arriving, storing, waiting):
+    with _times_lock:
+        t = _times.setdefault(key, [0, 0, 0.0, 0.0, 0.0])
+        t[0] += 1
+        t[1] += nbytes
+        t[2] += arriving
+        t[3] += storing
+        t[4] += waiting
+
+
+def times_said(key, what):
+    """the backup's pieces in a line, and forgotten; "" when it had none"""
+    with _times_lock:
+        t = _times.pop(key, None)
+    if not t or not t[0]:
+        return ""
+    n, nbytes, arriving, storing, waiting = t
+    rate = " (%d KB/s while arriving)" % (nbytes / 1024 / arriving) if arriving > 0.05 else ""
+    return "%s: %d piece%s, %d KB: arriving %.1f s%s, stored %.1f s, waiting for the Atari %.1f s" % (
+        what, n, "" if n == 1 else "s", nbytes >> 10, arriving, rate, storing, waiting)
 
 
 def set_lock(atari, name):
@@ -618,8 +646,15 @@ class Handler(BaseHTTPRequestHandler):
             body += b
         return body
 
+    def parse_request(self):
+        # the request's line is in: its time, for the pieces' times (times_add)
+        self.t_line = time.monotonic()
+        return super().parse_request()
+
     def serve(self, post):
         path, q = "-", {}
+        t_line = getattr(self, "t_line", time.monotonic())
+        waited = t_line - self.t_done if getattr(self, "t_done", None) else 0.0
         try:
             if not aeragate.client_ok(self.client_address[0], Config.allow):
                 self.close_connection = True
@@ -642,18 +677,28 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/v1/file" and not post:
                 self.send_file(q)
                 return
+            t_body = time.monotonic()
             if path in ("/v1/put", "/v1/list") and post:
                 fn = do_put if path == "/v1/put" else do_list
                 with set_lock(q.get("a"), q.get("s")):
                     status, out, note = fn(q, body)
+                if path == "/v1/put":
+                    times_add((q.get("a"), q.get("s")), len(body), t_body - t_line, time.monotonic() - t_body,
+                              waited)
             elif path in routes:
                 with set_lock(q.get("a"), q.get("s")):
                     status, out, note = routes[path](q)
+                if path in ("/v1/begin", "/v1/commit", "/v1/abort"):
+                    said = times_said((q.get("a"), q.get("s")),
+                                      "the backup before, cut short" if path == "/v1/begin" else "the backup")
+                    if said:
+                        aeragate.say("%s %s" % (self.who(q), said))
             else:
                 raise Refused(404, "backupgate: no such request\n")
             if note:
                 aeragate.say("%s %s" % (self.who(q), note))
             self.answer(status, out)
+            self.t_done = time.monotonic()
         except Refused as r:
             if Config.verbose or r.status >= 500:
                 aeragate.say("%s %s -> %d" % (self.who(q), path, r.status))

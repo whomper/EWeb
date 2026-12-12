@@ -89,6 +89,7 @@ class Config:
     docker = False                      # in the Docker image (under its systemd, as on a Pi)
     container_file = "/run/systemd/container"
     units = "/etc/systemd/system"
+    smb_conf = "/etc/samba/smb.conf"
     models = "/opt/translategate/models"
     opt = HERE
     proc = "/proc"
@@ -367,6 +368,20 @@ def auto_update():
     return int(m.group(1)) if m else None
 
 
+def timemachine():
+    """Time Machine's share: (folder, GB or None), or None (off)"""
+    try:
+        with open(Config.smb_conf) as f:
+            conf = f.read()
+    except OSError:
+        return None
+    m = re.search(r"^\[TimeMachine\]\n   comment = AERA Time Machine\n   path = ([^\n]+)$", conf, re.M)
+    if not m:
+        return None
+    g = re.search(r"^   fruit:time machine max size = (\d+)G$", conf[m.end():], re.M)
+    return m.group(1), int(g.group(1)) if g else None
+
+
 def settings(found):
     allow, local, mail, browser, backend = [], False, [], None, None
     for key, s in found.items():
@@ -384,7 +399,8 @@ def settings(found):
             backend = o["--backend"][-1]
     return {"allow": allow, "allow_local": local, "mail": mail, "browser": browser,
             "languages": languages() if "translate" in found else [], "claude": backend,
-            "auto_update": None if Config.docker else auto_update()}
+            "auto_update": None if Config.docker else auto_update(),
+            "timemachine": timemachine() if "ftp" in found else None}
 
 
 def ports(key, args):
@@ -698,6 +714,10 @@ def part_settings(d):
             add("Translate", ", ".join(s["languages"]) or "no languages yet")
         if s["claude"]:
             add("ClaudeST", {"claudeai": "claude.ai", "api": "the Anthropic API"}.get(s["claude"], s["claude"]))
+        if have.get("ftp"):
+            tm = s.get("timemachine")
+            add("Time Machine", ("%s, up to %d GB" % tm if tm[1] else "%s, no limit" % tm[0]) if tm else "off",
+                bool(tm))
         if not d["gateway"].get("where") == "container":
             n = s.get("auto_update")
             add("Automatic update", ("every %d hours" % n if n != 1 else "every hour") if n else "off")

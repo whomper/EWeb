@@ -189,9 +189,10 @@ json.dump(known[url], sys.stdout)
 
 
 class Gate:
-    def __init__(self, work, args, env=None):
+    def __init__(self, work, args, env=None, script=None):
+        """script: another videogate.py (an older Gateway's, with aeragate.py beside it)"""
         self.port = free_port()
-        self.p = subprocess.Popen([sys.executable, os.path.join(HERE, "videogate.py"), "--bind", "127.0.0.1",
+        self.p = subprocess.Popen([sys.executable, script or os.path.join(HERE, "videogate.py"), "--bind", "127.0.0.1",
                                    "--port", str(self.port), "--yt-dlp", os.path.join(work, "yt-dlp"),
                                    "--aeravid", AERAVID] + args, stderr=open(os.path.join(work, "gate.log"), "a"),
                                   env=env)
@@ -237,6 +238,8 @@ def main():
     clip = os.path.join(www, "clip.mkv")
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=480x270:rate=25:duration=4",
                     "-c:v", "ffv1", clip], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=25:duration=7",
+                    "-c:v", "ffv1", os.path.join(www, "clip7.mkv")], check=True)
     srv, wport = serve(www)
     media = "http://127.0.0.1:%d/clip.mkv" % wport
     page = "https://videos.example.org/watch?v=abc"
@@ -245,6 +248,8 @@ def main():
         page: {"title": "A test card – café 漢", "channel": "AERA", "duration": 4, "width": 480,
                "height": 270, "fps": 25, "is_live": False, "url": media, "http_headers": {"User-Agent": "test"}},
         home: {"title": "home", "duration": 4, "width": 480, "height": 270, "url": media},
+        "http://127.0.0.1:%d/seven" % wport: {"title": "7 s", "duration": 7, "width": 320, "height": 180,
+                                              "url": "http://127.0.0.1:%d/clip7.mkv" % wport},
         "https://videos.example.org/nourl": {"title": "x", "width": 480, "height": 270},
         "https://videos.example.org/broken": {"title": "x", "width": 480, "height": 270,
                                               "url": "http://127.0.0.1:%d/none.mkv" % wport},
@@ -260,7 +265,7 @@ def main():
     g = Gate(work, ["--allow-local"])
     try:
         s, _, b = g.get("/version")
-        check(s == 200 and b.startswith(b"videogate 1.0, ffmpeg ") and b"yt-dlp 2099.01.01" in b, "/version: %r" % b[:60])
+        check(s == 200 and b.startswith(b"videogate 1.3, ffmpeg ") and b"yt-dlp 2099.01.01" in b, "/version: %r" % b[:60])
         s, _, b = g.get("/nothing")
         check(s == 404, "an unknown page: 404")
         # the page's address must be checked: example.org's name may not resolve in a sandbox
@@ -340,6 +345,24 @@ def main():
               "pal=: the screen's 16 colours used as given")
         s, _, b = g.get("/play?" + q(url=url, fmt="f6", w=160, h=96, fps=1250))
         check(s == 200 and palette_of(b)[63] == (0, 0, 0), "f6: its last pen, 255, black")
+        # vq=1 (decided 12 Dec 2026): the codebook's Q frames for st4, f6, f8, tc16, the book cleared at the
+        # first frame and each 5 s of the video (the clip's 4 s from 0: the first only; from 3 s: at 5 s too)
+        s, _, b = g.get("/play?" + q(url=url, fmt="f8", w=160, h=96, fps=1250, vq=1))
+        pk, whole = packets(b)
+        fr = [p for p in pk if p[0] in "VQ"]
+        check(s == 200 and whole and fr and all(p[0] == "Q" for p in fr), "vq=1 f8: Q frames (%d)" % len(fr))
+        check([i for i, p in enumerate(fr) if p[1] & 2] == [0] and fr[0][1] & 1, "vq=1: the book cleared at the first frame")
+        url7 = "http://127.0.0.1:%d/seven" % wport
+        s, _, b = g.get("/play?" + q(url=url7, fmt="st4", w=160, h=96, fps=1250, vq=1, at=3))
+        fr = [p for p in packets(b)[0] if p[0] in "VQ"]
+        cl = [struct.unpack(">L", p[2][:4])[0] for p in fr if p[1] & 2]
+        check(s == 200 and len(cl) == 2 and cl[0] == 0 and 1900 <= cl[1] <= 2100,
+              "vq=1 from 3 s: the book cleared at the first frame and at 5 s of the video (%s ms from at)" % cl)
+        s, _, b = g.get("/play?" + q(url=url, fmt="mono", w=160, h=96, fps=1250, vq=1))
+        fr = [p for p in packets(b)[0] if p[0] in "VQ"]
+        check(s == 200 and fr and all(p[0] == "V" for p in fr), "vq=1 mono: V frames, as ever (no codebook for it)")
+        s, _, b = g.get("/play?" + q(url=url, fmt="f8", w=160, h=96, fps=1250, vq=2))
+        check(s == 400, "vq=2: 400")
         for bad in (dict(col="red"), dict(pal="ffffff"), dict(pal="zz" * 48)):
             s, _, b = g.get("/play?" + q(url=url, fmt="st4", w=160, h=96, fps=1250, **bad))
             check(s == 400, "400 for %s" % bad)
