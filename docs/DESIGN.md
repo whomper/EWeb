@@ -1178,6 +1178,10 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   `PNG_PIECE`) by the assembly loop (`common/atari/inflate_fast.S`, `INFLATE_ASM`, ColdFire code in
   `EWEBFB.PRG`). The photo above as a PNG (160 KB) on `Falcon-4:256`: 4.43 s to decode on the
   68030, 3.21 s with the DSP.
+  EWeb leaves it off for now (`pic_dsp_png = 0` in `ui/main.c`'s `pictures_dsp_init`; the hub, 12 Dec
+  2026): over the speed rig's whole session on `Falcon-4:16` the DSP's path cost about 93 M cycles
+  at the host port (`sup_put24`, `sup_put16`, `head`, `inflate_fast`) for 1.1 M saved on the
+  68030's side, the session's PNGs being small; it goes on again with common's floor or fix.
   Hatari runs a stock Falcon about 1.8 times as fast as the owner's (4.56 s against 8.49 s on the
   68030, 1.40 s against 2.57 s with the DSP), so his should take about 1.1 s for the photo with
   the DSP. What is left: the 68030 reading each pixel through the host port (a status read and

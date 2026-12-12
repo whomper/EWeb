@@ -288,6 +288,14 @@ PAD_BSS_main := 38
 PAD_browse := 80
 PAD_RO_browse := 188
 PAD_BSS_browse := 228
+# 1.42's: canvas.o's drawing (glyph, fill_px, cv_text) back at 1.41's
+# places modulo 256, with what follows it left where it is (the two pads
+# 256 together). 1.42's commits put glyph at 80 or 208 by turns; at 208
+# (192 in the candidate) the stock Falcon drew the news page 840-855 ms
+# against 800-810 (one run each: tests/hatari/speed.py, AESGAP "draw"),
+# with drawbench's 68030 instructions the same
+PAD_canvas0 := 144
+PAD_canvas1 := 112
 PAD_font := 144
 PAD_BSS_font := 48
 PAD_doc := 130
@@ -540,7 +548,7 @@ build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
 ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss -Wl,-u,pad_stpb
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
-		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss \
+		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss -Wl,-u,pad_canvas0 -Wl,-u,pad_canvas1 \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
@@ -1083,14 +1091,15 @@ TOSNET_OBJ_PAD = $(subst build/tos/net/net_tos.o,build/tos/net/net_tos.o build/t
                  build/tos/net/inflate.o,build/tos/net/inflate.o build/tos/rt/pad_inflate.o,$(TOSNET_OBJ)))))))))
 st_RT_PAD = $(subst build/st/rt/libc.o,build/st/rt/libc.o build/st/rt/pad_libc.o,$(st_RT))
 STNET_OBJ_PAD = $(subst build/st/net/net_tos.o,build/st/net/net_tos.o build/st/rt/pad_net.o,$(STNET_OBJ))
-tos_EWB_PAD = $(subst build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/tos/rt/pad_font.o,$(subst \
+tos_EWB_PAD = $(subst build/tos/ewb/gfx/canvas.o,build/tos/rt/pad_canvas0.o build/tos/ewb/gfx/canvas.o build/tos/rt/pad_canvas1.o,$(subst \
+              build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/tos/rt/pad_font.o,$(subst \
               build/tos/ewb/browse/browse.o,build/tos/ewb/browse/browse.o build/tos/rt/pad_browse.o,$(subst \
               build/tos/ewb/browse/bookmark.o,build/tos/ewb/browse/bookmark.o build/tos/rt/pad_bookmark.o,$(subst \
               build/tos/ewb/doc/doc.o,build/tos/ewb/doc/doc.o build/tos/rt/pad_doc.o build/tos/rt/pad_doc2.o,$(subst \
               build/tos/ewb/doc/html.o,build/tos/ewb/doc/html.o build/tos/rt/pad_html.o,$(subst \
               build/tos/ewb/layout/layout.o,build/tos/ewb/layout/layout.o build/tos/rt/pad_layout.o build/tos/rt/pad_layout2.o,$(filter-out \
               build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o build/tos/ewb/browse/bmicon.o \
-              build/tos/ewb/browse/bmgrid.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o,$(tos_EWB)))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o \
+              build/tos/ewb/browse/bmgrid.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o,$(tos_EWB))))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o \
               build/tos/bm/bm_ovl.o build/tos/bm/bm_imports.o build/tos/rt/pad_bmovl.o
 tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_sheet.o,$(subst \
              build/tos/ec/select.o,build/tos/ec/select.o build/tos/rt/pad_select.o,$(subst \

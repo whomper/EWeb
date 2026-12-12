@@ -381,7 +381,7 @@ AERA Orchestrator stay complete, with the evidence.
   JPEG is the DSP's, Huffman codes to pixels, and a progressive one's from libjpeg's coefficients
   (`common/dsp/jpeg.a56`, `common/atari/dspjpeg.c`;
   `PICDSP=`), a truecolour PNG's rows unfiltered and scaled (`common/dsp/png.a56`, `pic_dsp_png`; its
-  data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
+  data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026; off in EWeb, `pic_dsp_png = 0` in `pictures_dsp_init`, until common's floor or fix: its host-port traffic cost the stock Falcon's speed session far more than it saved), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
   the 68030's: `make testdsp` there compares them), made fast for the stock Falcon (the owner's
   rule, 20 Oct 2026); softer (`IMG_SOFT`, `pictures_soft`: the DSP and the fast CPUs, the owner 22 Nov
   2026; DESIGN.md, Softer picture colours): after changing them,
