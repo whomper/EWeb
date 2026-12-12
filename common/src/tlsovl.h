@@ -98,6 +98,21 @@ typedef struct {
 	const char *(*dsp_ec_state)(void);
 	/* since 1.24 (size tells): the bytes come and not yet read */
 	long (*waiting)(struct TLS *t);
+	/* since 1.26 (size tells): the cryptography on its own (tlscrypto.h),
+	   for EChat's MTProto; the program's tlsc_* reach them */
+	void (*sha1)(const void *a, size_t alen, const void *b, size_t blen, unsigned char *out);
+	void (*sha256)(const void *a, size_t alen, const void *b, size_t blen, const void *c, size_t clen,
+		       unsigned char *out);
+	void (*sha512)(const void *d, size_t n, unsigned char *out);
+	void (*aes_ige)(const unsigned char *key, const unsigned char *iv, unsigned char *data, size_t n,
+			int encrypt);
+	int (*modexp)(unsigned char *out, const unsigned char *x, const unsigned char *e, size_t elen,
+		      const unsigned char *m, size_t mlen);
+	const char *(*modexp_by)(void);
+	void (*pbkdf2_begin)(void *j, const void *pass, size_t plen, const void *salt, size_t slen,
+			     unsigned long iterations);
+	unsigned long (*pbkdf2_step)(void *j, unsigned long iterations);
+	void (*pbkdf2_end)(void *j, unsigned char *out);
 } TLS_OVL;
 
 /* the table as the first TLS.OVLs of this major had it, up to dsp_ec_state:
