@@ -277,6 +277,10 @@ static void sc_free(SCALER *s)
 static int sc_16(SCALER *s)
 {
 	long x, y, w = s->pic->w, run = 0, maxny = 1, last = -1;
+	/* (again where the DSP's way looked first and left it: dp_begin) */
+	free(s->sum16);
+	free(s->xm3);
+	free(s->cw);
 	s->sum16 = calloc((size_t) w * 3, sizeof *s->sum16);
 	s->xm3 = malloc((size_t) (s->down_x ? s->sw : w) * sizeof *s->xm3);
 	s->cw = calloc((size_t) w + 1, sizeof *s->cw);
@@ -2706,6 +2710,333 @@ static int png_row_rgb(void *ud, long y, const unsigned char *rgb)
 	return sc_row_rgb(ud, rgb);
 }
 
+int pic_dsp_png = 1;
+
+#if defined(PIC_LIBJPEG) || defined(PIC_OVL_BUILD) || defined(PIC_TJPGD_DSP)
+#define DPNG_ON
+/* dsp/png.a56: an 8-bit R G B PNG's rows unfiltered and scaled on the
+   DSP, the 68030 only inflating them (on a stock Falcon a 1200 x 900
+   drawing shown at 582 x 437 took 7.9 s to unfilter, 4.1 to sum and 2.0
+   to make the rows shown: 14 s of its 34). The same pixels to the bit:
+   the scaler's 16-bit sums (sc_16) and flush_in's rounding; the first
+   PNG checks it on a known picture against the 68030 (dp_check) */
+#define DP_LOADX   1
+#define DP_LOADY   4
+#define DP_ROWS    10
+#define DP_KR      0x0b10		/* X: 258 divisors */
+#define DP_T       0x1a00		/* Y: the columns' map */
+#define DP_CW      0x2200		/* Y: each column shown's divisor's place */
+#define DP_TR      0x2600		/* Y: the 5-6-5 tables, 3 x 256 */
+#define DP_KT2     0x0a00
+#define DP_S       0x3000
+#define DP_SWMAX   2047
+#define DP_DWMAX   1024
+static int dp_state;			/* 0: not checked yet, 1: checked, -1: the 68030 does it */
+static int dp_off;			/* the check's 68030 decode */
+
+typedef struct {
+	SCALER *s;
+	long dy0, dy1;			/* the last row's reply: rows shown dy0 to before dy1 (none: dy1 <= dy0) */
+	int on;
+	int failed;			/* the DSP stopped answering */
+} DPNG;
+
+static int dp_check(void);
+
+/* the 68030's rows where the DSP isn't taking them */
+static int png_row_d(void *ud, long y, const unsigned char *rgba)
+{
+	(void) y;
+	return sc_row(((DPNG *) ud)->s, rgba);
+}
+
+static int png_row_rgb_d(void *ud, long y, const unsigned char *rgb)
+{
+	(void) y;
+	return sc_row_rgb(((DPNG *) ud)->s, rgb);
+}
+
+const char *pic_png_state(void)
+{
+	return pic_dsp == NULL || pic_dsp->put24 == NULL || dp_state < 0 ? "68030" : dp_state > 0 ? "DSP" : "-";
+}
+
+/* the last row's reply: its rows shown (as many as it made), or none */
+static int dp_reply(DPNG *dp)
+{
+	SCALER *s = dp->s;
+	long w = s->pic->w, dy;
+	unsigned long hd;
+	if (dp->dy1 > dp->dy0) {
+		hd = pic_dsp->get16(s->pic->px + dp->dy0 * w, (int) w, 1, w);
+		if (hd != 0 || pic_dsp_failed)
+			return 0;
+		memset(s->pic->alpha + dp->dy0 * w, 255, (size_t) w);
+		for (dy = dp->dy0 + 1; dy < dp->dy1; dy++) {
+			memcpy(s->pic->px + dy * w, s->pic->px + dp->dy0 * w, (size_t) w * 2);
+			memset(s->pic->alpha + dy * w, 255, (size_t) w);
+		}
+	} else {
+		unsigned short none;
+		if (pic_dsp->get16(&none, 0, 0, 0) != 1 || pic_dsp_failed)
+			return 0;
+	}
+	dp->dy0 = dp->dy1 = 0;
+	return 1;
+}
+
+/* the DSP's start: its tables, the picture's maps, ROWS; 0 the 68030's
+   way (the DSP couldn't be had, or the picture isn't one for it) */
+static int dp_begin(DPNG *dp)
+{
+	SCALER *s = dp->s;
+	long w = s->pic->w, h = s->pic->h, sw = s->sw, x, nt;
+	unsigned long *t;
+	int got;
+	if (dp_state == 0 && !dp_off && pic_dsp != NULL && pic_dsp->put24 != NULL && pic_dsp_png)
+		dp_state = dp_check();
+	if (pic_dsp == NULL || pic_dsp->put24 == NULL || !pic_dsp_png || dp_off || dp_state < 0 || s->row != NULL ||
+	    sw > DP_SWMAX || w > DP_DWMAX || sw < 1)
+		return 0;
+	/* the scaler's start (sc_row_rgb's first row): solid; scaled, its
+	   16-bit sums or not at all here */
+	s->solid = 1;
+	if (sw != w || s->sh != h) {
+		s->s16 = sc_16(s);
+		if (!s->s16)
+			return 0;
+	} else {
+		/* the same size: each pixel its own sum of one */
+		s->down_x = 0;
+		s->maxcw = 1;
+		if (s->cw == NULL && (s->cw = calloc((size_t) w + 1, sizeof *s->cw)) == NULL)
+			return 0;
+		for (x = 0; x < w; x++) {
+			s->cw[x] = 1;
+			s->xmap[x] = (short) x;
+		}
+	}
+	nt = s->down_x ? sw : w;
+	t = malloc((size_t) (nt > 258 ? nt : 258) * sizeof *t + 8 * sizeof *t);
+	if (t == NULL)
+		return 0;
+	got = pic_dsp->begin(PIC_DSP_PNG);
+	if (!got) {
+		free(t);
+		return 0;
+	}
+	pic_dsp_failed = 0;
+	if (got == 1) {
+		/* the program's tables: the divisors, the 5-6-5 bits */
+		long n;
+		t[0] = DP_LOADX;
+		t[1] = DP_KR;
+		t[2] = 258;
+		for (n = 0; n < 258; n++)
+			t[3 + n] = n < 2 ? 0x7fffffUL : (unsigned long) ((65536L + n / 2) / n) << 7;
+		pic_dsp->put(t, 3 + 258);
+		t[0] = DP_LOADY;
+		t[1] = DP_TR;
+		t[2] = 768;
+		pic_dsp->put(t, 3);
+		for (n = 0; n < 256; n++)
+			t[n] = (unsigned long) (n & 0xF8) << 8;
+		pic_dsp->put(t, 256);
+		for (n = 0; n < 256; n++)
+			t[n] = (unsigned long) (n & 0xFC) << 3;
+		pic_dsp->put(t, 256);
+		for (n = 0; n < 256; n++)
+			t[n] = (unsigned long) n >> 3;
+		pic_dsp->put(t, 256);
+	}
+	/* the columns: shrinking, each source column's sums (their place);
+	   else each column shown's source */
+	t[0] = DP_LOADY;
+	t[1] = DP_T;
+	t[2] = (unsigned long) nt;
+	pic_dsp->put(t, 3);
+	for (x = 0; x < nt; x++)
+		t[x] = s->down_x ? DP_S + 3UL * (unsigned long) s->xmap[x] : (unsigned long) s->xmap[x];
+	pic_dsp->put(t, nt);
+	t[0] = DP_LOADY;
+	t[1] = DP_CW;
+	t[2] = (unsigned long) w;
+	pic_dsp->put(t, 3);
+	for (x = 0; x < w; x++)
+		t[x] = DP_KT2 + (unsigned long) s->cw[x];
+	pic_dsp->put(t, w);
+	t[0] = DP_ROWS;
+	t[1] = (unsigned long) sw;
+	t[2] = (unsigned long) w;
+	t[3] = (unsigned long) s->sh;
+	t[4] = (unsigned long) s->down_x;
+	t[5] = (unsigned long) s->maxcw;
+	pic_dsp->put(t, 6);
+	free(t);
+	if (pic_dsp_failed) {
+		pic_dsp->end(0);
+		return 0;
+	}
+	dp->on = 1;
+	dp->dy0 = dp->dy1 = 0;
+	return 1;
+}
+
+/* png.c's raw rows: -1 the start, else the row before's reply, then row
+   y (its filter, its bytes) to the DSP with what is done after it
+   (sc_rows' way) */
+static int png_raw(void *ud, long y, const unsigned char *fr)
+{
+	DPNG *dp = ud;
+	SCALER *s = dp->s;
+	unsigned long hd;
+	long dy0 = 0, dy1 = 0;
+	if (y < 0)
+		return dp_begin(dp);
+	if (pic_poll != NULL && ++s->polls >= pic_scale_poll_rows) {
+		s->polls = 0;
+		if (!pic_poll())
+			return 0;
+	}
+	/* what this row makes (sc_rows) */
+	hd = fr[0];
+	if (s->down_y) {
+		long dy = s->y + 1 < s->sh ? centre(s->y + 1, s->sh, s->pic->h) : -1;
+		if (dy != s->dy) {
+			hd |= 0x100;
+			dy0 = s->dy;
+			dy1 = s->dy + 1;
+			s->dy = dy;
+		}
+	} else {
+		dy0 = first_shown(s->y, s->sh, s->pic->h);
+		dy1 = first_shown(s->y + 1, s->sh, s->pic->h);
+		hd |= dy1 > dy0 ? 0x100 : 0x200;
+	}
+	s->y++;
+	/* the row before's reply first: the DSP has done it while this row
+	   was inflated, and the ring then holds one row at most (two would
+	   be ambiguous: a narrow picture's next row could come in whole
+	   before the DSP looked) */
+	if (y > 0 && !dp_reply(dp)) {
+		dp->failed = 1;
+		return 0;
+	}
+	pic_dsp->put(&hd, 1);
+	pic_dsp->put24(fr + 1, s->sw);
+	if (pic_dsp_failed) {
+		dp->failed = 1;
+		return 0;
+	}
+	dp->dy0 = dy0;
+	dp->dy1 = dy1;
+	return 1;
+}
+
+/* the job's end: the last row's reply, the DSP let go; 1 all made */
+static int dp_end(DPNG *dp, int r)
+{
+	int ok = 0;
+	if (!dp->on)
+		return 0;
+	dp->on = 0;
+	if (r == PNG_OK && !pic_dsp_failed)
+		ok = dp_reply(dp);
+	pic_dsp->end(ok);
+	if (pic_dsp_failed || dp->failed)
+		dp_state = -1;
+	return ok;
+}
+
+/* the check, the first time: a known picture (every filter, colours
+   across the cube) as a PNG of stored blocks, decoded on both at its size,
+   shrunk and enlarged: the same pixels to the bit: 1; 0 not (-1 for the
+   state) */
+static void dp_be32(unsigned char *o, unsigned long v)
+{
+	o[0] = (unsigned char) (v >> 24);
+	o[1] = (unsigned char) (v >> 16);
+	o[2] = (unsigned char) (v >> 8);
+	o[3] = (unsigned char) v;
+}
+
+static int dp_check(void)
+{
+	enum { CW_ = 29, CH_ = 11, RB_ = 1 + CW_ * 3, RAW_ = CH_ * RB_ };
+	static const int sizes[3][2] = { { CW_, CH_ }, { 9, 4 }, { 41, 17 } };
+	unsigned char *f = malloc(8 + 25 + 12 + 2 + 5 + RAW_ + 4 + 12);
+	unsigned char *o, *z;
+	unsigned long a1 = 1, a2 = 0;
+	long len, i;
+	int x, y, k, same = 1;
+	if (f == NULL)
+		return 0;
+	memcpy(f, "\x89PNG\r\n\x1a\n", 8);
+	o = f + 8;
+	dp_be32(o, 13);
+	memcpy(o + 4, "IHDR", 4);
+	dp_be32(o + 8, CW_);
+	dp_be32(o + 12, CH_);
+	o[16] = 8;		/* 8 bits, R G B, not interlaced */
+	o[17] = 2;
+	o[18] = o[19] = o[20] = 0;
+	dp_be32(o + 21, 0);
+	o += 25;
+	len = 2 + 5 + RAW_ + 4;
+	dp_be32(o, (unsigned long) len);
+	memcpy(o + 4, "IDAT", 4);
+	z = o + 8;
+	z[0] = 0x78;
+	z[1] = 0x01;
+	z[2] = 1;		/* one stored block, the last */
+	z[3] = (unsigned char) RAW_;
+	z[4] = (unsigned char) (RAW_ >> 8);
+	z[5] = (unsigned char) ~z[3];
+	z[6] = (unsigned char) ~z[4];
+	o = z + 7;
+	for (y = 0; y < CH_; y++) {
+		*o++ = (unsigned char) (y % 5);
+		for (x = 0; x < CW_ * 3; x++)
+			*o++ = (unsigned char) ((x * 37 + y * 91 + (x * y) % 7 * 50) & 255);
+	}
+	for (i = 0; i < RAW_; i++) {
+		a1 = (a1 + z[7 + i]) % 65521;
+		a2 = (a2 + a1) % 65521;
+	}
+	dp_be32(o, a2 << 16 | a1);
+	o += 4;
+	dp_be32(o, 0);		/* (the CRC, not read) */
+	o += 4;
+	dp_be32(o, 0);
+	memcpy(o + 4, "IEND", 4);
+	dp_be32(o + 8, 0);
+	o += 12;
+	len = o - f;
+	dp_state = 1;		/* (for the DSP's decode) */
+	for (k = 0; k < 3 && same; k++) {
+		int why;
+		PIC *a, *b;
+		a = pic_decode(f, len, sizes[k][0], sizes[k][1], 1L << 20, &why);
+		same = a != NULL && dp_state > 0;
+		dp_off = 1;
+		b = pic_decode(f, len, sizes[k][0], sizes[k][1], 1L << 20, &why);
+		dp_off = 0;
+		if (same)
+			same = b != NULL && a->alpha == NULL && b->alpha == NULL &&
+			       memcmp(a->px, b->px, (size_t) a->w * a->h * 2) == 0;
+		pic_free(a);
+		pic_free(b);
+	}
+	free(f);
+	return same ? 1 : -1;
+}
+#else
+const char *pic_png_state(void)
+{
+	return "68030";
+}
+#endif
+
 static int decode_png(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why)
 {
 	long w, h;
@@ -2719,7 +3050,30 @@ static int decode_png(const unsigned char *d, long n, PIC *p, SCALER *sc, long m
 		return 0;
 	}
 	p->how = PIC_PNG;
+#ifdef DPNG_ON
+	{
+		DPNG dp;
+		memset(&dp, 0, sizeof dp);
+		dp.s = sc;
+		r = png_decode_raw(d, n, max_px, png_row_d, png_row_rgb_d, png_raw, &dp);
+		if (dp.on && !dp_end(&dp, r) && (r == PNG_OK || dp.failed))
+			r = PNG_MORE;
+		if (r == PNG_MORE) {
+			/* cut short, or the DSP stopped answering: again, the
+			   68030's way */
+			sc_free(sc);
+			memset(p->px, 0, (size_t) p->w * p->h * 2);
+			memset(p->alpha, 0, (size_t) p->w * p->h);
+			if (!sc_init(sc, p, w, h)) {
+				*why = PIC_MEMORY;
+				return 0;
+			}
+			r = png_decode_rgb(d, n, max_px, png_row, png_row_rgb, sc);
+		}
+	}
+#else
 	r = png_decode_rgb(d, n, max_px, png_row, png_row_rgb, sc);
+#endif
 	switch (r) {
 	case PNG_OK: return 1;
 	case PNG_MEMORY: *why = PIC_MEMORY; break;

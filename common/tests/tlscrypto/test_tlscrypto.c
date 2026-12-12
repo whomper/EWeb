@@ -7,17 +7,43 @@
  * with a byte of the data, the tag or the aad changed (the data then zeros);
  * nothing at all sealed; tlsc_pbkdf2 against Python's hashlib (PBKDF2-HMAC-
  * SHA512 of "password" and "salt", 1, 2 and 4096 iterations), in one step
- * and 7 at a time. The ColdFire's tlsfb.ovl runs the same vector in
+ * and 7 at a time; tlsc_random: two calls differ, 0, 1, 31, 32, 33 and 4096
+ * bytes each written whole and not a byte past (a guard after them). The ColdFire's tlsfb.ovl runs the same vector in
  * tests/coldfire's test_tlsfb.
+ * tlsc_aes_ige both ways against Python's (ige_vec.h, mkige.py: 3 keys, 16,
+ * 32, 48, 4096 and 65536 bytes) and against BearSSL's aes_big a block at a
+ * time (the C path), and back; the qemu-m68k build is tlscrypto.c's 68030
+ * one (TLSC_IGE030, atari/ige030.S), and counts the assembly's calls
+ * (ld's --wrap) to show it ran.
  */
 #include <stdio.h>
 #include <string.h>
 #include "tlscrypto.h"
+#include "bearssl.h"
+#include "ige_vec.h"
 
 int (*tls_rsa_accel)(unsigned char *x, size_t xlen, const unsigned char *n, size_t nlen, const unsigned char *e,
 		     size_t elen);
 
 static int failed;
+
+/* tlsc_random's seed and jitter, which TLS.OVL takes from tls.c and the
+   program: here fixed seed, a counter for the jitter */
+void tls_get_seed(unsigned char out[48])
+{
+	int i;
+	for (i = 0; i < 48; i++)
+		out[i] = (unsigned char)(i * 7 + 1);
+}
+
+void pf_entropy(unsigned char *buf, int n)
+{
+	static unsigned char c;
+	while (n--)
+		*buf++ = c++;
+}
+
+static void ige_tests(void);
 
 static void check(int ok, const char *what)
 {
@@ -100,6 +126,156 @@ int main(void)
 		tlsc_pbkdf2_end(&j, out);
 		check(memcmp(out, exp, 64) == 0, "pbkdf2: the same key");
 	}
+	{
+		static const size_t sizes[] = { 0, 1, 31, 32, 33, 4096 };
+		static unsigned char a[4096 + 1], b[4096 + 1];
+		unsigned zero;
+		size_t i, s;
+		check(tlsc_random(a, 32) == 0 && tlsc_random(b, 32) == 0 && memcmp(a, b, 32) != 0,
+		      "random: two calls differ");
+		for (s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
+			char what[80];
+			size_t n = sizes[s];
+			memset(a, 0, sizeof a);
+			a[n] = 0xa5;
+			check(tlsc_random(a, n) == 0 && a[n] == 0xa5, (snprintf(what, sizeof what,
+			      "random: %u bytes, the guard after them untouched", (unsigned)n), what));
+			/* written whole: the chance of 4 zero bytes in a row at the end is 2^-32 */
+			for (zero = 0, i = n >= 4 ? n - 4 : 0; i < n; i++)
+				zero += a[i] == 0;
+			if (n >= 4)
+				check(zero < 4, (snprintf(what, sizeof what, "random: %u bytes, written to the end",
+							  (unsigned)n), what));
+		}
+	}
+	ige_tests();
 	printf(failed ? "tlscrypto: %d failed\n" : "tlscrypto: all passed\n", failed);
 	return failed != 0;
+}
+
+#ifdef TLSC_IGE030
+/* the 68030 build: AES-GCM's tables are tls.c's (gcmfast.c's), here the
+   test's; the assembly's calls counted on their way (ld's --wrap) */
+#include <stdint.h>
+uint32_t gcm_te[4][256];
+static unsigned long ige_asm;
+void __real_ige030_enc(const uint32_t *, unsigned, unsigned char *, unsigned char *, unsigned char *, unsigned long);
+void __real_ige030_dec(const uint32_t *, unsigned, unsigned char *, unsigned char *, unsigned char *, unsigned long);
+
+void __wrap_ige030_enc(const uint32_t *k, unsigned r, unsigned char *pa, unsigned char *pb, unsigned char *d,
+		       unsigned long n)
+{
+	ige_asm++;
+	__real_ige030_enc(k, r, pa, pb, d, n);
+}
+
+void __wrap_ige030_dec(const uint32_t *k, unsigned r, unsigned char *pa, unsigned char *pb, unsigned char *d,
+		       unsigned long n)
+{
+	ige_asm++;
+	__real_ige030_dec(k, r, pa, pb, d, n);
+}
+#endif
+
+/* as mkige.py's fill(): x = x * 69069 + seed, its top byte */
+static void fill(unsigned char *p, size_t n, unsigned seed)
+{
+	unsigned long x = seed;
+	while (n--) {
+		x = (x * 69069 + seed) & 0xffffffffUL;
+		*p++ = (unsigned char)(x >> 24);
+	}
+}
+
+static void tohex(const unsigned char *p, size_t n, char *out)
+{
+	while (n--) {
+		sprintf(out, "%02x", *p++);
+		out += 2;
+	}
+	*out = 0;
+}
+
+/* the C path as it was: BearSSL's aes_big through CBC with a zero iv, a
+   block at a time */
+static void ref_ige(const unsigned char key[32], const unsigned char iv[32], unsigned char *data, size_t n, int enc)
+{
+	br_aes_big_cbcenc_keys e;
+	br_aes_big_cbcdec_keys d;
+	unsigned char x[16], y[16], t[16], keep[16], zero[16];
+	size_t i, j;
+	memcpy(x, iv, 16);
+	memcpy(y, iv + 16, 16);
+	br_aes_big_cbcenc_init(&e, key, 32);
+	br_aes_big_cbcdec_init(&d, key, 32);
+	for (i = 0; i + 16 <= n; i += 16) {
+		unsigned char *b = data + i;
+		memcpy(keep, b, 16);
+		memset(zero, 0, 16);
+		for (j = 0; j < 16; j++)
+			t[j] = b[j] ^ (enc ? x[j] : y[j]);
+		if (enc)
+			br_aes_big_cbcenc_run(&e, zero, t, 16);
+		else
+			br_aes_big_cbcdec_run(&d, zero, t, 16);
+		for (j = 0; j < 16; j++)
+			b[j] = t[j] ^ (enc ? y[j] : x[j]);
+		memcpy(enc ? y : x, keep, 16);
+		memcpy(enc ? x : y, b, 16);
+	}
+}
+
+static void ige_tests(void)
+{
+	static unsigned char pt[65536 + 1], a[65536 + 1], b[65536 + 1];
+	unsigned char key[32], iv[32], iv0[32], h[32];
+	char hex[65], what[96];
+	size_t v, calls = 0;
+	for (v = 0; v < sizeof ige_vec / sizeof ige_vec[0]; v++) {
+		size_t n = ige_vec[v].n, m = n < 32 ? n : 32;
+		int enc;
+		fill(key, 32, ige_vec[v].seed + 100);
+		fill(iv, 32, ige_vec[v].seed + 200);
+		memcpy(iv0, iv, 32);
+		fill(pt, n, ige_vec[v].seed);
+		for (enc = 1; enc >= 0; enc--) {
+			memcpy(a, pt, n);
+			a[n] = 0xa5;
+			tlsc_aes_ige(key, iv, a, n, enc);
+			calls++;
+			tlsc_sha256(a, n, 0, 0, 0, 0, h);
+			tohex(h, 32, hex);
+			snprintf(what, sizeof what, "ige: key %u, %lu bytes %s, Python's", ige_vec[v].seed,
+				 (unsigned long)n, enc ? "encrypted" : "decrypted");
+			check(strcmp(hex, enc ? ige_vec[v].enc : ige_vec[v].dec) == 0 && a[n] == 0xa5 &&
+			      memcmp(iv, iv0, 32) == 0, what);
+			tohex(a, m, hex);
+			check(strcmp(hex, enc ? ige_vec[v].enc32 : ige_vec[v].dec32) == 0, "ige: its first bytes too");
+			memcpy(b, pt, n);
+			ref_ige(key, iv, b, n, enc);
+			snprintf(what, sizeof what, "ige: key %u, %lu bytes %s, the C path's", ige_vec[v].seed,
+				 (unsigned long)n, enc ? "encrypted" : "decrypted");
+			check(memcmp(a, b, n) == 0, what);
+			tlsc_aes_ige(key, iv, a, n, !enc);
+			calls++;
+			check(memcmp(a, pt, n) == 0, "ige: and back");
+		}
+	}
+	memcpy(a, pt, 48);
+	tlsc_aes_ige(key, iv, a, 0, 1);
+	calls++;
+	check(memcmp(a, pt, 48) == 0, "ige: nothing at all: nothing changed");
+	memcpy(a, pt, 48);
+	memcpy(b, pt, 48);
+	tlsc_aes_ige(key, iv, a, 40, 1);
+	calls++;
+	ref_ige(key, iv, b, 40, 1);
+	check(memcmp(a, b, 48) == 0 && memcmp(a + 32, pt + 32, 16) == 0, "ige: 40 bytes: 2 blocks, the rest as it was");
+#ifdef TLSC_IGE030
+	snprintf(what, sizeof what, "ige: the 68030 assembly did each of the %lu calls (%lu)", (unsigned long)calls,
+		 ige_asm);
+	check(ige_asm == calls, what);
+#else
+	printf("     ige: the C path (%lu calls)\n", (unsigned long)calls);
+#endif
 }

@@ -53,4 +53,11 @@ void tlsc_pbkdf2_end(TLSC_PBKDF2 *j, unsigned char out[64]);
 int tlsc_aead(const unsigned char key[32], const unsigned char nonce[12], const void *aad, size_t alen,
 	      unsigned char *data, size_t n, unsigned char tag[16], int seal);
 
+/* n cryptographic random bytes into out (TLS.OVL 1.28; EChat's MTProto
+   first): BearSSL's HMAC-DRBG over SHA-256, seeded once as TLS's own
+   randomness is (timer jitter and the seed file) and stirred with fresh
+   jitter at every call. 0, or -1 where TLS.OVL is older than 1.28 (nothing
+   written) */
+int tlsc_random(void *out, size_t n);
+
 #endif

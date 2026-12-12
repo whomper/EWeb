@@ -602,9 +602,13 @@ class Machine:
         self.with_accs = done
         return done
 
-    def network(self, rate=None, hold_ms=None):
+    def network(self, rate=None, hold_ms=None, block=False):
         """FAKESTNG and its bridge; Hatari's serial arguments. hold_ms (or
-        AERA_FAKESTING_HOLDMS): interrupts held off that long a packet"""
+        AERA_FAKESTING_HOLDMS): interrupts held off that long a packet.
+        block: the block transport (fakesting.c, at the top), through two
+        files in C:\\AUTO instead of the serial port, for a rig that needs
+        a real network card's speed (pace its server to the rate wanted);
+        no serial arguments then"""
         fs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fakesting")
         prg = os.path.join(fs, "FAKESTNG.PRG")
         subprocess.run(["make", "-s", "-C", fs], check=True)     # rebuilt when its source changed
@@ -618,6 +622,17 @@ class Machine:
                 fh.write("HOLDMS=%d\r\n" % hold_ms)
         elif os.path.exists(inf):
             os.remove(inf)
+        blk = [os.path.join(self.hd, "AUTO", n) for n in ("FAKESTNG.TX", "FAKESTNG.RX")]
+        for p in blk:
+            if os.path.exists(p):
+                os.remove(p)
+        if block:
+            for p in blk:
+                open(p, "wb").close()
+            self.bridge = subprocess.Popen([sys.executable, os.path.join(fs, "serial_bridge.py")] + blk +
+                                           ["--block"] + (["--rate", str(rate)] if rate else []),
+                                           stderr=open(self.hd.rstrip("/") + ".bridge.log", "w"))
+            return []
         out, inp = self.hd.rstrip("/") + ".st_out", self.hd.rstrip("/") + ".st_in"
         for p in (out, inp):
             if os.path.exists(p):

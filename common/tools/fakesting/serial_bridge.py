@@ -5,11 +5,18 @@
 side, real TCP connections on the other (see fakesting.c next to it
 for the frames).
 
-    serial_bridge.py FROM_ATARI TO_ATARI [--rate BYTES_PER_SECOND]
+    serial_bridge.py FROM_ATARI TO_ATARI [--rate BYTES_PER_SECOND] [--block]
 
 FROM_ATARI / TO_ATARI are the files or FIFOs given to Hatari as
 --rs232-out / --rs232-in. Data to the Atari is paced, as a serial line
 would be, so the emulated port's buffer doesn't overflow.
+
+--block: the block transport (fakesting.c, at the top): FROM_ATARI and
+TO_ATARI are C:\\AUTO\\FAKESTNG.TX and FAKESTNG.RX on the Atari's GEMDOS
+drive, plain files that only grow. Each frame goes in one write, unpaced
+unless --rate is given (a rig paces its server instead), and FROM_ATARI is
+read as it grows. The Atari reads no faster than it makes room, so a
+connection may have more on its way (BLOCK_WINDOW).
 
 A rig that presses keys or clicks while the bridge streams presses and
 releases apart (keydown, 0.1 s, keyup; the button down, 0.1 s, up), never
@@ -33,6 +40,8 @@ import time
 # what one connection may have on its way to the Atari: two connections'
 # worth fit in FAKESTNG's 16 KB serial buffer
 WINDOW = 6144
+# with --block, what fits in a connection's 16 KB ring (RXSIZE)
+BLOCK_WINDOW = 12288
 
 
 def log(*a):
@@ -40,8 +49,10 @@ def log(*a):
 
 
 class Bridge:
-    def __init__(self, src, dst, rate):
+    def __init__(self, src, dst, rate, block=False):
         self.rate = rate
+        self.block = block
+        self.window = BLOCK_WINDOW if block else WINDOW
         self.lock = threading.Lock()
         self.socks = {}
         self.credit = {}                 # bytes each connection may still send
@@ -58,6 +69,11 @@ class Bridge:
         with self.lock:
             if cn is not None and self.socks.get(cn) is not s:
                 return False
+            if self.block:
+                self.out.write(data)
+                if self.rate:
+                    time.sleep(len(data) / self.rate)
+                return True
             for i in range(0, len(data), 256):
                 self.out.write(data[i:i + 256])
                 time.sleep(len(data[i:i + 256]) / self.rate)
@@ -67,6 +83,9 @@ class Bridge:
         buf = b""
         while len(buf) < n:
             c = self.inp.read(n - len(buf))
+            if not c and self.block:
+                time.sleep(0.001)       # a plain file: what the Atari writes next
+                continue
             if not c:
                 raise EOFError
             buf += c
@@ -78,7 +97,7 @@ class Bridge:
             with self.cv:
                 while self.credit.get(cn, 0) <= 0 and self.socks.get(cn) is s:
                     self.cv.wait(0.5)
-                room = min(1024, self.credit.get(cn, 0))
+                room = min(4096 if self.block else 1024, self.credit.get(cn, 0))
             if self.socks.get(cn) is not s:
                 break
             try:
@@ -108,7 +127,7 @@ class Bridge:
                     with self.lock:
                         self.socks[cn] = s
                     with self.cv:
-                        self.credit[cn] = WINDOW
+                        self.credit[cn] = self.window
                     self.send(b"S" + bytes([cn, 1]))
                     threading.Thread(target=self.reader, args=(cn, s), daemon=True).start()
                 except OSError as e:
@@ -130,7 +149,7 @@ class Bridge:
                     with self.lock:
                         self.socks[cn] = s
                     with self.cv:
-                        self.credit[cn] = WINDOW
+                        self.credit[cn] = self.window
                     self.send(b"S" + bytes([cn, 1]))
                     threading.Thread(target=self.reader, args=(cn, s), daemon=True).start()
                 except OSError as e:
@@ -173,13 +192,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
     ap.add_argument("dst")
-    ap.add_argument("--rate", type=int, default=20000)
+    ap.add_argument("--rate", type=int, default=None)
+    ap.add_argument("--block", action="store_true")
     a = ap.parse_args()
+    if a.rate is None and not a.block:
+        a.rate = 20000
     for p in (a.src, a.dst):
         if not os.path.exists(p):
-            os.mkfifo(p)
+            if a.block:
+                open(p, "wb").close()
+            else:
+                os.mkfifo(p)
     try:
-        Bridge(a.src, a.dst, a.rate).run()
+        Bridge(a.src, a.dst, a.rate, a.block).run()
     except EOFError:
         log("Hatari went away")
 

@@ -2144,3 +2144,10 @@ long tls_waiting(TLS *t)
 
 /* tls.h; last in the file */
 int *tls_flowing;
+
+/* the same for tlscrypto.c's tlsc_random (TLS.OVL 1.28), which seeds its
+   HMAC-DRBG from it once */
+void tls_get_seed(unsigned char out[48])
+{
+	get_seed(out);
+}
