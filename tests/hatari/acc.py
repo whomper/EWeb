@@ -54,7 +54,7 @@ import machines  # noqa: E402
 DISPLAY = ":97"
 CTRL, U, RETURN = 0x1D, 0x16, 0x1C
 work = os.path.abspath(sys.argv[1])
-groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram", "locate", "settings"]
+groups = sys.argv[2:] or ["ttram", "tt", "vastart", "apterm", "nottram", "locate", "settings", "icons"]
 failed = 0
 
 
@@ -434,12 +434,52 @@ def locate():
         r.end()
 
 
+def icons():
+    """the bookmarks' grid in the accessory shows the icons EWEB.PRG fetched
+    (the owner, 10 Dec 2026: none were shown), and looks for a missing one
+    only while its window showing them is in front"""
+    from PIL import Image
+    hd = hd_for("icons")
+    shutil.copy(os.path.join(ROOT, "binary", "EWEBBM.OVL"), os.path.join(hd, "ewebbm.ovl"))
+    ic = os.path.join(hd, "bmicons")
+    os.makedirs(ic)
+    Image.new("RGB", (32, 32), (255, 0, 0)).save(os.path.join(ic, "0000aaaa.png"))
+    with open(os.path.join(ic, "icons.txt"), "w", newline="") as f:
+        f.write("https://a.example\tY\t0000aaaa.png\t1000\r\n")
+    with open(os.path.join(hd, "bookmark.htm"), "w", newline="") as f:
+        f.write("<!DOCTYPE NETSCAPE-Bookmark-file-1>\r\n<DL><p>\r\n"
+                "<DT><A HREF=\"https://a.example/\">Kept</A>\r\n"
+                "<DT><A HREF=\"https://b.example/\">Missing</A>\r\n</DL><p>\r\n")
+    inf_set(hd, "HOME", "about:bookmarks")
+    r = Run("icons", "Falcon:256", hd)
+    desc = r.m.describe()
+    try:
+        check(r.wait(r"accessory: heap", 240) is not None, "%s: the accessory loaded" % desc)
+        time.sleep(20)
+        check(r.wait(r"icons step", 1) is None, "%s: no icon looked for before its window opens" % desc)
+        desk_entry(r)
+        shown = r.wait(r"shown about:bookmarks", 120)
+        time.sleep(3)
+        im = Image.open(r.shot(1)).convert("RGB")
+        red = sum(1 for p in im.tobytes() and zip(*[iter(im.tobytes())]*3) if p[0] > 200 and p[1] < 60 and p[2] < 60)
+        check(shown is not None and red >= 100,
+              "%s: the grid shows the icon EWEB.PRG kept (%d red pixels, screen icons-01)" % (desc, red))
+        check(r.wait(r"icons step", 30) is not None,
+              "%s: the missing icon looked for while the bookmarks are in front" % desc)
+        r.key(U, (CTRL,))
+        check(r.wait(r"accessory closed", 60) is not None, "%s: ^U closes the window" % desc)
+        time.sleep(8)
+        check(r.wait(r"icons step", 1) is None, "%s: nothing looked for with its window closed" % desc)
+    finally:
+        r.end()
+
+
 os.makedirs(work, exist_ok=True)
 xv = machines.xvfb(DISPLAY)
 try:
     for g in groups:
         {"ttram": ttram, "tt": lambda: ttram("TT:ttmed", "tt"), "vastart": vastart, "apterm": lambda: vastart(True),
-         "nottram": nottram, "locate": locate, "settings": settings}[g]()
+         "nottram": nottram, "locate": locate, "settings": settings, "icons": icons}[g]()
 finally:
     machines.xvfb_stop(xv)
 print("acc: all passed" if not failed else "acc: %d failed" % failed)

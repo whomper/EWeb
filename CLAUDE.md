@@ -288,8 +288,10 @@ AERA Orchestrator stay complete, with the evidence.
   `about:bookmarks` is a grid (decided 5 Dec 2026; DESIGN.md, A grid of tiles): `bmg_page` in
   `src/browse/bmgrid.c`, a section a folder (`bm_folders`), each site's icon from `src/browse/bmicon.c`
   (`BMICONS\` next to `EWEB.PRG`, its list `icons.txt`) fetched at rest by `br_icons_step`, driven by
-  `icons_step` in `ui/main.c` (`bgicons`: no throbber, the user's events stop it); not in the ST
-  edition or the accessory, whose `about:bookmarks` is `browse.c`'s list. On the Atari both are
+  `icons_step` in `ui/main.c` (`bgicons`: no throbber, the user's events stop it; the accessory
+  shows those `EWEB.PRG` fetched and looks for more only while its window showing them is in front,
+  `acc_icons_ok`: the owner, 10 Dec 2026; `tests/hatari/acc.py`'s `icons` group); not in the ST
+  edition, whose `about:bookmarks` is `browse.c`'s list. On the Atari both are
   `EWEBBM.OVL` (1.38: `atari/bm_ovl.c`, common's `tools/mkovl.py --tag EWBI --list bm_imports`;
   `EWEBBMFB.OVL` the FireBee's), loaded at the grid's first use; without it the list. A tile is moved
   by dragging it onto another or a folder's section (the owner, 5 Dec 2026: `tile_drag`, `grid_id` in

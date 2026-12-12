@@ -3686,6 +3686,21 @@ static int translate_due(void)
 }
 
 #ifndef EW_ST
+/* the accessory looks for the bookmarks' icons only while its own window
+   showing them is in front: a guest takes no time from the program the
+   user is in (the owner, 10 Dec 2026: the accessory's grid had no icons;
+   those the program fetched are shown at any time) */
+static int acc_icons_ok(void)
+{
+	short top, d;
+	if (!is_acc)
+		return 1;
+	if (br.cur < 0 || strncmp(br.hist[br.cur].url, "about:bookmarks", 15) != 0)
+		return 0;
+	wind_get(0, WF_TOP, &top, &d, &d, &d);
+	return top > 0 && top == cur->h;
+}
+
 /* the bookmarks' icons, one request a turn at rest (bmicon.h; the owner,
    5 Dec 2026: fetched behind the scenes, not in the way of browsing);
    the bookmarks' page shown is made again once they are in */
@@ -4212,9 +4227,10 @@ static int app_run(void)
 		bm_items();
 #ifndef EW_ST
 		/* their sites' icons, for about:bookmarks' grid: looked for
-		   at rest (icons_step; not in the accessory, a guest) */
+		   at rest (icons_step; the accessory, a guest, only while its
+		   bookmarks are in front: acc_icons_ok) */
 		path_join(bm, sizeof bm, opt.workdir, "bmicons");
-		bmi_dir(is_acc ? "" : bm);
+		bmi_dir(bm);
 		user_t = pf_ms();
 #endif
 		/* the pages shown: read when a page's links are first marked */
@@ -4406,7 +4422,7 @@ acc_session:
 		/* the bookmarks' icons, once the user has been still a moment
 		   (not while anything else is under way) */
 		icons = !more && !loading && !wr && !ahead && !win_due() && !cur->iconified && !nlater &&
-			!translate_job_on && live_n == 0 && br_icons_due();
+			!translate_job_on && live_n == 0 && acc_icons_ok() && br_icons_due();
 		if (icons) {
 			unsigned long still = pf_ms() - user_t;
 			iwait = still >= ICONS_REST ? 1 : (short) (ICONS_REST - still);
@@ -4710,6 +4726,12 @@ acc_closed_now:
 		   again, and what is made from them at the start made again */
 		settings_reload();
 		gate_apply();
+		{
+			/* the icons EWEB.PRG fetched since: its icons.txt read again */
+			char ic[256];
+			path_join(ic, sizeof ic, opt.workdir, "bmicons");
+			bmi_dir(ic);
+		}
 		ck_max_bytes = (opt.cookiekb > 0 ? opt.cookiekb : CK_JAR_KB) * 1024L;
 		mem_limits();
 		scr_init();
