@@ -31,7 +31,8 @@ named), or Falcon-14:16 (Falcon-4 with 14 MB of ST RAM, as Erez runs his
 with its DFB1X and TT-RAM off); --nvdi runs each under Erez's NVDI with its GDOS font (machines.py,
 AERA_NVDI; on the ST too, Erez, 2 Nov 2026); --prg the folder
 the programs are taken from (build/prof; another for a build before a
-change, to time both); --profile has Hatari's profiler count the whole
+change, to time both; its EWEB.FNT too where it has one, else
+binary/'s); --profile has Hatari's profiler count the whole
 session's cycles, written at the quit as OUT/MACHINE-profile/profile.txt by
 function (the speed build logs where its log_event is). Each machine's
 table is printed; 1 when any action is over its time. --news-first loads
@@ -326,7 +327,14 @@ def run(out, machine, nvdi, prgdir, eat=0, whole=None, profile=False):
         print("NOTE  %s: %d KB kept resident at boot (--eat)" % (machine, eat), flush=True)
     try:
         r.put(os.path.join(prgdir, prg), "EWEB")
-        r.put(os.path.join(ROOT, "binary", "EWEB.FNT"), "EWEB")
+        # the program's own font where its folder has one (--prg DIR for
+        # the last release: 1.42's EWEB.FNT, 165 KB of Font Awesome more,
+        # beside 1.41 made its pictures' page 15 ms slower to draw and
+        # short of fonts for want of memory under NVDI), else this tree's
+        fnt = os.path.join(prgdir, "EWEB.FNT")
+        if not os.path.exists(fnt):
+            fnt = os.path.join(ROOT, "binary", "EWEB.FNT")
+        r.put(fnt, "EWEB")
         if not st:
             r.put(os.path.join(ROOT, "binary", "EWEBJS.OVL"), "EWEB")
             r.put(os.path.join(ROOT, "binary", "TLS.OVL"), "EWEB")
