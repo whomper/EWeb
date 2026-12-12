@@ -274,14 +274,53 @@ Some sites tie a login to the computer it was made on and will ask you
 to log in again. Safari's cookies that last only until Safari quits
 aren't in its file, so they don't come.
 
+## Saved passwords
+
+EWeb keeps the passwords you sign in with, as a Mac does, and fills
+them in the next time (not in the ST edition, `EWEBST.PRG`, nor in a
+page shown through the Gateway's browser, whose forms are filled there).
+
+- **Saving.** When you send a form with a password, EWeb asks, once the
+  next page is shown: **Save**, **Never** (never for this site) or **Not
+  now**. A new password for a login it keeps is offered as an
+  **Update**.
+- **The master password.** The first time, EWeb asks for a master
+  password, twice. It locks every saved login, and EWeb asks for it once
+  a session, the first time it fills or saves one; it is never written
+  anywhere, so if you forget it, the saved passwords can't be opened
+  again (make a new one: the old logins go). Making its key takes about
+  a second and a half; opening them after, the same. Choose a long one:
+  on an Atari the key can't be made as slowly as on a modern computer,
+  so a long master password is what keeps the file safe.
+- **Filling.** On a page of a site with one saved login, EWeb fills the
+  user name and the password at once; with several, it shows their user
+  names in a list under the user name field: choose one.
+- **Importing.** **File > Import passwords...** takes the file Chrome
+  (Settings > Passwords > Export) or Safari and the Mac's Passwords app
+  (File > Export) save, a `.csv`. EWeb says how many it took and offers
+  to delete the file: **Delete**, as it holds every password in clear
+  text.
+- **Seeing and deleting them.** **View > Passwords** lists the sites and
+  their user names (never the passwords), each with **Delete**, and the
+  sites you said Never for, each with **Remove**.
+
+They are kept in `passwords.dat` next to `EWEB.PRG`, each user name and
+password sealed (ChaCha20-Poly1305) with a key made from the master
+password; the sites' names are in the clear. Saved passwords need
+`TLS.OVL` 1.27 or later beside `EWEB.PRG`, which every release from
+1.42 carries.
+
 ## Bookmarks
 
 **Bookmarks > Add bookmark** (**^D**) keeps the page shown, at the end
 of the first folder; the Bookmarks menu lists as many as fit, and **Show
 bookmarks** (**^B**) shows them all as tiles, as Safari's Favorites: each
 site's icon over its name, a heading for each folder. Click a tile to open
-it; its menu (the right button) has **Remove the bookmark**, and **Edit**
-at the top puts a Remove under every tile (**Done** ends it).
+it; its menu (the right button) has **Remove the bookmark** and
+**Rename the bookmark...**. **Edit** at the top puts a trash can and a pen under every
+tile, and a pen by every folder's name (**Done** ends it): the trash can
+deletes the bookmark, a pen asks for a new name for the bookmark or the
+folder (Esc empties the field, Undo leaves the name as it was).
 
 Drag a tile to move it: drop it on another tile and it takes that one's
 place; drop it on a folder, below its heading, and it goes to the end of

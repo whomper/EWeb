@@ -395,7 +395,7 @@ enum {
 	C_PICTURES, C_TRANSLATE,
 	C_SETTINGS, C_FALCON, C_SCRIPTS, C_LOG, C_SETHOME, C_COOKIES, C_CACHE, C_HISTORY, C_FORGETHG,
 	C_HELP, C_KEYS,
-	C_BMADD, C_BMSHOW, C_FIND, C_FINDNEXT, C_FINDPREV, C_SOURCE, C_IMPORT, C_WIDE,
+	C_BMADD, C_BMSHOW, C_FIND, C_FINDNEXT, C_FINDPREV, C_SOURCE, C_IMPORT, C_WIDE, C_PWIMPORT, C_PASSWORDS,
 	C_BM			/* C_BM + i: the Bookmarks menu's ith bookmark (BM_MENU of them) */
 };
 void command(int cmd);
@@ -427,8 +427,16 @@ void dl_box_close(void);
 int  dlg_prompt(const char *text, char *answer, int size);
 /* Edit > Find: the words to find (UTF-8, the last ones first); 1 OK */
 int  find_dialog(char *words, int size);
-int  rename_dialog(char *name, int size);
+int  rename_dialog(char *name, int size, int folder);
 void rename_asked(const char *url, int now);
+/* saved passwords (pwui.c; not in the ST edition) */
+void pw_submit(struct fctl *from, struct fctl *by);
+void pw_loaded(int shown);
+void pw_page_unlock(void);
+void pw_session_end(void);
+void passwords_import(void);
+void win_ctl_filled(const struct fctl *c);
+short win_ctl_list(const struct fctl *c, const char *const *items, short n);
 void go(const char *typed);		/* an address typed, a file dropped */
 void follow(int link);			/* a link clicked */
 void follow_window(int link);		/* its page in a new window (Control-click, the link's menu) */

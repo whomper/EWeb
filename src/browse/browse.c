@@ -14,6 +14,9 @@
 #include "codepad.h"
 #include "bmicon.h"
 #include "bmgrid.h"
+#ifndef EW_ST
+#include "pwpage.h"
+#endif
 #include "history.h"
 #include "visited.h"
 #include "form.h"
@@ -4439,8 +4442,11 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 			if (own && (q = strstr(url, "rename=")) != NULL && (q[-1] == '?' || q[-1] == '&')) {
 				char *e;
 				const char *nm = strstr(url, "&name=");
-				long i = strtol(q + 7, &e, 10);
-				if (*e == '-' && i >= 0 && i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i)) {
+				int fold = q[7] == 'f';	/* (a folder's pen: rename=fK-MARK, 12 Dec 2026) */
+				long i = strtol(q + 7 + fold, &e, 10);
+				if (*e == '-' && i >= 0 && (fold ? i < bm_nfolders && bm_folders[i][0] &&
+							 strtoul(e + 1, NULL, 16) == bm_fmark((int) i) :
+							 i < bm_n && strtoul(e + 1, NULL, 16) == bm_mark((int) i))) {
 					if (nm == NULL) {
 						str_copy(b->elsewhere, url, sizeof b->elsewhere);
 						sb_free(&src);
@@ -4451,7 +4457,10 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 						int k = (int) strcspn(nm + 6, "&");
 						snprintf(enc, sizeof enc, "%.*s", k, nm + 6);
 						unescape(enc, name, sizeof name, 1);
-						bm_rename((int) i, name);
+						if (fold)
+							bm_rename_folder((int) i, name);
+						else
+							bm_rename((int) i, name);
 					}
 				}
 				if (b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:bookmarks", 15) == 0)
@@ -4466,6 +4475,20 @@ static int load_post(browser *b, const char *url, int mode, const FSUBMIT *post)
 #else
 			url = "about:bookmarks";
 			bookmarks_page(&src);
+#endif
+#ifndef EW_ST
+		} else if (strncmp(url + 6, "passwords", 9) == 0 && (url[15] == 0 || url[15] == '?')) {
+			/* the saved passwords (pwpage.c): the master password asked
+			   for first by the front end (BR_ELSEWHERE) */
+			int own = b->cur < 0 || strncmp(b->hist[b->cur].url, "about:passwords", 15) == 0;
+			if (pw_page(&src, url, own, own_style)) {
+				str_copy(b->elsewhere, "about:passwords?unlock", sizeof b->elsewhere);
+				sb_free(&src);
+				return BR_ELSEWHERE;
+			}
+			if (own && b->cur >= 0 && strncmp(b->hist[b->cur].url, "about:passwords", 15) == 0)
+				mode = NAV_RELOAD;
+			url = strstr(url, "?locked") ? "about:passwords?locked" : "about:passwords";
 #endif
 		} else if (strncmp(url + 6, "history", 7) == 0 && (url[13] == 0 || url[13] == '?')) {
 			const char *q = strstr(url, "?page=");

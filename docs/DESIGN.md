@@ -6177,6 +6177,27 @@ ST edition, which is frozen, nor in snapshots from the Pi's browser, whose forms
   app) export, then the offer to delete that file, which holds every password in the clear.
 - **Listed** on `about:passwords`, where a login is deleted.
 
+How it is made (1.42):
+
+- **The store** is `src/browse/passwd.c`, a text file of lines: `K` the master password's salt (16
+  random bytes), its count of iterations and a check (an empty text sealed under the key, its tag);
+  `L` a login: its origin in the clear, a fresh 12-byte nonce, the user name and the password sealed
+  together (ChaCha20-Poly1305, the origin as the seal's extra data, so a line moved to another site
+  doesn't open) and the tag; `N` a site never offered. The key is the first 32 bytes of
+  PBKDF2-HMAC-SHA512 of the master password and the salt. The cryptography is common's
+  `tlscrypto` (TLS.OVL 1.27's `tlsc_aead` and 1.26's `tlsc_pbkdf2_*`), so `EWEB.PRG` carries none of it.
+- **The count** is set when the master password is made: as many iterations as the machine does in
+  1.5 s (`CREATE_MS` in `ui/pwui.c`), kept in the `K` line, so a faster machine makes a slower guess
+  for an attacker and every machine opens it in about that time. On the stock Falcon that is a few
+  hundred iterations of SHA-512's 64-bit arithmetic on a 32-bit CPU: the master password's length is
+  what protects the file, and the help says so.
+- **The front end** is `ui/pwui.c`: `pw_submit` keeps a form's password for a moment when it is sent,
+  `pw_loaded` offers it once the page it goes to is shown, then fills that page's login form (the
+  first password field and the text field before it in its form); the master password is asked with
+  common's `askpass_said`, the key made in steps with a turn of the event loop between (`busy_turn`).
+  Not given, it isn't asked again for a fill that session. The accessory forgets the key when its
+  window closes. Nothing of a login is in the log.
+
 ## The design
 
 ### Every Falcon, fastest on an accelerated one

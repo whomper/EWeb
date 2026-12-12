@@ -6,7 +6,8 @@ bookmarks under their folders' headings, a site's icon fetched as EWeb
 does it at rest (ewrender --fetch-icons: br_icons_step) from a server
 here, kept (BMICONS\\, icons.txt) and shown in its tile, the others their
 letter, each tile's corners rounded (the owner, 6 Dec 2026); ?edit a trash can and a pen
-under each (10 Dec 2026), a pen's rename, none from another page. The ST edition's list stays a list.
+under each (10 Dec 2026), a pen's rename, a folder's by the pen by its
+name (12 Dec 2026), none from another page. The ST edition's list stays a list.
 The bookmarks are made up.
 
     tests/browse/grid.py EWRENDER EWEB.FNT [EWRENDERST]"""
@@ -121,8 +122,9 @@ try:
           out)
     rc, out = render("about:bookmarks?edit")
     marks = re.findall(r"^image \S+ 13x13 link \d+ \"\" (data:image/svg\S+)", out, re.M)
-    check(len(marks) == 8 and len(set(marks)) == 2 and re.search(r'"Done"$', out, re.M),
-          "?edit: a trash can and a pen under each (the owner, 10 Dec 2026), and Done", out)
+    check(len(marks) == 10 and len(set(marks)) == 3 and re.search(r'"Done"$', out, re.M),
+          "?edit: a trash can and a pen under each (the owner, 10 Dec 2026), a pen by each folder's "
+          "name (12 Dec 2026), and Done", "%d marks, %d kinds\n%s" % (len(marks), len(set(marks)), out))
     # a tile dragged (ui/win.c's tile_drag): the page's address moves it,
     # and the file is written in its new order
     def mark(url):
@@ -153,6 +155,28 @@ try:
           "renamed by its pen's address", str(got))
     rc, out = render("about:bookmarks?edit&rename=1-00000000&name=X")
     check([a or b for a, b in order()] == got, "a wrong mark: nothing renamed", out)
+    # a folder's pen (the owner, 12 Dec 2026): ?edit&rename=fK-MARK, its
+    # mark its name's
+    def fmark(name):
+        return "%08x" % (int(mark_of(name), 16) ^ 0x5a5a5a5a)
+
+    def mark_of(s):
+        h = 2166136261
+        for c in s.encode():
+            h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+        return "%08x" % h
+
+    rc, out = render("about:bookmarks?edit&rename=f1-%s&name=Synths%%20%%26%%20more" % fmark("Music & synths"))
+    got = [a or b for a, b in order()]
+    check(rc == 0 and "Synths &amp; more" in got and "Music &amp; synths" not in got and len(got) == 6,
+          "a folder renamed by its pen's address", str(got))
+    rc, out = render("about:bookmarks?edit&rename=f1-%s&name=Favorites" % fmark("Synths & more"))
+    check([a or b for a, b in order()] == got, "another folder's name: nothing renamed", out)
+    rc, out = render("about:bookmarks?edit&rename=f1-00000000&name=X")
+    check([a or b for a, b in order()] == got, "a folder's wrong mark: nothing renamed", out)
+    rc, out = render("http://127.0.0.1:%d/page.html" % port, "-N",
+                     "about:bookmarks?rename=f1-%s&name=Gone" % fmark("Synths & more"))
+    check([a or b for a, b in order()] == got, "a folder, from another page: nothing renamed", out)
     # from a site's page, a link to the same address changes nothing (only
     # about:bookmarks itself, or the first page given, does)
     rc, out = render("http://127.0.0.1:%d/page.html" % port, "-N",

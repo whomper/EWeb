@@ -280,6 +280,15 @@ AERA Orchestrator stay complete, with the evidence.
   `tests/cookies/safari.py`, `tests/cookies/page.py`: the page in Chromium), `make hatarigui` (browse: the
   import stopped with Esc, then whole), `make fuzz` for a while
   (`fuzz_cookie`, which imports its input too), `make itest` (`/site/cookie/`), `make hatarifiles`.
+- **Saved passwords** (decided 10 Dec 2026; DESIGN.md, Saved passwords) are `src/browse/passwd.c`
+  (`passwords.dat` next to `EWEB.PRG`: each login's origin in the clear, its user name and password
+  sealed with common's `tlscrypto`, `tlsc_aead`, under a key made from the master password by
+  `tlsc_pbkdf2_*`, as many iterations as 1.5 s does where it is made; the CSV import `pw_import_csv`),
+  `src/browse/pwpage.c` (`about:passwords`, its Delete and Remove only from itself) and `ui/pwui.c`
+  (`pw_submit` before a form is sent, `pw_loaded` after the page: the offer, then the fill; the master
+  password by common's `askpass_said`, once a session; File > Import passwords..., `passwords_import`);
+  not in the ST edition, nor for a snapshot. After changing them: `make test` (`tests/browse/pwtest.c`),
+  `make hatarigui` (browse: `/site/login.html`), `make hatarifiles`.
 - **Bookmarks** are `src/browse/bookmark.c` (`BOOKMARK.HTM` next to `EWEB.PRG`, Netscape's bookmark
   file; read once a start for the Bookmarks menu, one safe save at each change), listed on
   `about:bookmarks` (`src/browse`). The menu lists as many as fit in the AES's buffer for what is
@@ -299,7 +308,9 @@ AERA Orchestrator stay complete, with the evidence.
   `ui/win.c`; `about:bookmarks?move=I-MARK&to=J-MARK` or `&to=fK`, `bm_move`, `bm_mark`). In Edit,
   a trash can and a pen under each tile (the owner, 10 Dec 2026): `?edit&remove=I-MARK`, and
   `?edit&rename=I-MARK`, whose name `rename_asked` in `ui/main.c` asks for (`rename_dialog`) and
-  gives as `&name=` (`bm_rename`); the tile's menu has both. These changes are made only from
+  gives as `&name=` (`bm_rename`); the tile's menu has both. A pen by each folder's name too (the
+  owner, 12 Dec 2026): `?edit&rename=fK-MARK` (`bm_fmark`, `bm_rename_folder`; not another folder's
+  name). These changes are made only from
   `about:bookmarks` itself (or as the first page), never from a link on a site's page. After
   changing them: `make test` (`bmtest`, `tests/browse/grid.py`), ewrender `--icons DIR
   --fetch-icons`, `make hatarigui`, `make hatarifiles`.

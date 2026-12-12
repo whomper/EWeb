@@ -78,6 +78,9 @@ Pages:
                  answered with 303; /site/echo answers each with a page
                  whose title is what came: "METHOD|Content-Type|body"
                  (CR LF as ~; multipart as its parts, name=value;...)
+  /site/login.html  a login (a user name and a password, POST to /site/echo):
+                 saved passwords (make hatarigui: the offer, the master
+                 password, the fill when it comes again)
   /site/cookie/  cookies: set (one lasting, one for the session, a Secure
                  one that plain HTTP may not set), show (the title is
                  "COOKIE|" and the Cookie header that came), form.html (a
@@ -390,6 +393,12 @@ SITE_TWO = (b"<!DOCTYPE html><html><head><title>Two</title></head><body><p>Back 
 TALL_PAGE = (b"<!DOCTYPE html><html><head><title>Tall</title></head><body style='margin:4px'>"
              b"<form action=/site/echo><input type=image name=at width=400 height=1500 src=logo.png "
              b"alt='the picture button'></form><p>after</p></body></html>\n")
+LOGIN_PAGE = b"""<!DOCTYPE html><html><head><title>Sign in</title></head><body>
+<h1>Sign in</h1>
+<form method=post action="/site/echo"><p>User <input name=user id=u size=20></p>
+<p>Password <input type=password name=pass id=p size=20></p>
+<p><input type=submit value="Sign in"></p></form></body></html>"""
+
 FORM_PAGE = ("<!DOCTYPE html><html><head><meta charset=utf-8><title>Forms</title></head><body>"
              "<form action=/site/echo><p><input name=q value=atari> <input type=submit name=go value=Find></p></form>"
              "<form action=/site/echo method=post><p><input name=user> <input type=password name=pw> "
@@ -834,6 +843,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send(200, " ".join(sorted(ENC_SEEN)).encode(), "text/plain", extra=[("Cache-Control", "no-store")])
         elif p == "/site/form.html":
             self.send(200, FORM_PAGE)
+        elif p == "/site/login.html":
+            self.send(200, LOGIN_PAGE)
         elif p == "/site/tall.html":
             self.send(200, TALL_PAGE)
         elif p == "/site/files.html":

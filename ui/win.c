@@ -4663,6 +4663,25 @@ void win_fit_width(int draw)
 }
 #endif
 
+#ifndef EW_ST
+/* saved passwords (pwui.c): a field filled, drawn again; and a list
+   under it (popup_m), the field brought into view first: the item
+   chosen, -1 none */
+void win_ctl_filled(const fctl *c)
+{
+	ctl_redraw(c);
+}
+
+short win_ctl_list(const fctl *c, const char *const *items, short n)
+{
+	GRECT r;
+	ctl_show(c);
+	if (!ctl_rect(c, &r))
+		return popup_m(cur->r_page.x + 16, cur->r_page.y + 16, items, n);
+	return popup_m(r.x, (short) (r.y + r.h), items, n);
+}
+#endif
+
 /* the last whole draw's time, and the last scroll's, once each (the speed
    build's AESDRAW and AESSCROLL lines, their only caller): last in the
    file, so that the timed build, which keeps them, has win.o's other code

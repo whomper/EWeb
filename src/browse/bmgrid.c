@@ -111,7 +111,7 @@ int bmg_page(SBUF *s, int edit, const char *style)
 		   ".c{display:block;width:52px;height:52px;line-height:52px;font-size:28px;text-align:center;color:#fff}"
 		   ".l{display:block;font-size:12px;line-height:14px;height:28px;overflow:hidden}"
 		   ".ed2{display:flex;justify-content:center;margin-top:3px}"
-		   ".ed2 a{display:block;width:16px;height:16px;margin:0 6px}.ed2 svg{width:16px;height:16px}</style></head><body><h1>Bookmarks</h1>");
+		   ".ed2 a{display:block;width:16px;height:16px;margin:0 6px}.ed2 svg{width:16px;height:16px}.fp{display:inline-block;width:16px;height:16px;margin-left:8px;vertical-align:middle}.fp svg{width:16px;height:16px}</style></head><body><h1>Bookmarks</h1>");
 	if (bm_n > 0)
 		sb_adds(s, edit ? "<a class=ed href=\"about:bookmarks\">Done</a>" :
 			   "<a class=ed href=\"about:bookmarks?edit\">Edit</a>");
@@ -131,6 +131,13 @@ int bmg_page(SBUF *s, int edit, const char *style)
 			if (f < bm_nfolders && bm_folders[f][0]) {
 				sb_adds(s, "<h2>");
 				esc(s, bm_folders[f]);
+				if (edit) {
+					/* a pen by its name that renames it (the owner, 12 Dec 2026) */
+					snprintf(mark, sizeof mark, " <a class=fp href=\"about:bookmarks?edit&rename=f%d-%08lx\" "
+						 "title=Rename>", f, bm_fmark(f));
+					sb_adds(s, mark);
+					sb_adds(s, PEN "</a>");
+				}
 				sb_adds(s, "</h2>");
 			}
 			sb_adds(s, "<div class=g>");

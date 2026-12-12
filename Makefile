@@ -608,7 +608,7 @@ NET_VER   := -DEWEB_VERSION='"$(VERSION_STR)"'
 
 # this computer: ewget, and the same with AddressSanitizer and UBSan for
 # make itest; nettest (make test) plays the servers with fuzz_net.c
-HOSTNET_SRC := $(NET_SRC) $(NETC_SRC) tests/host/plat_posix.c
+HOSTNET_SRC := $(NET_SRC) $(NETC_SRC) common/src/tlscrypto.c tests/host/plat_posix.c
 build/host/bssl/%.o: $(BSSL)/src/%.c
 	@mkdir -p $(@D)
 	$(HOSTCC) -O2 -w -I$(BSSL)/inc -I$(BSSL)/src -c $< -o $@
@@ -641,6 +641,12 @@ build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookma
 	@mkdir -p $(@D)
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
 		-Icommon/src -o $@ $(filter %.c,$^)
+# saved passwords (src/browse/passwd.c) on common's tlscrypto
+build/asan/pwtest: tests/browse/pwtest.c src/browse/passwd.c src/browse/passwd.h common/src/tlscrypto.c \
+		common/src/tlscrypto.h common/src/util.c common/src/futil.c tests/host/plat_posix.c build/host/libbearssl.a
+	@mkdir -p $(@D)
+	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
+		-Icommon/src -I$(BSSL)/inc -o $@ $(filter %.c,$^) build/host/libbearssl.a
 # Tailwind's utilities made by EWeb (src/browse/tw.c), held to Tailwind's
 build/asan/twtest: tests/browse/twtest.c src/browse/tw.c src/browse/tw.h $(GEN)/tw_data.h common/src/inflate.c \
 		common/src/util.c
@@ -1032,7 +1038,8 @@ FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o bui
 # the accessory's parts (EWEB.ACC: DESIGN.md, The accessory), last too
 FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o build/tos/gem/common/accmem.o build/tos/gem/common/twin.o \
               build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/rt/pad_bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o \
-              build/tos/gem/common/winset.o build/tos/rt/pad_end.o
+              build/tos/gem/common/winset.o build/tos/gem/pwui.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o \
+              build/tos/gem/common/askpass.o build/tos/gem/common/eye.o build/tos/rt/pad_end.o
 # common's gem_emu.c (evnt_multi_emu: EmuTOS's repeats of an arrow's click
 # dropped, TOS's held arrows kept; the scroll fix, 1.37), last of all, so that
 # nothing moves after it; pad_end makes the text before the data a whole
@@ -1075,7 +1082,7 @@ tos_EWB_PAD = $(subst build/tos/ewb/gfx/font.o,build/tos/ewb/gfx/font.o build/to
               build/tos/ewb/doc/html.o,build/tos/ewb/doc/html.o build/tos/rt/pad_html.o,$(subst \
               build/tos/ewb/layout/layout.o,build/tos/ewb/layout/layout.o build/tos/rt/pad_layout.o build/tos/rt/pad_layout2.o,$(filter-out \
               build/tos/ewb/browse/tw.o build/tos/ewb/browse/bandcamp.o build/tos/ewb/browse/bmicon.o \
-              build/tos/ewb/browse/bmgrid.o,$(tos_EWB)))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o \
+              build/tos/ewb/browse/bmgrid.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o,$(tos_EWB)))))))) build/tos/tw/tw_ovl.o build/tos/tw/tw_imports.o \
               build/tos/bm/bm_ovl.o build/tos/bm/bm_imports.o build/tos/rt/pad_bmovl.o
 tos_EC_PAD = $(subst build/tos/ec/sheet.o,build/tos/ec/sheet.o build/tos/rt/pad_sheet.o,$(subst \
              build/tos/ec/select.o,build/tos/ec/select.o build/tos/rt/pad_select.o,$(subst \
@@ -1773,7 +1780,7 @@ build/news/NEWS.HTM build/news/NEWS.CSS: tests/bench/mkpage.py
 # places modulo 256, common/tools/profpad.py)
 test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest build/asan/csscmp build/asan/streamtest \
 		build/asan/nettest $(addprefix build/asan/replay_,$(FUZZERS)) build/news/NEWS.HTM \
-		build/asan/ewrender build/asanst/ewrender build/asan/formtest build/asan/cookietest build/asan/bmtest build/asan/twtest build/asan/bctest \
+		build/asan/ewrender build/asanst/ewrender build/asan/formtest build/asan/cookietest build/asan/bmtest build/asan/pwtest build/asan/twtest build/asan/bctest \
 		build/asan/hgtest build/asan/fonttest build/asan/dctest build/asan/pentest build/asan/rftest build/asan/presstest build/asan/enctest build/asan/sitetest build/asan/dltest build/asan/tctest build/asan/c2ptest build/m68k/c2ptest build/asan/cfmathtest binary/EWEB.FNT \
 		build/asan/svgrender build/st/ewebst.elf build/st/picbench.elf build/tos/gem/common/cpucheck.o \
 		build/prof/EWEB.PRG build/prof/EWEBST.PRG binary/EWEBJS.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL
@@ -1787,6 +1794,7 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	python3 tests/cookies/page.py
 	build/asan/bctest
 	build/asan/bmtest build/asan
+	build/asan/pwtest build/asan
 	build/asan/twtest tests/browse/twcases.txt
 	build/asan/hgtest build/asan
 	build/asan/fonttest binary/EWEB.FNT

@@ -51,5 +51,11 @@ unsigned long bm_mark(int i);
 int bm_move(int i, int j, int f);
 /* bookmark i's name changed (UTF-8), saved at once; 0 if the disk won't take it */
 int bm_rename(int i, const char *title);
+/* a folder's mark, as bm_mark a bookmark's (about:bookmarks?edit's pen
+   by a folder's name: ?edit&rename=fK-MARK) */
+unsigned long bm_fmark(int f);
+/* folder f's name changed (UTF-8), saved at once; 0 if it is empty, is
+   another folder's or the disk won't take it */
+int bm_rename_folder(int f, const char *name);
 
 #endif

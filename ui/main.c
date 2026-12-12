@@ -228,6 +228,7 @@ static const MBAR_ITEM m_file[] = {
 	{ "Save page as...", "^S", C_SAVE },
 #ifndef EW_ST
 	{ "Import cookies...", 0, C_IMPORT },	/* (a Mac's Safari's: decided 27 Nov 2026) */
+	{ "Import passwords...", 0, C_PWIMPORT },	/* (Chrome's and Safari's: decided 10 Dec 2026) */
 #endif
 	{ "-", 0, 0 },
 	{ "Reload", "^R", C_RELOAD },
@@ -258,6 +259,9 @@ static const MBAR_ITEM m_view[] = {
 	{ "Forward", "\x01^Z", C_FORWARD },
 	{ "Home", 0, C_HOME },
 	{ "History", "^Y", C_HISTORY },
+#ifndef EW_ST
+	{ "Passwords", 0, C_PASSWORDS },	/* (about:passwords: decided 10 Dec 2026) */
+#endif
 	{ "-", 0, 0 },
 	{ "Larger text", "^+", C_LARGER },
 	{ "Smaller text", "^-", C_SMALLER },
@@ -642,6 +646,8 @@ void menu_update(void)
 	   press then passed over: their menu_ienable at each load's start and
 	   end were 15 ms of a stock Falcon's page shown) */
 	enable(C_IMPORT, 1);
+	enable(C_PWIMPORT, 1);
+	enable(C_PASSWORDS, 1);
 	if (wide_of != &br || wide_at != br.shows) {
 		/* (once a page shown: the site's host found at each event was
 		   10 to 15 ms more of the stock Falcon's About box and Back) */
@@ -2007,21 +2013,27 @@ static char renamed[1024];
 
 void rename_asked(const char *url, int now)
 {
-	const char *q = strstr(url, "rename=");
+	const char *q = strstr(url, "rename="), *was;
 	char name[256], *e;
 	long i;
-	int k, o;
+	int k, o, fold;
 	renamed[0] = 0;
 	if (q == NULL)
 		return;
-	i = strtol(q + 7, &e, 10);
-	if (*e != '-' || i < 0 || i >= bm_n || strtoul(e + 1, NULL, 16) != bm_mark((int) i))
+	fold = q[7] == 'f';	/* (a folder's name: its pen, 12 Dec 2026) */
+	i = strtol(q + 7 + fold, &e, 10);
+	if (*e != '-' || i < 0)
 		return;
-	str_copy(name, bm_list[i].title, sizeof name);
-	if (!rename_dialog(name, sizeof name) || strcmp(name, bm_list[i].title) == 0)
+	if (fold ? i >= bm_nfolders || !bm_folders[i][0] || strtoul(e + 1, NULL, 16) != bm_fmark((int) i) :
+		   i >= bm_n || strtoul(e + 1, NULL, 16) != bm_mark((int) i))
 		return;
-	o = snprintf(renamed, sizeof renamed, "about:bookmarks?%srename=%ld-%08lx&name=",
-		     strstr(br.url, "?edit") != NULL ? "edit&" : "", i, bm_mark((int) i));
+	was = fold ? bm_folders[i] : bm_list[i].title;
+	str_copy(name, was, sizeof name);
+	if (!rename_dialog(name, sizeof name, fold) || strcmp(name, was) == 0)
+		return;
+	o = snprintf(renamed, sizeof renamed, "about:bookmarks?%srename=%s%ld-%08lx&name=",
+		     strstr(br.url, "?edit") != NULL ? "edit&" : "", fold ? "f" : "", i,
+		     fold ? bm_fmark((int) i) : bm_mark((int) i));
 	for (k = 0; name[k] && o < (int) sizeof renamed - 4; k++) {
 		unsigned char c = (unsigned char) name[k];
 		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '.')
@@ -2206,6 +2218,12 @@ static void loaded(int r)
 			win_toolbar();
 			break;
 		}
+		if (strncmp(br.elsewhere, "about:passwords", 15) == 0) {
+			/* (locked: the master password asked for below) */
+			win_address(br.url);
+			win_toolbar();
+			break;
+		}
 		if (strncmp(br.elsewhere, "about:play?", 11) == 0 || strncmp(br.elsewhere, "about:evideo?", 13) == 0) {
 			if (br.elsewhere[6] == 'p')
 				play_tracks(br.elsewhere);	/* (a Bandcamp page's Play: EPlay) */
@@ -2242,6 +2260,10 @@ static void loaded(int r)
 		str_copy(u, renamed, sizeof u);
 		renamed[0] = 0;
 		go(u);		/* (the name given: the grid made again with it) */
+	} else if (r == BR_ELSEWHERE && strcmp(br.elsewhere, "about:passwords?unlock") == 0) {
+		pw_page_unlock();	/* (the master password, then the page) */
+	} else {
+		pw_loaded(fresh && r == BR_SHOWN);	/* (a password's offer, a login form filled) */
 	}
 #endif
 }
@@ -2571,6 +2593,9 @@ void submit(struct fctl *from, struct fctl *by, int32_t x, int32_t y)
 {
 	if (loading)
 		return;
+#ifndef EW_ST
+	pw_submit(from, by);	/* (a password sent: offered to be kept once the page it goes to is in) */
+#endif
 	loading_on();
 	loaded(br_submit(&br, from, by, x, y));
 }
@@ -3139,6 +3164,14 @@ void command(int cmd)
 	case C_IMPORT:
 		if (!loading)
 			cookies_import();
+		break;
+	case C_PWIMPORT:
+		if (!loading)
+			passwords_import();
+		break;
+	case C_PASSWORDS:
+		if (!loading)
+			go("about:passwords");
 		break;
 	case C_WIDE:
 		/* a setting: on the disk at once (6.5); the page laid out again */
@@ -4773,6 +4806,9 @@ acc_closed_now:
 		user_quit = 0;
 		log_event("accessory closed");
 		conn_log_flush();
+#ifndef EW_ST
+		pw_session_end();	/* (the key forgotten: asked again next session, passwords.dat read again) */
+#endif
 		/* the arrow back: the quit's steps ran under the busy bee, and
 		   no program's end puts it back for an accessory (the owner, 1 Dec
 		   2026: the bee stayed after the window closed) */

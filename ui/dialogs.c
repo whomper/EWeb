@@ -932,9 +932,11 @@ int find_dialog(char *words, int size)
 }
 
 #ifndef EW_ST
-/* a bookmark's name, for its tile's pen on about:bookmarks (UTF-8 both ways) */
-int rename_dialog(char *name, int size)
+/* a bookmark's name, for its tile's pen on about:bookmarks, or a folder's,
+   for the pen by its name (UTF-8 both ways) */
+int rename_dialog(char *name, int size, int folder)
 {
-	return ask(" Rename bookmark", "The bookmark's name:", name, size);
+	return folder ? ask(" Rename folder", "The folder's name:", name, size) :
+			ask(" Rename bookmark", "The bookmark's name:", name, size);
 }
 #endif

@@ -594,3 +594,50 @@ int bm_rename(int i, const char *title)
 	bm_changes++;
 	return 1;
 }
+
+unsigned long bm_fmark(int f)
+{
+	const char *u = bm_folders[f];
+	unsigned long h = 2166136261UL;
+	for (; *u; u++)
+		h = ((h ^ (unsigned char) *u) * 16777619UL) & 0xFFFFFFFFUL;
+	return h ^ 0x5a5a5a5aUL;
+}
+
+int bm_rename_folder(int f, const char *name)
+{
+	char *t, *was;
+	size_t n, k;
+	int g;
+	if (f < 0 || f >= bm_nfolders || !bm_folders[f][0] || name == NULL)
+		return 0;
+	while (*name == ' ' || *name == '\t')
+		name++;
+	n = strlen(name);
+	while (n > 0 && (name[n - 1] == ' ' || name[n - 1] == '\t'))
+		n--;
+	if (n == 0)
+		return 0;	/* (no name: the file's own list, not a folder) */
+	if ((t = malloc(n + 1)) == NULL)
+		return 0;
+	memcpy(t, name, n);
+	t[n] = 0;
+	for (k = 0; k < n; k++)
+		if (t[k] == '\r' || t[k] == '\n')
+			t[k] = ' ';
+	for (g = 0; g < bm_nfolders; g++)
+		if (g != f && strcmp(bm_folders[g], t) == 0) {
+			free(t);	/* (another folder's name: two would read as one) */
+			return 0;
+		}
+	was = bm_folders[f];
+	bm_folders[f] = t;
+	if (!save()) {
+		bm_folders[f] = was;
+		free(t);
+		return 0;
+	}
+	free(was);
+	bm_changes++;
+	return 1;
+}

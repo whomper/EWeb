@@ -1062,6 +1062,12 @@ def browse():
             check("forms: a login sent with POST", ev is not None and ev.startswith("shown %secho " % site) and
                   ev.endswith("title POST|application/x-www-form-urlencoded|user=alex&pw=pw&keep=on&lang=en"
                               "&note=a&login=Log+in"), str(r.events()))
+            # (its password offered to be kept: Esc, the alert's last
+            # button, Not now)
+            offer = r.wait(r"passwords offer", 30)
+            r.key(ESC)
+            check("forms: the login's password offered, Not now", offer is not None and
+                  offer.startswith("passwords offer save"), str(r.events()[-4:]))
             r.shot(10)
             # a file sent: Back to the form, its file control clicked (the
             # file selector: TABLES.HTM, next to EWEB.PRG, typed in its
@@ -1088,6 +1094,73 @@ def browse():
                       str(r.events()[-6:]))
             else:
                 check("forms: Back to the form for a file", False, str(ev))
+        # saved passwords (decided 10 Dec 2026): a login sent, Save, a new
+        # master password twice; passwords.dat has neither the user name
+        # nor the password in the clear; the page again: filled at once,
+        # sent as it was filled, nothing offered; about:passwords lists it
+        def login_page():
+            r.key(L, (CTRL,))
+            r.type("127.0.0.1:%d/site/login.html" % HTTP)
+            r.key(RETURN)
+            ev = r.wait(r"shown ", 120)
+            m = re.search(r"area (\d+) (\d+) (\d+) (\d+) top (\d+)", ev or "")
+            return ev, m
+        ev, m = login_page()
+        check("passwords: the login page shown", ev is not None and ev.startswith("shown %slogin.html " % site),
+              str(r.events()[-3:]))
+        if m:
+            area = tuple(int(m.group(i)) for i in range(1, 5))
+            r.mouse.click(*ctl_point(site + "login.html", area, int(m.group(5)), 0))
+            r.type("sam")
+            r.key(TAB)
+            r.type("Falcon030")
+            r.key(RETURN)
+            ev = r.wait(r"shown ", 120)
+            offer = r.wait(r"passwords offer", 30)
+            check("passwords: a login sent, its password offered", ev is not None and
+                  ev.endswith("title POST|application/x-www-form-urlencoded|user=sam&pass=Falcon030") and
+                  offer is not None and offer.startswith("passwords offer save"), str(r.events()[-4:]))
+            r.key(RETURN)			# (Save, the default)
+            ask = r.wait(r"passwords ask new", 30)
+            time.sleep(1)
+            r.shot(84)
+            r.type("a long master")
+            r.key(RETURN)
+            again = r.wait(r"passwords ask again", 30)
+            r.type("a long master")
+            r.key(RETURN)
+            made = r.wait(r"passwords made", 60)
+            saved_at = r.wait(r"passwords saved", 30)
+            dat = os.path.join(hd, "passwords.dat")
+            data = open(dat, "rb").read() if os.path.exists(dat) else b""
+            check("passwords: Save, a master password made (asked twice), the login kept",
+                  ask is not None and again is not None and made is not None and made.startswith("passwords made yes")
+                  and saved_at is not None and data.startswith(b"EWEB PASSWORDS 1") and b"login" not in data
+                  and b"sam" not in data and b"Falcon030" not in data and b"a long master" not in data
+                  and b"http://127.0.0.1:%d" % HTTP in data, "%s %s %r" % (made, saved_at, data[:40]))
+            ev, m = login_page()
+            filled = r.wait(r"passwords filled", 30)
+            time.sleep(1)
+            r.shot(85)
+            check("passwords: the page again, filled at once (the master password not asked again)",
+                  filled is not None and not any(e.startswith("passwords ask") for e in r.events()[-4:]),
+                  str(r.events()[-4:]))
+            if m:
+                area = tuple(int(m.group(i)) for i in range(1, 5))
+                r.mouse.click(*ctl_point(site + "login.html", area, int(m.group(5)), 2))
+                ev = r.wait(r"shown ", 120)
+                time.sleep(2)
+                check("passwords: sent as filled, nothing offered (the same as kept)", ev is not None and
+                      ev.endswith("user=sam&pass=Falcon030") and
+                      not any(e.startswith("passwords offer") for e in r.events()[-3:]), str(r.events()[-3:]))
+            r.key(L, (CTRL,))
+            r.type("about:passwords")
+            r.key(RETURN)
+            ev = r.wait(r"shown ", 60)
+            time.sleep(1)
+            r.shot(86)
+            check("passwords: about:passwords lists it", ev is not None and ev.startswith("shown about:passwords ")
+                  and ev.endswith("title Passwords"), str(ev))
         # saving: the page shown (^S, the file selector's OK), a link's
         # file (Alternate-click), a file EWeb doesn't show (opened)
         def saved(name):
@@ -1381,7 +1454,7 @@ def browse():
                                                                           "\u00f2\u00e5\u00ec\u00ed"),
               str(r.events()))
         r.mouse.move(16 + 8 * len(" EWeb  File  Edit  Vi"), 5)	# the View menu, dropped
-        r.mouse.click(16 + 8 * len(" EWeb  File  Edit  View"), 19 + 9 * 16 + 8)	# Encoding... (Desktop width above it since 1.29)
+        r.mouse.click(16 + 8 * len(" EWeb  File  Edit  View"), 19 + 10 * 16 + 8)	# Encoding... (Desktop width above it since 1.29, Passwords since 1.42)
         time.sleep(1)
         for _ in range(5):		# Auto, UTF-8, Western twice, Hebrew (Windows-1255)
             r.key(DOWN)
@@ -1399,7 +1472,7 @@ def browse():
         # (windows-1255, chosen above), nothing read back or fetched
         n = len(r.events())
         r.mouse.move(16 + 8 * len(" EWeb  File  Edit  Vi"), 5)	# the View menu, dropped
-        r.mouse.click(16 + 8 * len(" EWeb  File  Edit  View"), 19 + 10 * 16 + 8)	# Page source
+        r.mouse.click(16 + 8 * len(" EWeb  File  Edit  View"), 19 + 11 * 16 + 8)	# Page source
         ev = r.wait(r"shown view-source:", 120)
         time.sleep(2)
         r.shot(17)
