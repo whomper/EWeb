@@ -709,7 +709,10 @@ def make_picture(data, fit, deep=False):
                 out, "PNG", optimize=True, pnginfo=info)
             body, ctype = out.getvalue(), "image/png"
         else:
-            im.save(out, "JPEG", quality=90 if deep else 80, optimize=True, progressive=False)
+            # a source that wasn't a JPEG has its colours whole: keep them
+            # (4:4:4; 4:2:0 smeared coloured text in a WebP, 12 Dec 2026)
+            im.save(out, "JPEG", quality=90 if deep else 80, optimize=True, progressive=False,
+                    subsampling=2 if fmt in ("JPEG", "MPO") else 0)
             jpg = out.getvalue()
             com = b"webgate " + mark.encode()
             # the comment first, after SOI (Pillow before 9.4 can't write one)

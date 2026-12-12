@@ -97,6 +97,27 @@ def heard(said, text, seconds=3):
 
 
 
+class ChromaTest(unittest.TestCase):
+    def test_a_webp_keeps_its_colours_whole(self):
+        """a picture that wasn't a JPEG is made a JPEG at 4:4:4, so coloured
+        text on white isn't smeared (a WebP screenshot, 12 Dec 2026); a JPEG
+        keeps 4:2:0"""
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (640, 480), "white")
+        d = ImageDraw.Draw(im)
+        for y in range(20, 460, 24):
+            d.text((10, y), "movem.l d0-d7/a0-a6,-(sp)", fill=(220, 0, 0))
+        for fmt, want in (("WEBP", 0), ("JPEG", 2)):
+            src = io.BytesIO()
+            im.save(src, fmt, quality=80)
+            made = webgate.make_picture(src.getvalue(), 616)
+            self.assertIsNotNone(made, fmt)
+            out = Image.open(io.BytesIO(made[0]))
+            self.assertEqual(out.format, "JPEG", fmt)
+            from PIL import JpegImagePlugin
+            self.assertEqual(JpegImagePlugin.get_sampling(out), want, fmt)
+
+
 class LiveNumberTest(unittest.TestCase):
     def test_one_tenth_two_pages(self):
         """two live view pages in one tenth of a second (without Nagle's
