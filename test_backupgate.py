@@ -167,6 +167,10 @@ class Gate(unittest.TestCase):
         # the log: who and how many, never a file's or a set's name
         self.assertTrue(any("backed up: 4 files" in l for l in LOG), LOG)
         self.assertFalse(any("BUDGET" in l or "Documents" in l for l in LOG), LOG)
+        # and the pieces' times: how many, how long arriving, stored, and the wait for the Atari between them
+        # (pieces of 8 KB: BUDGET.XLS in 9, NOTES.DOC, EMPTY.TXT and the letter in one each)
+        self.assertTrue(any("the backup: 12 pieces, 68 KB: arriving " in l and "waiting for the Atari" in l
+                            for l in LOG), LOG)
 
     def test_unchanged_files_are_shared_and_deleted_ones_kept(self):
         a, s = "ST", "Shared"
@@ -227,6 +231,17 @@ class Gate(unittest.TestCase):
         st, out, _ = self.req("POST", "/v1/begin?" + q(a=a, s=s), b"")
         self.assertEqual(out, b"EBACKUP 1 partial 0\n")
         self.req("POST", "/v1/abort?" + q(a=a, s=s), b"")
+
+    def test_a_backup_cut_short_has_its_times_said_at_the_next_begin(self):
+        a, s = "Falcon", "Cut"
+        self.assertEqual(self.req("POST", "/v1/begin?" + q(a=a, s=s), b"")[0], 200)
+        st, out, _ = self.req("POST", "/v1/put?" + q(a=a, s=s, p="C:\\X", off=0, size=20000, date=0, time=0,
+                                                       attr=0), bytes(8192))
+        self.assertEqual((st, out), (200, b"at 8192\n"))
+        LOG.clear()
+        self.assertEqual(self.req("POST", "/v1/begin?" + q(a=a, s=s), b"")[0], 200)
+        self.assertTrue(any("the backup before, cut short: 1 piece, 8 KB" in l for l in LOG), LOG)
+        self.assertFalse(any("Cut" in l or "C:\\X" in l for l in LOG), LOG)
 
     def test_a_backup_cut_short_goes_on(self):
         a, s = "Falcon", "Resume"

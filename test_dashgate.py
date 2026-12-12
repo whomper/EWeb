@@ -27,6 +27,28 @@ def wait_for(cond, seconds=3):
     return False
 
 
+class TimeMachineShownTest(unittest.TestCase):
+    """the dashboard's Settings say Time Machine's share: its folder and
+    size, or off (decided 10 Dec 2026)"""
+
+    def test_shown(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(d, True))
+        saved = dashgate.Config.smb_conf
+        dashgate.Config.smb_conf = os.path.join(d, "smb.conf")
+        self.addCleanup(lambda: setattr(dashgate.Config, "smb_conf", saved))
+
+        def html():
+            st = {"settings": dashgate.settings({"ftp": {"args": []}}),
+                  "services": [{"key": "ftp", "state": "running"}], "gateway": {"where": "systemd"}}
+            return dashgate.part_settings(st)
+        self.assertIn("<dt>Time Machine</dt><dd class=\"\">off</dd>", html())
+        with open(dashgate.Config.smb_conf, "w") as f:
+            f.write("[global]\n\n[TimeMachine]\n   comment = AERA Time Machine\n   path = /mnt/disk/tm\n"
+                    "   fruit:time machine = yes\n   fruit:time machine max size = 500G\n")
+        self.assertIn("/mnt/disk/tm, up to 500 GB", html())
+
+
 class AutoUpdateShownTest(unittest.TestCase):
     """the dashboard's Settings say the automatic update: every N hours, or
     off; not in Docker, where a release is a new image"""
