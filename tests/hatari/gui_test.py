@@ -91,7 +91,7 @@ CTRL, SHIFT = 0x1D, 0x2A
 L, Q, C, S, D, B, ALT = 0x26, 0x10, 0x2E, 0x1F, 0x20, 0x30, 0x38
 Y, F, G, A, N, W, U, R = 0x15, 0x21, 0x22, 0x1E, 0x31, 0x11, 0x16, 0x13
 COMMA, ESC = 0x33, 0x01
-RETURN, UNDO, DOWN, SPACE, TAB = 0x1C, 0x61, 0x50, 0x39, 0x0F
+RETURN, UNDO, DOWN, SPACE, TAB, UP = 0x1C, 0x61, 0x50, 0x39, 0x0F, 0x48
 BACKSPACE, LEFT, RIGHT = 0x0E, 0x4B, 0x4D
 
 # the keys for a URL's characters on the US keyboard: Hatari's keypress
@@ -1153,6 +1153,28 @@ def browse():
                 check("passwords: sent as filled, nothing offered (the same as kept)", ev is not None and
                       ev.endswith("user=sam&pass=Falcon030") and
                       not any(e.startswith("passwords offer") for e in r.events()[-3:]), str(r.events()[-3:]))
+            # Fill saved login... (the owner, 12 Dec 2026): the user name
+            # changed by hand, then the field's menu (a right-click, Up to
+            # its last item, Return) fills the saved login over it
+            ev, m = login_page()
+            r.wait(r"passwords filled", 30)
+            if m:
+                area = tuple(int(m.group(i)) for i in range(1, 5))
+                pt = ctl_point(site + "login.html", area, int(m.group(5)), 0)
+                r.mouse.click(*pt)
+                r.type("xyz")
+                r.mouse.click(*pt, button="3")
+                time.sleep(1)
+                r.shot(87)
+                r.key(UP)
+                r.key(RETURN)
+                asked = r.wait(r"passwords fill asked", 30)
+                filled = r.wait(r"passwords filled", 30)
+                r.mouse.click(*ctl_point(site + "login.html", area, int(m.group(5)), 2))
+                ev = r.wait(r"shown ", 120)
+                check("passwords: Fill saved login... in a field's menu fills it over what was typed",
+                      asked is not None and filled is not None and ev is not None and
+                      ev.endswith("user=sam&pass=Falcon030"), "%s %s %s" % (asked, filled, ev))
             r.key(L, (CTRL,))
             r.type("about:passwords")
             r.key(RETURN)

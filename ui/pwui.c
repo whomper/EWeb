@@ -8,7 +8,8 @@
  * kept for a moment, then the offer Save / Never / Not now once the page it
  * goes to is shown (a changed password offered as an update); a page of a
  * site with saved logins filled at once with one, or a list under the user
- * name field with several; File > Import passwords... (Chrome's and
+ * name field with several, a snapshot's too and after a press, and by hand
+ * from a field's Fill saved login... (12 Dec 2026); File > Import passwords... (Chrome's and
  * Safari's CSV), then the offer to delete the file; about:passwords' lock.
  * The passwords themselves never in the log (7.3). A file of its own,
  * linked last: EWEB.PRG's code stays where the speed rig had it. Not in
@@ -174,22 +175,35 @@ static void fill_login(fctl *uf, fctl *pf, int i)
 	log_event("passwords filled");
 }
 
-/* a page shown: its login form filled from the logins saved for its site */
-static void fill_page(void)
+/* a page shown: its login form filled from the logins saved for its site;
+   asked (the field's menu, Fill saved login...): its fields filled even
+   when they have something in them, the master password asked for again
+   if it was declined, and said when the site has none. A snapshot's form
+   too (the owner, 12 Dec 2026): it is EWeb's fields, sent by the
+   Gateway's browser as if typed */
+static void fill_page(int asked)
 {
 	char origin[PW_ORIGIN];
 	fctl *uf = NULL, *pf;
 	int i, n = 0;
-	if (br.d == NULL || br.snapshot || !pw_origin(br.url, origin, sizeof origin))
-		return;	/* (a snapshot's forms are the Pi's browser's) */
-	if (login_fields(&uf, 1) == NULL)
+	if (br.d == NULL || !pw_origin(br.url, origin, sizeof origin))
+		return;
+	if (login_fields(&uf, !asked) == NULL)
 		return;	/* (no login form: passwords.dat not read, 6.5) */
 	pw_open();
-	if (pw_find(origin, 0) < 0)
+	if (pw_find(origin, 0) < 0) {
+		if (asked) {
+			char site[40];
+			atari_text(strstr(origin, "://") + 3, site, sizeof site);
+			alert(1, "[1][No login is saved|for %.30s.][ OK ]", site);
+		}
 		return;
+	}
+	if (asked)
+		declined = 0;
 	if (!pw_unlocked() && (declined || !unlock()))
 		return;
-	if ((pf = login_fields(&uf, 1)) == NULL)	/* (the page may have changed meanwhile) */
+	if ((pf = login_fields(&uf, !asked)) == NULL)	/* (the page may have changed meanwhile) */
 		return;
 	for (i = -1; (i = pw_find(origin, i + 1)) >= 0;)
 		n++;
@@ -225,7 +239,7 @@ void pw_submit(struct fctl *from, struct fctl *by)
 	struct fctl *c, *u = NULL, *f = by ? by : from;
 	int i;
 	forget_sent();
-	if (f == NULL || br.snapshot || !pw_origin(br.url, sent_origin, sizeof sent_origin)) {
+	if (f == NULL || !pw_origin(br.url, sent_origin, sizeof sent_origin)) {
 		sent_origin[0] = 0;
 		return;
 	}
@@ -292,7 +306,30 @@ void pw_loaded(int shown)
 filled:
 	if (!shown)
 		return;
-	fill_page();
+	fill_page(0);
+}
+
+/* a snapshot's press drawn (what it changed put in the page: a login box
+   a script opened): its login form filled as a page's is */
+void pw_changed(void)
+{
+	fill_page(0);
+}
+
+/* whether the page has a login form (a password field): Fill saved
+   login... in a field's menu */
+int pw_fill_item(void)
+{
+	fctl *uf;
+	return br.d != NULL && login_fields(&uf, 0) != NULL;
+}
+
+/* Fill saved login...: the site's saved logins into its login form, one
+   chosen from a list when there are several */
+void pw_fill_asked(void)
+{
+	log_event("passwords fill asked");
+	fill_page(1);
 }
 
 /* about:passwords asked for while locked: the master password, then the page */

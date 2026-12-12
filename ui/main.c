@@ -2334,6 +2334,8 @@ int page_press(int32_t x, int32_t y)
 	scripted(r, load);
 	if (r != BRJ_LOAD)
 		win_status("");		/* (its "Pressing it..." gone: the page at rest) */
+	if (r == BRJ_DRAWN)
+		pw_changed();		/* (a login box the press opened, filled) */
 	return r != BRJ_NONE;
 }
 

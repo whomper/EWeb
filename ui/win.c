@@ -3571,9 +3571,9 @@ static void context_menu(short mx, short my)
 			clip_said(clip_put(a, (long) strlen(a)));
 		}
 	} else if (rect_hit(&cur->r_page, mx, my)) {
-		const char *items[6];
+		const char *items[8];
 		static char back[40], fwd[40];
-		short r;
+		short r, n = 6;
 		/* (greyed when they can't be used: popup.h's '~'; a tick
 		   there was a fault, the UI standards' MD22) */
 		snprintf(back, sizeof back, "%sBack           Undo", br_can_back(&br) ? "" : "~");
@@ -3584,13 +3584,30 @@ static void context_menu(short mx, short my)
 		items[3] = "-";
 		items[4] = sel_now() ? "Copy             ^C" : "Copy the text    ^C";
 		items[5] = "Select all       ^A";
-		r = popup_m(mx, my, items, 6);
+#ifndef EW_ST
+		{
+			/* a field of a login form: Fill saved login... (the owner,
+			   12 Dec 2026), the site's saved logins into it, a list
+			   when there are several */
+			fctl *fc = br.p ? page_ctl_at(br.p, mx - cur->r_page.x + cur->left,
+						      my - cur->r_page.y + cur->top, NULL) : NULL;
+			if (fc != NULL && (fc->kind == FC_TEXT || fc->kind == FC_PASSWORD) && pw_fill_item()) {
+				items[6] = "-";
+				items[7] = "Fill saved login...";
+				n = 8;
+			}
+		}
+#endif
+		r = popup_m(mx, my, items, n);
 		switch (r) {
 		case 0: command(C_BACK); break;
 		case 1: command(C_FORWARD); break;
 		case 2: command(C_RELOAD); break;
 		case 4: win_clip(CLIP_COPY); break;
 		case 5: win_select_all(); break;
+#ifndef EW_ST
+		case 7: pw_fill_asked(); break;
+#endif
 		}
 	}
 }

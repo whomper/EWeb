@@ -287,8 +287,8 @@ aren't in its file, so they don't come.
 ## Saved passwords
 
 EWeb keeps the passwords you sign in with, as a Mac does, and fills
-them in the next time (not in the ST edition, `EWEBST.PRG`, nor in a
-page shown through the Gateway's browser, whose forms are filled there).
+them in the next time, on pages through the Gateway's browser too (not
+in the ST edition, `EWEBST.PRG`).
 
 - **Saving.** When you send a form with a password, EWeb asks, once the
   next page is shown: **Save**, **Never** (never for this site) or **Not
@@ -310,7 +310,12 @@ page shown through the Gateway's browser, whose forms are filled there).
   so a long master password is what keeps the file safe.
 - **Filling.** On a page of a site with one saved login, EWeb fills the
   user name and the password at once; with several, it shows their user
-  names in a list under the user name field: choose one.
+  names in a list under the user name field: choose one. A login box a
+  button opens on a page through the Gateway's browser is filled the same
+  way. When nothing was filled (a login form a site's script made after
+  the page came, or a field you changed), right-click the user name or
+  password field and choose **Fill saved login...**: EWeb fills the site's saved login, or lets you choose one,
+  and says so when it has none for the site.
 - **Importing.** **File > Import passwords...** takes the file Chrome
   (Settings > Passwords > Export) or Safari and the Mac's Passwords app
   (File > Export) save, a `.csv`. EWeb says how many it took and offers

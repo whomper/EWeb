@@ -6184,7 +6184,7 @@ bytes free beside two small probes, 1,122,928 with it.
 ## Saved passwords (decided 10 Dec 2026)
 
 The owner's decisions, 10 Dec 2026, for 1.42 (released whole with that release's other work; not in the
-ST edition, which is frozen, nor in snapshots from the Pi's browser, whose forms are filled on the Pi):
+ST edition, which is frozen; snapshots from the Pi's browser too since 1.43, below):
 
 - **Kept** in `passwords.dat` next to `EWEB.PRG`, each login (the site's origin, the user name, the
   password) encrypted under a **master password**, asked once a session when EWeb first fills or saves a
@@ -6195,6 +6195,12 @@ ST edition, which is frozen, nor in snapshots from the Pi's browser, whose forms
   Safari; a changed password for a saved login is offered as an update.
 - **Filled** at once on a page of a saved origin with one login; with several, a list under the user
   name field.
+- **In snapshots and by hand** (the owner, 12 Dec 2026, for 1.43, after a Bandcamp login through the
+  Pi's browser that nothing filled): a snapshot's form is EWeb's fields, sent by the Pi's browser as
+  if typed, so it is filled and offered as a page's is, and after a press whose changes open a login
+  box (`pw_changed`); and a login form's field has **Fill saved login...** in its menu (`pw_fill_asked`:
+  filled over what is in it, the master password asked again if it was declined, a word when the site
+  has none), for a form a script made after the page came.
 - **Imported** by File > Import passwords...: the CSV that Chrome and Safari (or the Mac's Passwords
   app) export, then the offer to delete that file, which holds every password in the clear.
 - **Listed** on `about:passwords`, where a login is deleted.
