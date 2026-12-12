@@ -509,14 +509,18 @@ PAD_BSS_alert2 := 256
 # makes 256 are 0 (the same modulo 256): EWEB.PRG no bigger than it must be,
 # 1.22's stock Falcon under NVDI having had a few KB to spare for the big
 # page's reload (gui_test's falcon4)
-PAD_win := 0
+# 1.42's: main.c grew 112 bytes modulo 256 (2291faf); main3's 144 puts
+# draw.o, screen.o and win.o back at 1.41's places (to_planes at 14, its
+# 126 the pictures' page 15-20 ms slower to draw under NVDI) and win's 112
+# leaves what follows win.o where it is
+PAD_win := 112
 PAD_RO_win := 4
 PAD_BSS_win := 252
 PAD_fixpen := 24
 # 1.24's: none now (main.c pads its own changed functions, MAIN_PAD)
 # (profpad's size against 1.23's ELF and map; the other changed objects
 # carry their own never-run bytes, below)
-PAD_main3 := 0
+PAD_main3 := 144
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
 PAD_BSS_main3 := 36
