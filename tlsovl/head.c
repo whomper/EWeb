@@ -13,6 +13,7 @@
 #include "plat.h"
 #include "tls.h"
 #include "tlsovl.h"
+#include "tlscrypto.h"
 
 #ifndef TLSOVL_VERSION
 #define TLSOVL_VERSION "0.0"
@@ -64,7 +65,11 @@ const TLS_OVL tlsovl = {
 	tls_forget_sessions, tls_load_anchors, tls_anchor_count, tls_free_anchors,
 	tls_start, tls_read, tls_write, tls_close, tls_describe, tls_ec_fast,
 	falcon_dsp_use, falcon_dsp_state, falcon_dsp_ec_use, falcon_dsp_ec_state,
-	tls_waiting
+	tls_waiting,
+	tlsc_sha1, tlsc_sha256, tlsc_sha512, tlsc_aes_ige, tlsc_modexp, tlsc_modexp_by,
+	(void (*)(void *, const void *, size_t, const void *, size_t, unsigned long))tlsc_pbkdf2_begin,
+	(unsigned long (*)(void *, unsigned long))tlsc_pbkdf2_step,
+	(void (*)(void *, unsigned char *))tlsc_pbkdf2_end
 };
 
 /* ---- the program's, through TLS_HOST ---- */

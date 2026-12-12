@@ -13,6 +13,7 @@
  *
  *     test_ovl TLS.OVL
  */
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -594,7 +595,8 @@ static void entries(const char *built, const char *committed)
 		return;
 	}
 	t = be32(file + 2);
-	check((file[28 + 6] << 8 | file[28 + 7]) == 84, "the built table holds `waiting`: 84 bytes");
+	/* 1.26 adds nine entries after `waiting` (tlscrypto.h): 120 bytes */
+	check((file[28 + 6] << 8 | file[28 + 7]) == 120, "the built table holds `waiting` and 1.26's nine: 120 bytes");
 	check(be32(file + 28 + 80) != 0 && be32(file + 28 + 80) < (uint32_t)t, "`waiting` points into its code");
 	fx = file + 28 + t + be32(file + 6) + be32(file + 14);
 	at = (long)be32(fx);	/* (as real() walks them: 1 a step of 254 alone) */
@@ -615,6 +617,10 @@ static void entries(const char *built, const char *committed)
 	      "an overlay of the first table: taken, without `waiting` (tls_waiting -1)");
 	o.size = (short)sizeof(TLS_OVL);
 	check(TLSOVL_HAS(&o, waiting), "an overlay of 1.24's table: `waiting` there");
+	check(TLSOVL_HAS(&o, pbkdf2_end), "an overlay of 1.26's table: tlscrypto's entries there");
+	o.size = (short)offsetof(TLS_OVL, sha1);
+	check(TLSOVL_HAS(&o, waiting) && !TLSOVL_HAS(&o, pbkdf2_end),
+	      "an overlay of 1.24's table: `waiting`, no tlscrypto (tlsc_have 0)");
 	free(file);
 	free(old);
 }
