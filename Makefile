@@ -1844,6 +1844,7 @@ test: build/host/aerajsc build/asan/nsbench build/asan/hebtest build/asan/ectest
 	python3 tests/layout/planes.py build/asan/ewrender binary/EWEB.FNT build/asanst/ewrender
 	python3 tests/layout/contrast.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/narrow.py build/asan/ewrender binary/EWEB.FNT
+	python3 tests/layout/tick.py build/asan/ewrender binary/EWEB.FNT
 	python3 tests/layout/snap.py build/asan/ewrender binary/EWEB.FNT
 
 # SVG (src/svg, EWeb's own reader and rasteriser): tests/svg/svgrender

@@ -1809,6 +1809,29 @@ static void label(canvas *cv, const dl_item *d, const char *s, int32_t x, int ce
 	vfree(&v);
 }
 
+/* a pen of t by t pixels from (x0,y0) to (x1,y1), in 1/16 pixels */
+static void stroke(canvas *cv, int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t t, uint32_t rgb)
+{
+	int32_t dx = x1 - x0, dy = y1 - y0, n, i;
+	n = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
+	n = n / 16 + 1;
+	for (i = 0; i <= n; i++)
+		cv_fill(cv, (x0 + dx * i / n) / 16 - t / 2, (y0 + dy * i / n) / 16 - t / 2, t, t, rgb);
+}
+
+/* a checked box's tick, inside its frame */
+static void tick(canvas *cv, const dl_item *d)
+{
+	int32_t s = d->w < d->h ? d->w : d->h, x = d->x + (d->w - s) / 2, y = d->y + (d->h - s) / 2;
+	int32_t t = s / 6 < 2 ? (s < 8 ? 1 : 2) : s / 6;
+	uint32_t rgb = d->rgb & 0xffffff;
+	/* (from 22%,52% down to 42%,72%, up to 78%,28%) */
+	stroke(cv, (x * 100 + s * 22) * 16 / 100, (y * 100 + s * 52) * 16 / 100, (x * 100 + s * 42) * 16 / 100,
+	       (y * 100 + s * 72) * 16 / 100, t, rgb);
+	stroke(cv, (x * 100 + s * 42) * 16 / 100, (y * 100 + s * 72) * 16 / 100, (x * 100 + s * 78) * 16 / 100,
+	       (y * 100 + s * 28) * 16 / 100, t, rgb);
+}
+
 static void control(canvas *cv, const dl_item *d, fctl *c)
 {
 	char lab[256];
@@ -1845,7 +1868,14 @@ static void control(canvas *cv, const dl_item *d, fctl *c)
 		clip_x1 = d->x + d->w - 3 - cv->ox;
 		label(cv, d, lab, d->x + 3, 0);
 		break;
-	default:		/* buttons, boxes */
+	case FC_CHECKBOX:
+		/* a tick as big as the box, in strokes a sixth of it, as
+		   browsers draw theirs: the font's tick at the page's size was
+		   a speck in a big box (the owner's photo, 10 Dec 2026) */
+		if (c->checked)
+			tick(cv, d);
+		break;
+	default:		/* buttons, radio buttons */
 		form_label(c, lab, sizeof lab);
 		label(cv, d, lab, 0, 1);
 	}

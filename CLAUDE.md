@@ -258,8 +258,9 @@ AERA Orchestrator stay complete, with the evidence.
 - **Forms** are `src/doc/form.c` (each control's state, kept with the document; what a form sends,
   after the HTML Standard), drawn from that state by `src/gfx/canvas.c` (DL_CTL items, Hebrew right
   to left), sent by `br_submit` (`src/browse`), edited in `ui/win.c`. After changing them: `make test`
-  (`tests/forms/cases.txt`, worked out from the standard), `make itest` (`/site/form.html`), `make
-  hatarigui`.
+  (`tests/forms/cases.txt`, worked out from the standard; `tests/layout/tick.py`: a ticked box's tick
+  drawn as big as the box, `tick` in `canvas.c`, the owner's photo of 10 Dec 2026), `make itest`
+  (`/site/form.html`), `make hatarigui`.
 - **Cookies** are `src/net/cookie.c` (RFC 6265bis; hooked into `http.c` by `src/browse`), kept in
   `COOKIES.TXT` next to `EWEB.PRG`, values encrypted with `EWEB.KEY` (common's `secret.c`), each kept sealed as its bytes and decrypted
   only when first sent (`plain`: 3,000 decrypted at a start were 114 M 68030 instructions), the store held

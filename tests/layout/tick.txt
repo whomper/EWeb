@@ -1,0 +1,19 @@
+page 608 x 108, background ffffff, 21 items, 0 links, title "ticks"
+fill 6,15 16x16 #ffffff
+fill 6,15 16x1 #808080
+fill 6,30 16x1 #808080
+fill 6,15 1x16 #808080
+fill 21,15 1x16 #808080
+text 25,30 184x12 #000000 sans9 link 0 "Remember me (a forum's login, 11 px)"
+fill 6,41 16x16 #ffffff
+fill 6,41 16x1 #808080
+fill 6,56 16x1 #808080
+fill 6,41 1x16 #808080
+fill 21,41 1x16 #808080
+text 25,56 105x12 #000000 sans9 link 0 "Hide my online status"
+fill 6,71 16x16 #ffffff
+fill 6,71 16x1 #808080
+fill 6,86 16x1 #808080
+fill 6,71 1x16 #808080
+fill 21,71 1x16 #808080
+text 26,86 52x17 #000000 sans13 link 0 "at 16 px"
