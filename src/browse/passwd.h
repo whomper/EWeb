@@ -56,7 +56,8 @@ const char *pw_site(int i);
 /* the i-th login's user name and password (either may be NULL): 1, or 0
    when locked or it doesn't open */
 int pw_get(int i, char *user, int usize, char *pass, int psize);
-/* the first login for origin at or after `from`, -1 none */
+/* the first login for origin's site (its domain: pw_find matches
+   www.example.co.uk's at forum.example.co.uk) at or after `from`, -1 none */
 int pw_find(const char *origin, int from);
 /* the login for origin with this user name, -1 none (needs the key) */
 int pw_find_user(const char *origin, const char *user);

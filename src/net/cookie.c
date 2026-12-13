@@ -185,8 +185,8 @@ int ck_date(const char *s, long long *t)
 /* ---------------------------------------------------------------- sites and domains */
 
 /* second-level public suffixes (the Public Suffix List's commonest, and
-   a few hosts that give each user a site of their own) */
-static const char *const suffixes[] = {
+   a few hosts that give each user a site of their own; passwd.c's too) */
+const char *const ck_suffixes[] = {
 	"co.il", "org.il", "ac.il", "gov.il", "net.il", "muni.il", "k12.il", "idf.il",
 	"co.uk", "org.uk", "ac.uk", "gov.uk", "ltd.uk", "plc.uk", "me.uk", "net.uk",
 	"com.au", "net.au", "org.au", "edu.au", "gov.au", "co.nz", "org.nz", "net.nz",
@@ -213,8 +213,8 @@ static int is_public(const char *d)
 	int i;
 	if (strchr(d, '.') == NULL)
 		return 1;
-	for (i = 0; suffixes[i] != NULL; i++)
-		if (strcmp(d, suffixes[i]) == 0)
+	for (i = 0; ck_suffixes[i] != NULL; i++)
+		if (strcmp(d, ck_suffixes[i]) == 0)
 			return 1;
 	return 0;
 }
@@ -234,8 +234,8 @@ static const char *site_of(const char *h)
 	if (last1 == NULL)
 		return h;
 	two = last2 ? last2 + 1 : h;
-	for (i = 0; suffixes[i] != NULL; i++)
-		if (strcmp(two, suffixes[i]) == 0) {
+	for (i = 0; ck_suffixes[i] != NULL; i++)
+		if (strcmp(two, ck_suffixes[i]) == 0) {
 			/* the label before them too */
 			if (two == h)
 				return h;

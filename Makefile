@@ -461,7 +461,7 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 114
 PAD_BSS_acc := 2
-PAD_end := 128
+PAD_end := 96
 PAD_STR_end := 175
 PAD_STRB_end := 0x7c
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
@@ -657,11 +657,11 @@ build/asan/bmtest: tests/browse/bmtest.c src/browse/bookmark.c src/browse/bookma
 	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
 		-Icommon/src -o $@ $(filter %.c,$^)
 # saved passwords (src/browse/passwd.c) on common's tlscrypto
-build/asan/pwtest: tests/browse/pwtest.c src/browse/passwd.c src/browse/passwd.h common/src/tlscrypto.c \
-		common/src/tlscrypto.h common/src/util.c common/src/futil.c tests/host/plat_posix.c build/host/libbearssl.a
+# (with the network's code: ck_suffixes, a login's site)
+build/asan/pwtest: tests/browse/pwtest.c src/browse/passwd.c src/browse/passwd.h $(HOSTNET_SRC) $(NET_HDRS) \
+		build/host/libbearssl.a
 	@mkdir -p $(@D)
-	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) -Isrc -Isrc/browse \
-		-Icommon/src -I$(BSSL)/inc -o $@ $(filter %.c,$^) build/host/libbearssl.a
+	$(HOSTCC) -O1 -g -std=gnu99 $(SAN) -fno-sanitize-recover=undefined $(NET_WARN) $(NET_INC) -Isrc/browse -o $@ $(filter %.c,$^) build/host/libbearssl.a
 # Tailwind's utilities made by EWeb (src/browse/tw.c), held to Tailwind's
 build/asan/twtest: tests/browse/twtest.c src/browse/tw.c src/browse/tw.h $(GEN)/tw_data.h common/src/inflate.c \
 		common/src/util.c

@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cookie.h"
 #include "passwd.h"
 #include "plat.h"
 #include "tlscrypto.h"
@@ -447,11 +448,71 @@ int pw_get(int i, char *user, int usize, char *pass, int psize)
 	return ok;
 }
 
+/* an origin's host, without its port (an address in brackets whole) */
+static int host_of(const char *origin, char *h, int size)
+{
+	const char *s = strstr(origin, "://"), *e;
+	if (s == NULL)
+		return 0;
+	s += 3;
+	e = *s == '[' ? strchr(s, ']') : NULL;
+	e = e != NULL ? e + 1 : s + strcspn(s, ":");
+	if (e - s >= size)
+		return 0;
+	memcpy(h, s, (size_t)(e - s));
+	h[e - s] = 0;
+	return 1;
+}
+
+/* a host's site, as cookie.c's site_of: its last two labels, three
+   under one of ck_suffixes (its own copy, so that cookie.c's code stays
+   where the speed rig had it), an address whole */
+static const char *site_of(const char *h)
+{
+	const char *last1 = NULL, *last2 = NULL, *q, *two;
+	int i;
+	for (q = h; (*q >= '0' && *q <= '9') || *q == '.'; q++)
+		;
+	if (!*q || strchr(h, ':') != NULL)
+		return h;	/* (an address) */
+	for (q = h; *q; q++)
+		if (*q == '.') {
+			last2 = last1;
+			last1 = q;
+		}
+	if (last1 == NULL)
+		return h;
+	two = last2 ? last2 + 1 : h;
+	for (i = 0; ck_suffixes[i] != NULL; i++)
+		if (strcmp(two, ck_suffixes[i]) == 0) {
+			if (two == h)
+				return h;
+			q = two - 1;
+			while (q > h && q[-1] != '.')
+				q--;
+			return q;
+		}
+	return two;
+}
+
+/* a login saved at `saved` offered at `origin`: the same site, by its
+   domain (www.example.co.uk's at forum.example.co.uk: the owner, 13 Dec
+   2026), never one saved on a secure page to a page that isn't */
+static int site_match(const char *saved, const char *origin)
+{
+	char a[PW_ORIGIN], b[PW_ORIGIN];
+	if (strcmp(saved, origin) == 0)
+		return 1;
+	if (strncmp(saved, "https://", 8) == 0 && strncmp(origin, "https://", 8) != 0)
+		return 0;
+	return host_of(saved, a, sizeof a) && host_of(origin, b, sizeof b) && strcmp(site_of(a), site_of(b)) == 0;
+}
+
 int pw_find(const char *origin, int from)
 {
 	int i;
 	for (i = from < 0 ? 0 : from; i < nlist; i++)
-		if (strcmp(list[i].origin, origin) == 0)
+		if (site_match(list[i].origin, origin))
 			return i;
 	return -1;
 }

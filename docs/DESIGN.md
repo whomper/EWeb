@@ -6195,6 +6195,12 @@ ST edition, which is frozen; snapshots from the Pi's browser too since 1.43, bel
   Safari; a changed password for a saved login is offered as an update.
 - **Filled** at once on a page of a saved origin with one login; with several, a list under the user
   name field.
+- **Found by the site's domain** (the owner, 13 Dec 2026: a login saved at www.exxosforum.co.uk not
+  offered at exxosforum.co.uk or forum.exxosforum.co.uk): `pw_find` matches a saved origin whose host
+  has the page's site, its last two labels or three under one of cookie.c's `ck_suffixes`
+  (`site_of` in `passwd.c`, its own copy, so that cookie.c's code stays where the speed rig had it),
+  any port, and never one saved on https to a page that isn't. A login is kept under the origin it
+  was saved at (the seal is bound to it), and a change made from another page of the site updates it.
 - **In snapshots and by hand** (the owner, 12 Dec 2026, for 1.43, after a Bandcamp login through the
   Pi's browser that nothing filled): a snapshot's form is EWeb's fields, sent by the Pi's browser as
   if typed, so it is filled and offered as a page's is, and after a press whose changes open a login

@@ -63,6 +63,8 @@ extern long long (*ck_now)(void);
 int ck_date(const char *s, long long *t);
 /* two hosts of the same site (example.co.il and www.example.co.il) */
 int ck_same_site(const char *a, const char *b);
+/* the second-level public suffixes ck_same_site knows, NULL last */
+extern const char *const ck_suffixes[];
 
 /* the store as text (the file's lines, values encrypted when there is a
    key) and back */

@@ -15,10 +15,6 @@
 #include "passwd.h"
 #include "plat.h"
 
-/* tls.c's, which tlscrypto.c's tlsc_modexp asks (not linked here) */
-int (*tls_rsa_accel)(unsigned char *x, size_t xlen, const unsigned char *n, size_t nlen, const unsigned char *e,
-		     size_t elen);
-
 static int checks, failed;
 
 static void check(int ok, const char *what)
@@ -86,6 +82,18 @@ int main(int argc, char **argv)
 	      && !strcmp(w, "new-b0b"), "a changed password replaces the user's login");
 	check(pw_find_user("https://a.example", "ann") == 0 && pw_find_user("https://b.example", "bob") == -1,
 	      "a site's login found by its user name");
+	/* found by the site's domain (the owner, 13 Dec 2026) */
+	i = -1;
+	check(pw_save("https://www.forum.co.uk", "fay", "f-pass") && (i = pw_find("https://www.forum.co.uk", 0)) >= 0
+	      && pw_find("https://forum.co.uk", 0) == i && pw_find("https://talk.forum.co.uk:8443", 0) == i
+	      && pw_find("https://www.forum.co.uk", i + 1) == -1, "a login found anywhere on its domain");
+	check(pw_find("https://other.co.uk", 0) == -1 && pw_find("https://co.uk", 0) == -1
+	      && pw_find("https://forum.co.uk.evil.example", 0) == -1, "... not on another domain or the suffix");
+	check(pw_find("http://forum.co.uk", 0) == -1, "... not on a page that isn't secure");
+	check(pw_find_user("https://talk.forum.co.uk", "fay") == i && pw_save("https://talk.forum.co.uk", "fay", "f-new")
+	      && pw_count() == 4 && pw_get(i, u, sizeof u, w, sizeof w) && !strcmp(w, "f-new")
+	      && !strcmp(pw_site(i), "https://www.forum.co.uk"), "... and changed there, kept as it was saved");
+	check(pw_remove(i) && pw_count() == 3, "... removed");
 
 	d = file(p, &n);
 	check(d && !has(d, n, "ann") && !has(d, n, "bob") && !has(d, n, "s3cret") && !has(d, n, "new-b0b")

@@ -308,8 +308,11 @@ in the ST edition, `EWEBST.PRG`).
   weren't the same: no master password made." Choose a long one:
   on an Atari the key can't be made as slowly as on a modern computer,
   so a long master password is what keeps the file safe.
-- **Filling.** On a page of a site with one saved login, EWeb fills the
-  user name and the password at once; with several, it shows their user
+- **Filling.** A login saved on one page of a site is offered on every
+  page of its domain: one saved at www.example.co.uk fills
+  example.co.uk and forum.example.co.uk too (but a login saved on a
+  secure page is never put into a page that isn't). On a page of a site
+  with one saved login, EWeb fills the user name and the password at once; with several, it shows their user
   names in a list under the user name field: choose one. A login box a
   button opens on a page through the Gateway's browser is filled the same
   way. When nothing was filled (a login form a site's script made after
