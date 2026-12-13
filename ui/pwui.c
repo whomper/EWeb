@@ -316,20 +316,27 @@ void pw_changed(void)
 	fill_page(0);
 }
 
-/* whether the page has a login form (a password field): Fill saved
-   login... in a field's menu */
-int pw_fill_item(void)
+/* the page's menu (win.c's context_menu, its n items and room for two
+   more): on a text or password field of a login form, Fill saved login...
+   (the owner, 12 Dec 2026), the site's saved logins into it, one chosen
+   from a list when there are several; done here, so -1 for it. Here, not
+   in win.c: win.c's code stays where the speed rig had it */
+short pw_popup(short x, short y, const char **items, short n)
 {
-	fctl *uf;
-	return br.d != NULL && login_fields(&uf, 0) != NULL;
-}
-
-/* Fill saved login...: the site's saved logins into its login form, one
-   chosen from a list when there are several */
-void pw_fill_asked(void)
-{
-	log_event("passwords fill asked");
-	fill_page(1);
+	fctl *fc = br.p ? page_ctl_at(br.p, x - cur->r_page.x + cur->left,
+				      y - cur->r_page.y + cur->top, NULL) : NULL, *uf;
+	short r;
+	if (fc != NULL && (fc->kind == FC_TEXT || fc->kind == FC_PASSWORD)
+	    && br.d != NULL && login_fields(&uf, 0) != NULL) {
+		items[n] = "-";
+		items[n + 1] = "Fill saved login...";
+		if ((r = popup_m(x, y, items, n + 2)) != n + 1)
+			return r;
+		log_event("passwords fill asked");
+		fill_page(1);
+		return -1;
+	}
+	return popup_m(x, y, items, n);
 }
 
 /* about:passwords asked for while locked: the master password, then the page */

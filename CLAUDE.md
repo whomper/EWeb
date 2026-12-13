@@ -295,7 +295,7 @@ AERA Orchestrator stay complete, with the evidence.
   `src/browse/pwpage.c` (`about:passwords`, its Delete and Remove only from itself) and `ui/pwui.c`
   (`pw_submit` before a form is sent, `pw_loaded` after the page: the offer, then the fill; the master
   password by common's `askpass_said`, once a session; File > Import passwords..., `passwords_import`;
-  a snapshot's form too, and after a press, `pw_changed`; a field's Fill saved login..., `pw_fill_asked`:
+  a snapshot's form too, and after a press, `pw_changed`; a field's Fill saved login..., `pw_popup`, kept out of win.c for its speed:
   the owner, 12 Dec 2026); not in the ST edition. After changing them: `make test` (`tests/browse/pwtest.c`),
   `make hatarigui` (browse: `/site/login.html`), `make hatarifiles`.
 - **Bookmarks** are `src/browse/bookmark.c` (`BOOKMARK.HTM` next to `EWEB.PRG`, Netscape's bookmark

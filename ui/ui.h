@@ -433,8 +433,13 @@ void rename_asked(const char *url, int now);
 void pw_submit(struct fctl *from, struct fctl *by);
 void pw_loaded(int shown);
 void pw_changed(void);
-int  pw_fill_item(void);
-void pw_fill_asked(void);
+/* the page's menu (win.c's context_menu, n items): Fill saved login...
+   added under a login form's field and done here, else popup_m */
+#ifdef EW_ST
+#define pw_popup popup_m
+#else
+short pw_popup(short x, short y, const char **items, short n);
+#endif
 void pw_page_unlock(void);
 void pw_session_end(void);
 void passwords_import(void);

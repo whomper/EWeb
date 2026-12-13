@@ -461,7 +461,9 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 114
 PAD_BSS_acc := 2
-PAD_end := 0
+PAD_end := 128
+PAD_STR_end := 175
+PAD_STRB_end := 0x7c
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
 PAD_bookmark := 240
 PAD_RO_bookmark := 0
@@ -545,7 +547,8 @@ PAD_BSS_stemu := 256
 build/tos/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68030 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
-		-DPAD_DATA=$(or $(PAD_DATA_$*),0) -DPAD_BSS=$(or $(PAD_BSS_$*),0) -DPAD_STR=$(or $(PAD_STR_$*),0) -c $< -o $@
+		-DPAD_DATA=$(or $(PAD_DATA_$*),0) -DPAD_BSS=$(or $(PAD_BSS_$*),0) -DPAD_STR=$(or $(PAD_STR_$*),0) \
+		$(if $(PAD_STRB_$*),-DPAD_STR_BYTE=$(PAD_STRB_$*)) -c $< -o $@
 build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
 	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
@@ -555,7 +558,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss -Wl,-u,pad_canvas0 -Wl,-u,pad_canvas1 \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
-		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
+		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str -Wl,-u,pad_end_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
 		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bookmark panebar tail bmovl,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c

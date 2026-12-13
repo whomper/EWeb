@@ -6198,7 +6198,7 @@ ST edition, which is frozen; snapshots from the Pi's browser too since 1.43, bel
 - **In snapshots and by hand** (the owner, 12 Dec 2026, for 1.43, after a Bandcamp login through the
   Pi's browser that nothing filled): a snapshot's form is EWeb's fields, sent by the Pi's browser as
   if typed, so it is filled and offered as a page's is, and after a press whose changes open a login
-  box (`pw_changed`); and a login form's field has **Fill saved login...** in its menu (`pw_fill_asked`:
+  box (`pw_changed`); and a login form's field has **Fill saved login...** in its menu (`pw_popup`:
   filled over what is in it, the master password asked again if it was declined, a word when the site
   has none), for a form a script made after the page came.
 - **Imported** by File > Import passwords...: the CSV that Chrome and Safari (or the Mac's Passwords
