@@ -5507,6 +5507,16 @@ the family's translation service was approved for EWeb whole (8 Nov 2026; AERA-A
   on the Falcon in 256 colours, the stand-in on the host). Until webgate takes
   `X-Gateway-Translate`, a page through the Gateway is translated this way too. Not in the ST
   edition (`EW_ST`: stubs).
+- **Translate... on the words chosen** (the owner, 13 Dec 2026: "I want a translate menu item for selected
+  text"; as EMail's and EPDF's in `standards/TRANSLATION-SERVICE.md`): the page's right-click menu has
+  "Translate..." at its end while text is selected (`xl_popup` in `ui/xlwords.c`, called by pwui.c's
+  `pw_popup`, so win.c's code stays where the speed rig had it). The selection's text (`page_copy_text`)
+  goes to translategate (`GATE=`, `TRANSLATEPORT=`, into `TRANSLATETO=`) in `translate_piece`s of 2 KB, 4 KB
+  at most (more than the box shows), whatever View > Translate says (EMail's rule, 7 Nov 2026); a Gateway loading its languages is asked
+  again every 3 s for a minute; the answer is shown in a box of 44 by up to 12 rows (EMail's `words_box`:
+  Hebrew right to left, a right-to-left paragraph against the right edge), the page as it is. The words and
+  the answer never reach the log. Not in the ST edition. Test: `make hatarigui`'s translate group
+  (`translate_words`: Translate off, ^A, the menu's last item, its pieces to `tests/browse/fakexl.py`).
 - **Through the Gateway** (built 8 Nov 2026, AERA-Gateway 1.33, tested from `gateway/` at e7c7a6e):
   `load` asks webgate once a gateway whether it translates (`GET http://webgate/`, X-Gateway-Translate:
   1; only with Translate on, so Off asks nothing), then sends `X-Gateway-Translate: to=CODE` on the

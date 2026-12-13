@@ -711,6 +711,12 @@ translate again. Turn Translate off and the page shown is as it came.
 Program code, `<pre>` text and what a page marks not to translate stay as
 they are.
 
+To translate only some words, select them, right-click them and choose
+**Translate...**. Only those words go to the Gateway, whether View > Translate
+is on or off, and the translation shows in a box of its own; the page stays as
+it is. Return or OK closes the box, and Esc stops a translation that takes too
+long.
+
 ## Finding words
 
 **Edit > Find...** (**^F**) asks for words and marks the first of them

@@ -335,7 +335,8 @@ AERA Orchestrator stay complete, with the evidence.
   `make test` (`tests/layout/find.py`, ewrender `-G`/`-U`) and `make hatarigui`. **Selecting and
   copying** are `find.c` too (`page_pos_at`, `page_range`, `page_copy_text`; a selection kept by
   `page_text_index` through a relayout), dragged in `ui/win.c` (`select_text`; Find's words are the
-  selection): after changing them, `make test` (`tests/layout/select.py`, ewrender `-x`/`-j`) and
+  selection; the right-click's Translate... over it is `ui/xlwords.c`, `xl_popup`: the owner, 13 Dec 2026,
+  `make hatarigui`'s translate group): after changing them, `make test` (`tests/layout/select.py`, ewrender `-x`/`-j`) and
   `make hatarigui`. **Esc while a page is made**: the parser, the CSS engine and the layout ask
   `doc_poll` / `ec_poll` now and then, set by `src/browse`'s `build` to GEM's turn and Esc; after
   changing them, `make test` (`tests/layout/stop.py`, ewrender `-I STAGE:N`) and `make hatarigui`

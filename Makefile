@@ -461,8 +461,11 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 114
 PAD_BSS_acc := 2
-PAD_end := 96
-PAD_STR_end := 175
+# (after pwui.o, 1.45's: pw_popup handing on to xl_popup, Translate...)
+PAD_pwui := 192
+PAD_end := 94
+PAD_STR_end := 181
+PAD_BSS_end := 8
 PAD_STRB_end := 0x7c
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
 PAD_bookmark := 240
@@ -559,7 +562,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str -Wl,-u,pad_end_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc end bookmark panebar tail bmovl,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc pwui end bookmark panebar tail bmovl,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -1062,8 +1065,8 @@ FP_OBJ     := build/tos/gem/common/filepick.o build/tos/gem/common/dirlist.o bui
 # the accessory's parts (EWEB.ACC: DESIGN.md, The accessory), last too
 FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o build/tos/gem/common/accmem.o build/tos/gem/common/twin.o \
               build/tos/gem/ckimport.o build/tos/gem/wide.o build/tos/ewb/browse/bandcamp.o build/tos/rt/pad_bandcamp.o build/tos/gem/play.o build/tos/rt/pad_play.o \
-              build/tos/gem/common/winset.o build/tos/gem/pwui.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o \
-              build/tos/gem/common/askpass.o build/tos/gem/common/eye.o build/tos/rt/pad_end.o
+              build/tos/gem/common/winset.o build/tos/gem/pwui.o build/tos/rt/pad_pwui.o build/tos/ewb/browse/passwd.o build/tos/ewb/browse/pwpage.o \
+              build/tos/gem/common/askpass.o build/tos/gem/common/eye.o build/tos/gem/xlwords.o build/tos/rt/pad_end.o
 # common's gem_emu.c (evnt_multi_emu: EmuTOS's repeats of an arrow's click
 # dropped, TOS's held arrows kept; the scroll fix, 1.37), last of all, so that
 # nothing moves after it; pad_end makes the text before the data a whole

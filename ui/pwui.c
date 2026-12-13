@@ -325,18 +325,22 @@ short pw_popup(short x, short y, const char **items, short n)
 {
 	fctl *fc = br.p ? page_ctl_at(br.p, x - cur->r_page.x + cur->left,
 				      y - cur->r_page.y + cur->top, NULL) : NULL, *uf;
+	const char *all[12];	/* (win.c's and these: xl_popup adds one more) */
 	short r;
+	if (n > 8)
+		n = 8;
+	memcpy(all, items, (size_t) n * sizeof *all);
 	if (fc != NULL && (fc->kind == FC_TEXT || fc->kind == FC_PASSWORD)
 	    && br.d != NULL && login_fields(&uf, 0) != NULL) {
-		items[n] = "-";
-		items[n + 1] = "Fill saved login...";
-		if ((r = popup_m(x, y, items, n + 2)) != n + 1)
+		all[n] = "-";
+		all[n + 1] = "Fill saved login...";
+		if ((r = xl_popup(x, y, all, (short) (n + 2))) != n + 1)
 			return r;
 		log_event("passwords fill asked");
 		fill_page(1);
 		return -1;
 	}
-	return popup_m(x, y, items, n);
+	return xl_popup(x, y, all, n);
 }
 
 /* about:passwords asked for while locked: the master password, then the page */

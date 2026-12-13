@@ -3712,11 +3712,60 @@ def translate():
         finally:
             r.end()
         translate_settings(log)
+        translate_words(log)
         translate_gateway()
     finally:
         srv.terminate()
         srv.wait(10)
 
+
+
+def translate_words(log):
+    """Translate... on the words chosen (ui/xlwords.c; the owner, 13 Dec
+    2026, as EMail's): with View > Translate off, the page's text chosen
+    (^A), the page's right-click menu has Translate... at its end; it sends
+    the words to the stand-in translategate as one request and shows its
+    answer in a box (Return closes it), the page as it was"""
+    if not (shutil.which("Xvfb") and shutil.which("xdotool")):
+        return skip("translate: words need Xvfb and xdotool")
+    xvfb = machines.xvfb(DISPLAY)
+    name = "translatewords"
+    inf = "TRANSLATE=0\r\nGATE=127.0.0.1\r\nTRANSLATEPORT=%d\r\nTRANSLATETO=de\r\n" % XLATE
+    hd = hd_for(name, r"C:\XLATE.HTM", inf)
+    shutil.copy(os.path.join(ROOT, "tests/browse/xlate.html"), os.path.join(hd, "XLATE.HTM"))
+    r = Run(name, "Falcon:256", hd, windowed=True, network=True)
+    try:
+        r.wait(r"shown ", 300)
+        time.sleep(3)
+        if os.path.exists(log):
+            os.remove(log)
+        r.key(A, (CTRL,))
+        time.sleep(1)
+        r.mouse.click(320, 300, button="3")
+        time.sleep(1)
+        r.shot(0)
+        r.key(UP)	# (the menu's last item)
+        r.key(RETURN)
+        asked = r.wait(r"translate words asked", 30)
+        done = r.wait(r"translated words ", 120)
+        time.sleep(2)
+        r.shot(1)
+        # (the log's line a request, its first paragraph's own lines after)
+        reqs = re.findall(r"^\d+ \d+ .*", open(log).read(), re.M) if os.path.exists(log) else []
+        r.key(RETURN)
+        time.sleep(2)
+        r.shot(2)
+        check("translate: Translate... on the words chosen, Translate off: its pieces sent, the answer in a box",
+              asked is not None and done == "translated words 1" and 1 <= len(reqs) <= 3 and
+              sum(int(q.split(" ", 1)[0]) for q in reqs) <= 4096 and
+              "First heading" in reqs[0] and
+              not any(e.startswith("translate start") for e in r.events()),
+              "%s %s\n%s\n%s" % (asked, done, "\n".join(reqs), "\n".join(r.events()[-12:])))
+        r.key(Q, (CTRL,))
+        check("translate: words: quits", r.wait(r"quit$", 300) is not None, "\n".join(r.events()[-6:]))
+    finally:
+        r.end()
+        xvfb.terminate()
 
 def translate_settings(log):
     """Settings > Translate (EWEB.PRG, in a window on TOS 4.04): the page,

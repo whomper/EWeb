@@ -434,11 +434,14 @@ void pw_submit(struct fctl *from, struct fctl *by);
 void pw_loaded(int shown);
 void pw_changed(void);
 /* the page's menu (win.c's context_menu, n items): Fill saved login...
-   added under a login form's field and done here, else popup_m */
+   added under a login form's field and done here, then xl_popup */
 #ifdef EW_ST
 #define pw_popup popup_m
 #else
 short pw_popup(short x, short y, const char **items, short n);
+/* the same menu with Translate... at its end over a selection, the words
+   translated (xlwords.c; the owner, 13 Dec 2026); -1 when it was that */
+short xl_popup(short x, short y, const char **items, short n);
 #endif
 void pw_page_unlock(void);
 void pw_session_end(void);
