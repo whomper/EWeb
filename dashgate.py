@@ -58,7 +58,7 @@ import dashadmin  # noqa: E402
 
 aeragate.DASH_SOCKET = ""           # (its own visitors aren't the Ataris')
 
-VERSION = "1.2"
+VERSION = "1.3"
 HERE = os.path.dirname(os.path.realpath(__file__))
 
 # key, its user (and unit), its script, the apps, what it speaks, its ports
@@ -763,7 +763,7 @@ CONFIGURE = """<!doctype html>
 <title>Configure AERA-Gateway</title>
 <link rel="stylesheet" href="/dash.css">
 </head>
-<body>
+<body class="admin">
 <div class="wrap">
 <section class="card"><h2>Configure</h2>
 <p>The pages where each service's settings and log are seen and changed aren't turned on yet. To turn them
@@ -946,9 +946,14 @@ dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .empty{color:var(--muted);padding:6px 0}
 .inline{display:inline}form label{display:inline-block;margin:6px 0}
-input[type=text],input[type=password]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--muted);
+input[type=text],input[type=password],input[type=number]{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--muted);
 background:var(--soft);color:inherit;max-width:100%}
 pre.log{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.admin .card{padding:16px 18px}.admin .card>h2{margin-bottom:12px}
+.admin .card p{margin:0 0 12px}.admin .card pre{margin:0 0 12px;overflow-x:auto}
+.admin .card form{margin-top:12px}.admin .card .inline{display:inline-block;margin:12px 8px 0 0}
+.admin .card form label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+.admin .table-card{padding:0}.admin .table-card>h2{padding:16px 18px 4px;margin:0}
 """
 
 JS = r"""
@@ -1245,7 +1250,7 @@ ADMIN_PAGE = """<!doctype html>
 <title>%(title)s</title>
 <link rel="stylesheet" href="/dash.css">
 </head>
-<body>
+<body class="admin">
 <div class="wrap">
 <header class="top">
   <div class="brand"><div><h1>%(title)s</h1><div class="sub">%(sub)s</div></div></div>
