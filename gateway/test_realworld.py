@@ -486,14 +486,21 @@ class BackupTest(unittest.TestCase):
     def q(self, **kw):
         return "&".join("%s=%s" % (k, quote(str(v), safe="", encoding="latin-1")) for k, v in kw.items())
 
-    def backup(self, files, send):
-        a, s = "Falcon", "Whole disk"
+    def backup(self, files, send, whole=False, s="Whole disk"):
+        a = "Falcon"
         st, _ = self.req("GET", "/v1/manifest?" + self.q(a=a, s=s))     # (the last version's list first)
         self.assertIn(st, (200, 404))
         self.assertEqual(self.req("POST", "/v1/begin?" + self.q(a=a, s=s), b"")[0], 200)
         for p in send:
             data, date, tm = files[p]
             off = 0
+            if whole:
+                # EBackup 0.9 to backupgate 1.3: the file in one put, the
+                # Gateway's own CRC (over 1 MB: to the disk as it comes)
+                args = dict(a=a, s=s, p=p, off=0, size=len(data), date=date, time=tm, attr=0x20)
+                st, out = self.req("POST", "/v1/put?" + self.q(**args), data)
+                self.assertEqual((st, out), (200, b"safe\n"), p)
+                continue
             while True:
                 b = data[off:off + PIECE]
                 args = dict(a=a, s=s, p=p, off=off, size=len(data), date=date, time=tm, attr=0x20)
@@ -522,8 +529,8 @@ class BackupTest(unittest.TestCase):
         self.assertEqual(st, 200, out)
         return out.decode().split()[0]
 
-    def restored(self, v, p):
-        st, out = self.req("GET", "/v1/file?" + self.q(a="Falcon", s="Whole disk", v=v, p=p))
+    def restored(self, v, p, s="Whole disk"):
+        st, out = self.req("GET", "/v1/file?" + self.q(a="Falcon", s=s, v=v, p=p))
         self.assertEqual(st, 200, p)
         return out
 
@@ -551,6 +558,16 @@ class BackupTest(unittest.TestCase):
         for p in changed[:5] + ["D:\\ARCHIVE\\OLD0.ZIP", "C:\\AUTO\\PROG00.PRG"]:
             self.assertEqual(self.restored(v1, p), one[p][0], p)
             self.assertEqual(self.restored(v2, p), two[p][0], p)
+
+    def test_a_whole_disk_each_file_whole(self):
+        """EBackup 0.9's way with backupgate 1.3: each file in one put,
+        without its CRC (the Gateway takes its own); the big archives go to
+        the disk as they come; every file restored byte for byte"""
+        one = real_disk(random.Random(7))
+        v = self.backup(one, list(one), whole=True, s="Sent whole")
+        for p in ("D:\\ARCHIVE\\OLD0.ZIP", "D:\\ARCHIVE\\OLD1.ZIP", "D:\\MUSIC\\SONG00.MOD",
+                  "D:\\DOCS\\Y1990\\LETTER00.TXT"):
+            self.assertEqual(self.restored(v, p, s="Sent whole"), one[p][0], p)
 
 
 # ---- the Library: a real shelf of documents
