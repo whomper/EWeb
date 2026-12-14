@@ -201,10 +201,37 @@
   // flipped and back), or one EWeb doesn't show (data-*, srcset, a
   // handler): a page's own scripts write these all the time, and counted,
   // they made a press send the whole body (EWeb, 14 Dec 2026)
-  const UNSHOWN = /^(data-|on)|^(srcset|sizes|loading|decoding|fetchpriority|nonce)$/;
+  // A data-* attribute counts only where a style sheet's selector names it
+  // (a menu shown by [data-state=open]: Radix, Headless UI); a sheet that
+  // can't be read (another site's) might name any, so then they all count.
+  // aria-* always count: EWeb's CSS matches them as any attribute
+  const UNSHOWN = /^on|^(srcset|sizes|loading|decoding|fetchpriority|nonce)$/;
+  let styled = null;
+  function styledNames() {
+    const names = new Set();
+    const walk = rules => {
+      for (const r of rules) {
+        if (r.selectorText)
+          for (const m of r.selectorText.matchAll(/\[\s*([\w-]+)/g))
+            names.add(m[1].toLowerCase());
+        if (r.cssRules)
+          walk(r.cssRules);
+      }
+    };
+    for (const s of document.styleSheets) {
+      try {
+        walk(s.cssRules);
+      } catch (x) {
+        return null;
+      }
+    }
+    return names;
+  }
   function unseen(r) {
     const n = r.attributeName || "";
     if (r.attributeNamespace || UNSHOWN.test(n))
+      return true;
+    if (n.startsWith("data-") && styled && !styled.has(n))
       return true;
     const c = copyOf.get(r.target);
     return !!c && c.getAttribute(n) === r.target.getAttribute(n);
@@ -214,6 +241,7 @@
   // its place: what goes back
   function changed(records) {
     const found = new Set(), added = new Set();
+    styled = styledNames();
     for (const r of records)
       if (r.type === "childList")
         r.addedNodes.forEach(n => added.add(n));
