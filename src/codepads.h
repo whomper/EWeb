@@ -53,7 +53,7 @@
 #define CP_MAIN_IDLE "36"
 #define CP_MAIN_LOADED "28"
 #define CP_MAIN_BM_ITEMS "72"
-#define CP_MAIN_BM_MENU "30"
+#define CP_MAIN_BM_MENU "246"
 #define CP_MAIN_HANDLE "138"
 #define CP_VALUE_ONE "128"
 #define CP_BROWSE_SAME_ORIGIN "240"

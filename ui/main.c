@@ -482,9 +482,12 @@ static void bm_menu(void)
 		return;		/* (not made yet: start-up makes it with these) */
 #ifndef EW_ST
 	wchanged = win_items();
-#endif
+	if (bar_later(bm_seen != bm_changes || wchanged, is_acc))
+		return;		/* (another program's window in front: front.c) */
+#else
 	if (bm_seen == bm_changes && !wchanged)
 		return;
+#endif
 	bm_items();
 	if (mbar_build(&mb, bar, gl_wchar, gl_hchar, scr_w, scr_h)) {
 		mb = old;		/* no memory: the menu as it was */

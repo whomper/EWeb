@@ -305,6 +305,7 @@ ewin *win_new(void);			/* a window's state, made cur (not opened yet); NULL no m
 void win_free(ewin *w);			/* closed, its browser freed, gone (cur another, or NULL) */
 void win_use(ewin *w);			/* cur = w */
 ewin *win_of(short h);			/* EWeb's window of that handle, NULL none */
+int bar_later(int changed, int acc);	/* front.c: the menu bar left for later */
 int win_front(void);			/* cur = the one in front, if it is EWeb's: 1 if cur changed */
 int win_count(void);
 void win_next(void);			/* ^W: EWeb's next window topped, in turn (3.2) */

@@ -3380,6 +3380,21 @@ Moving EWeb's pens into 192-255 (the rest of 5.2) is a later phase. `make hatari
 group checks it on the Falcon in 256 colours with `TOPACC.ACC` (`tests/hatari/topacc.c`, a test
 accessory, not a program of the family), its screenshots 08 and 09.
 
+**Nothing drawn over another program's window (13 Dec 2026; the guidelines' 5.2; the AERA
+Orchestrator's overlap fault).** Every drawing goes through the window's own rectangle list: the
+quit's bar (`q_bar`, and `q_more` in the box's redraw), a scroll's copy (`win_scroll_to`,
+`scroll_x_to`: where the window is not wholly seen, drawn again through its rectangles instead),
+a drag's outline (`outline_at`), and the page kept off the screen (`pic_put`: each rectangle's clip
+set before its copies; EmuTOS's VDI clips them, and the last one's clip had cut every rectangle
+but the first). A page that comes in behind another program's window (a refresh, a slow load)
+no longer brings EWeb in front of it: its Window menu changes, and under XaAES a menu bar put up
+tops its program, so the bar is made again only when one of EWeb's windows comes in front
+(`bar_later` in `ui/front.c`, not in the ST edition). The quit's box can't be covered meanwhile:
+its window holds the screen (`dlg_open`, as on TOS), so the other programs' windows wait for the
+quit's end to be drawn again. Tests: `tests/hatari/xaaes_overlap.sh` (FreeMiNT + XaAES, common's
+`WINBOX.PRG` over the page while A.HTM's refresh goes on to B.HTM#end: the green window whole and
+in front, the page around it the same as once EWeb is in front; 1.44 fails it).
+
 ## Inline blocks (23 Oct 2026)
 
 Stage 2's first part. A box with `display: inline-block`, `inline-flex`, `inline-grid` or

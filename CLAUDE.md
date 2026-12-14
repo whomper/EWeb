@@ -258,7 +258,9 @@ AERA Orchestrator stay complete, with the evidence.
   are the AES's and dialogs its windows (the guidelines' 3.5: `dlg_band`, `dlg_open`, `dlg_close`,
   `dlg_draw` in `ui/dialogs.c`; `dlg_redraw_hook` in `main.c`): after changing a dialog, run it
   under FreeMiNT + XaAES too (AERA-Atari's `common/tests/xaaes`, `run.py`): open it, move it by
-  its title bar, close it with its closer and with Esc. **A box's scroll bars** (overflow auto or scroll) are the AES's
+  its title bar, close it with its closer and with Esc. After changing how EWeb draws while another program's window lies over its own
+  (the rectangle list, the page kept off the screen, the menu bar: `ui/front.c`),
+  `tests/hatari/xaaes_overlap.sh` (common's `WINBOX.PRG` over the page under XaAES). **A box's scroll bars** (overflow auto or scroll) are the AES's
   (the guidelines' 5.1: common's `panebar`, as wide and high as `pb_width`/`pb_height`,
   `LAYOUT_OPT.sbar`; drawn by `draw_box_bars` in `ui/win.c` over the page's copy, pressed through
   `pb_click`; ewrender `-a W,H`): after changing them, `make test` and `make hatarigui` (its

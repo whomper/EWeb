@@ -1121,7 +1121,13 @@ static void pic_put(const GRECT *area)
 	while (r.w > 0 && r.h > 0) {
 		GRECT c = r;
 		if (rect_and(&c, area) && rect_and(&c, &cur->r_page)) {
-			short y = c.y, n = c.h;
+			short y, n;
+			/* (this rectangle's clip before the copies: a VDI that clips
+			   them, EmuTOS's, kept the last one's, and of a window partly
+			   under another program's only the first rectangle came) */
+			clip_on(&c);
+			y = c.y;
+			n = c.h;
 			while (n > 0) {
 				int32_t py = cur->top + (y - cur->r_page.y);
 				short at = (short) (py % PIC_BAND + py / PIC_BAND % pic.nb * PIC_BAND);
@@ -1132,7 +1138,6 @@ static void pic_put(const GRECT *area)
 				y += run;
 				n -= run;
 			}
-			clip_on(&c);
 			draw_box_bars(pic.p, &c);
 		}
 		wind_get(cur->h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
