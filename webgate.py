@@ -1901,7 +1901,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
-        self.note(200, len(data), " (a press: %d changed)" % (len(out) - 1))
+        # (how long the page took to be quiet, and why the answer grew, if it
+        # did: the press's own numbers, never what it changed)
+        ms = got.get("ms")
+        ms = " in %d ms" % ms if isinstance(ms, int) and 0 <= ms < 10 ** 6 else ""
+        why = {"parts": ", too many parts: what holds them", "half": ", over half the page: the body"}.get(got.get("why"), "")
+        self.note(200, len(data), " (a press: %d changed%s%s)" % (len(out) - 1, ms, why))
 
     def pass_on(self, resp, conn, u, port, first=b"", extra=()):
         """the answer to the Atari as it comes, a piece at a time (first:

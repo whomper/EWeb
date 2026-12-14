@@ -196,6 +196,20 @@
     return out.join(".");
   }
 
+  // an attribute's change that changes nothing EWeb shows: back to the
+  // value the kept copy has (a lazy picture's src set again, a class
+  // flipped and back), or one EWeb doesn't show (data-*, srcset, a
+  // handler): a page's own scripts write these all the time, and counted,
+  // they made a press send the whole body (EWeb, 14 Dec 2026)
+  const UNSHOWN = /^(data-|on)|^(srcset|sizes|loading|decoding|fetchpriority|nonce)$/;
+  function unseen(r) {
+    const n = r.attributeName || "";
+    if (r.attributeNamespace || UNSHOWN.test(n))
+      return true;
+    const c = copyOf.get(r.target);
+    return !!c && c.getAttribute(n) === r.target.getAttribute(n);
+  }
+
   // the outermost elements a press changed that EWeb has, each still in
   // its place: what goes back
   function changed(records) {
@@ -204,6 +218,8 @@
       if (r.type === "childList")
         r.addedNodes.forEach(n => added.add(n));
     for (const r of records) {
+      if (r.type === "attributes" && unseen(r))
+        continue;
       // a node the press added and took away again (a page measuring
       // something in a <div> of its own: phpBB's menus) changed nothing
       if (r.type === "childList" &&
@@ -249,7 +265,7 @@
     e.dispatchEvent(new MouseEvent("mouseup", at));
     e.click();
     const t0 = Date.now();
-    let quiet = Date.now(), seen = 0;
+    let quiet = Date.now(), seen = 0, why = "";
     // (quiet once nothing is added, removed or written: a class or style
     // flipping all the time doesn't hold it; every change goes to changed())
     const held = () => records.reduce((n, r) => n + (r.type !== "attributes"), 0);
@@ -263,6 +279,7 @@
       } else if (Date.now() - quiet >= PRESS_QUIET)
         break;
     }
+    const ms = Date.now() - t0;
     records.push(...mo.takeRecords());
     mo.disconnect();
     try { sessionStorage.removeItem("aera-gw-press"); } catch (x) {}    // (it stayed: no page to tell)
@@ -275,8 +292,18 @@
     const whole = () => ({url: location.href, title: document.title, html: snapshot(), press: token});
     if (parts.some(p => p === document.documentElement || p === document.head || (document.head && document.head.contains(p))))
       return whole();               // the head or the page's element: the page again
-    if (parts.length > PRESS_PARTS)
-      parts = [document.body];
+    if (parts.length > PRESS_PARTS) {
+      // (many parts: the nearest element holding them all that EWeb has,
+      // rather than the whole body)
+      let a = parts[0];
+      for (const p of parts)
+        while (a && !a.contains(p))
+          a = a.parentElement;
+      while (a && a !== document.body && !(copyOf.get(a) && pathOf(copyOf.get(a)) !== null))
+        a = a.parentElement;
+      parts = [a && a !== document.documentElement ? a : document.body];
+      why = "parts";
+    }
     const out = [];
     let bytes = 0;
     for (const p of parts) {
@@ -299,10 +326,13 @@
       const copy = clean(document.body, heard);
       out.length = 0;
       out.push({old, path, tag: "body", copy, html: copy.outerHTML});
+      why = "half";
     }
     for (const o of out)
       o.old.replaceWith(o.copy);
-    return {url: location.href, changes: out.map(o => ({path: o.path, tag: o.tag, html: o.html}))};
+    // (for webgate's log: how long the page took to be quiet, and why the
+    // answer grew to the body or an element around the parts, if it did)
+    return {url: location.href, changes: out.map(o => ({path: o.path, tag: o.tag, html: o.html})), ms, why};
   }
 
   // Cloudflare's check: its options in an inline script (the page's own

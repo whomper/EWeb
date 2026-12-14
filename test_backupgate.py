@@ -315,6 +315,23 @@ class Gate(unittest.TestCase):
         self.assertNotIn(b"LOST.TXT", out)
         self.req("POST", "/v1/abort?" + q(a=a, s=s), b"")
 
+    def test_partial_names_what_a_backup_cut_short_has_safe(self):
+        """1.6: Compare asks what a backup cut short has safe (an identical file is Same, decided 14 Dec 2026):
+        begin's list, with nothing begun, made or read back; empty for a set with none"""
+        a, s = "Falcon", "Halfway"
+        st, out, _ = self.req("GET", "/v1/partial?" + q(a=a, s=s))
+        self.assertEqual((st, out), (200, b"EBACKUP 1 partial 0\n"))
+        self.assertFalse(os.path.isdir(os.path.join(self.store, a, s, backupgate.PARTIAL)))   # nothing made
+        self.req("POST", "/v1/begin?" + q(a=a, s=s), b"")
+        self.assertEqual(self.put_file(a, s, "C:\\SENT.TXT", b"sent"), (200, b"safe\n"))
+        self.assertEqual(self.put_file(a, s, "C:\\GONE.TXT", b"gone"), (200, b"safe\n"))
+        os.unlink(os.path.join(self.store, a, s, backupgate.PARTIAL, "files", "C", "GONE.TXT"))
+        st, out, _ = self.req("GET", "/v1/partial?" + q(a=a, s=s))
+        self.assertEqual(st, 200)
+        self.assertIn(b"C:\\SENT.TXT", out)
+        self.assertNotIn(b"GONE.TXT", out)          # not there whole: not safe
+        self.req("POST", "/v1/abort?" + q(a=a, s=s), b"")
+
     def test_a_file_marked_safe_before_a_power_cut_is_read_back(self):
         """1.5: "safe" without a sync; after a new start of the computer (another boot id) begin reads back what
         was marked safe before it, and a file whose bytes were lost (its size kept) is sent again"""
