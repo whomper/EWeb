@@ -748,3 +748,21 @@ int repo_edit(REPO *r, const char *path, long b, const char *const *files, int n
 	}
 	return stored(r, kept, keptlen, id, ver);
 }
+
+/* a document or folder renamed, or moved to another folder (RNFR, then
+   RNTO): the Library keeps its id, its made copies and its index. Last in
+   the file, as every new function in common (--gc-sections keeps the rest
+   where it was) */
+int repo_rename(REPO *r, const char *from, const char *to)
+{
+	char cmdline[600];
+	if (!line_safe(r, from) || !line_safe(r, to))
+		return 0;
+	snprintf(cmdline, sizeof(cmdline), "RNFR %s", from);
+	if (ftp_quote(r->f, cmdline) / 100 != 3)
+		return failed(r, "Can't rename it");
+	snprintf(cmdline, sizeof(cmdline), "RNTO %s", to);
+	if (ftp_quote(r->f, cmdline) / 100 != 2)
+		return failed(r, "Can't rename it");
+	return 1;
+}

@@ -80,7 +80,9 @@ int dlg_press_waiting(void);		/* 1 while one waits */
    plain text, live). Four buttons may count at once, in all the dialogs: 0 when there is no room, or no memory for
    the four's slots (taken from the heap at the first call; the button as it was), else 1. dlg_do reaches the
    countdown through one pointer that only dlg_countdown sets: an app that never calls it links none of it. dlg_countdown_left: the seconds left (rounded up), 0 when it doesn't count; the button's text and
-   state are brought up to date, not drawn. */
+   state are brought up to date, not drawn. End a countdown (seconds 0) before its tree is freed; one forgotten is let
+   go, never written, once its button no longer shows the countdown's text (the app set the button itself, or the
+   tree's memory was taken again). */
 int dlg_countdown(OBJECT *tree, short obj, unsigned seconds, const char *fmt, const char *plain);
 unsigned dlg_countdown_left(OBJECT *tree, short obj);
 

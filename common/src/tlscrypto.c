@@ -4,7 +4,9 @@
  * tlscrypto.c - tlscrypto.h: BearSSL's hashes and AES, TLS.OVL's RSA chain
  * (the DSP through tls_rsa_accel, rsa030.c on a 68020 or later, BearSSL's
  * i31 elsewhere) for any exponent, PBKDF2-HMAC-SHA512 in steps and
- * ChaCha20-Poly1305 on its own, and random bytes from BearSSL's HMAC-DRBG. In
+ * ChaCha20-Poly1305 on its own, random bytes from BearSSL's HMAC-DRBG (each
+ * call stirred, or fast: stirred every 16 calls and 4 KB), and SHA-256 in
+ * pieces, its state the caller's. In
  * TLS.OVL (tlsovl/head.c's table) and in the build machine's builds.
  */
 #include <string.h>
@@ -394,4 +396,86 @@ static void ige_wipe(void *p, size_t n)
 	volatile unsigned char *v = p;
 	while (n--)
 		*v++ = 0;
+}
+
+/* ---- SHA-256 in pieces (TLS.OVL 1.31): BearSSL's br_sha256 in the ----
+   caller's TLSC_SHA256. Its vtable pointer, set by begin, points into
+   TLS.OVL, but update and end don't follow it: a state begun before the
+   overlay was let go and loaded again goes on as it was */
+typedef char sha256_fits[sizeof(br_sha256_context) <= sizeof(TLSC_SHA256) ? 1 : -1];
+
+void tlsc_sha256_begin(TLSC_SHA256 *s)
+{
+	br_sha256_init((br_sha256_context *)s);
+}
+
+void tlsc_sha256_update(TLSC_SHA256 *s, const void *d, size_t n)
+{
+	br_sha256_update((br_sha256_context *)s, d, n);
+}
+
+void tlsc_sha256_end(TLSC_SHA256 *s, unsigned char out[32])
+{
+	br_sha256_out((const br_sha256_context *)s, out);
+	ige_wipe(s, sizeof *s);
+}
+
+/* ---- random bytes, fast (TLS.OVL 1.32): tlsc_random's DRBG, stirred ----
+   less often. The same instance as tlsc_random (seeded at the first call of
+   either); the stir is tlsc_random's (16 bytes of pf_entropy through
+   br_hmac_drbg_update), made at a call's start every RF_CALLS calls (the
+   first call included) and before any byte past RF_BYTES drawn since the
+   last stir, inside a call too: a stir every 16 calls and at least every
+   4 KB. Between stirs it is BearSSL's generate alone, which updates the
+   DRBG's state after each request as always (backtracking resistance
+   kept). tlsc_random's own stirs don't move these counts. RF_CALLS is
+   common's, not the caller's: on a Falcon-4:16 (tests/tlsbench) a stir is
+   about 22 ms of tlsc_random's 40.5 for 64 bytes; at one in 16 it is
+   1.4 ms a call, tlsc_random_fast 19.4 ms, and fewer stirs gain at most
+   that 1.4 ms more */
+#define RF_CALLS 16
+#define RF_BYTES 4096
+
+static unsigned rf_calls;	/* calls left before the next stir: 0 stirs */
+static size_t rf_room;		/* bytes left before the next stir */
+
+static void rf_stir(void)
+{
+	unsigned char fresh[16];
+	if (pf_entropy) {
+		pf_entropy(fresh, sizeof fresh);
+		br_hmac_drbg_update(&drbg, fresh, sizeof fresh);
+		memset(fresh, 0, sizeof fresh);
+	}
+	rf_room = RF_BYTES;
+}
+
+int tlsc_random_fast(void *out, size_t n)
+{
+	unsigned char *p = out;
+	if (!drbg_on) {
+		unsigned char seed[48];
+		if (!tls_get_seed)
+			return -1;
+		tls_get_seed(seed);
+		br_hmac_drbg_init(&drbg, &br_sha256_vtable, seed, sizeof seed);
+		memset(seed, 0, sizeof seed);
+		drbg_on = 1;
+	}
+	if (!rf_calls) {
+		rf_stir();
+		rf_calls = RF_CALLS;
+	}
+	rf_calls--;
+	while (n) {
+		size_t k;
+		if (!rf_room)
+			rf_stir();
+		k = n < rf_room ? n : rf_room;
+		br_hmac_drbg_generate(&drbg, p, k);
+		rf_room -= k;
+		p += k;
+		n -= k;
+	}
+	return 0;
 }

@@ -277,7 +277,11 @@ the curves and Poly1305 on the 68030, the connection tried again (`TLS_RETRY_680
 TLS.OVL's cryptography is offered on its own too (`src/tlscrypto.h`, `tlsc_*`, since 1.26): hashes,
 AES-256-IGE, a modular exponentiation and PBKDF2-HMAC-SHA512 in steps for EChat, and since 1.27
 ChaCha20-Poly1305 (`tlsc_aead`) for EWeb's saved passwords, and since 1.28 random bytes (`tlsc_random`,
-BearSSL's HMAC-DRBG seeded as TLS's own randomness, fresh jitter stirred in at every call) for EChat; `tests/tlscrypto` checks the sealing and
+BearSSL's HMAC-DRBG seeded as TLS's own randomness, fresh jitter stirred in at every call) for EChat, and
+since 1.31 SHA-256 in pieces (`tlsc_sha256_begin`, `_update`, `_end`, the state the caller's `TLSC_SHA256`)
+for EChat's received packets hashed across GEM turns, and since 1.32 `tlsc_random_fast`, the same DRBG
+stirred every 16th call and at least every 4 KB drawn (common decides, not the caller), about half
+`tlsc_random`'s time for 64 bytes (19.4 ms against 40.5 on a Falcon-4:16, `tests/tlsbench`); `tests/tlscrypto` checks the sealing and
 the key derivation against RFC 8439 and Python's hashlib, here and as 68030 code, and
 `tests/coldfire`'s `test_tlsfb` the ColdFire's.
 AES-256-IGE (MTProto's, EChat's photos) is T-table AES in 68030 assembly both ways in the 68030 and
@@ -687,6 +691,25 @@ and UBSan) and checks each code against Nayuki's python version (`qrcodegen`, th
 those there are; lengths past 213 refused. `qr_draw`'s fills against a stand-in `fill`. Where the cross
 compiler and `qemu-m68k` are: `qr.o` and `qrdraw.o` built for the 68000 (sizes, no multiply or divide routine,
 `oddaccess.py`), and the same codes made by the 68000 build under `qemu-m68k -cpu m68000`, byte for byte.
+
+## A long job on its own stack (12 Dec 2026, from EPDF, for EChat)
+
+A job too long for one turn (a photo's decode through `pic_decode`, whose `pic_poll` is called every
+block of a JPEG and every row of its scaler) runs on a stack of its own: its `pic_poll` calls
+`coro_yield()`, which goes back to the main stack, and the event loop resumes it from its idle turn. The
+loop's turns are its own, never nested inside the job's (keys, clicks and redraws found half way).
+
+| Files | From | What they are |
+|---|---|---|
+| `atari/coro.S`, `atari/coro.h` | EPDF (`src/gem/coro.S`, `coro.h`) | `coro_start(fn, arg, stack, size)` (1, or 0 while a job is under way or under `CORO_MIN`, 512 bytes; the stack filled with 0xA5 a long at a time), `coro_resume()` (1 the job yielded, 0 it has ended or there was none: its stack may then be freed), `coro_yield()` (from the job; nothing outside one), `coro_used(stack, size)`. One job at a time; it makes no event call. A job is ended early by a flag its `pic_poll` answers 0 to, then resumed until `coro_resume()` says 0, so it gives back what it holds. Beneath them EPDF's `coro_switch` unchanged (d2-d7 and a2-a6; fp2-fp7 too on the FireBee's edition), for a program with several jobs |
+| `atari/pic_ovl.c` `pic_ovl_dither` | EChat (12 Dec 2026) | PIC.OVL's `dither` of a whole picture once `pic_ovl_step` said 1: 1 the DSP did it, 0 the program does it. `pic_poll` every 4 rows, its answer not taken (the DSP's job ends cleanly); a yielding `pic_poll` gives the event loop its turns there. Its error carried down every row, where `dither_cells` in bands starts each band afresh |
+
+`tests/coro`: `make test` on the build machine with `coro_host.c`, the same calls on ucontext (a program's
+host tests may link it too): turns between the job and the main stack, a yield 31 calls down, refusals, a
+job ended early and drained, a stack reused, `coro_used`. `make test68k`: the same with the real `coro.S`
+under `qemu-m68k` as a 68000, a 68030 and a ColdFire V4e (built without a C library), with `regs.S`
+checking that each switch keeps d2-d7, a2-a6 (and fp2-fp7 on the ColdFire). `tests/picsteps`:
+`pic_ovl_dither` against the 68000's `pic_dither` in Hatari, the same pens with its poll answering 1 and 0.
 
 ## Coming next
 

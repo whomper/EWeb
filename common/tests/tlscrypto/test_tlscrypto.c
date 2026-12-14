@@ -8,8 +8,17 @@
  * nothing at all sealed; tlsc_pbkdf2 against Python's hashlib (PBKDF2-HMAC-
  * SHA512 of "password" and "salt", 1, 2 and 4096 iterations), in one step
  * and 7 at a time; tlsc_random: two calls differ, 0, 1, 31, 32, 33 and 4096
- * bytes each written whole and not a byte past (a guard after them). The ColdFire's tlsfb.ovl runs the same vector in
- * tests/coldfire's test_tlsfb.
+ * bytes each written whole and not a byte past (a guard after them);
+ * tlsc_sha256_begin/update/end: FIPS 180-2's "abc" and the empty message,
+ * and 8195 bytes fed in pieces of 1, 63, 64, 65 and 4096 bytes, each the
+ * hash tlsc_sha256 gives of them at once, the state wiped at the end;
+ * tlsc_random_fast and tlsc_random against a model of the DRBG from the same
+ * seed and jitter (the test's tls_get_seed and pf_entropy): the same bytes
+ * from both, the stir at the first call, none in the next 15, one at the
+ * 17th, one after 4 KB drawn (between calls and inside one), tlsc_random's
+ * stirs not counted; 0, 1, 64 and 4096 bytes written whole and not a byte
+ * past. The ColdFire's tlsfb.ovl runs the same vectors in tests/coldfire's
+ * test_tlsfb.
  * tlsc_aes_ige both ways against Python's (ige_vec.h, mkige.py: 3 keys, 16,
  * 32, 48, 4096 and 65536 bytes) and against BearSSL's aes_big a block at a
  * time (the C path), and back; the qemu-m68k build is tlscrypto.c's 68030
@@ -36,12 +45,64 @@ void tls_get_seed(unsigned char out[48])
 		out[i] = (unsigned char)(i * 7 + 1);
 }
 
+static unsigned char jit;	/* pf_entropy's counter */
+static unsigned stirs;		/* pf_entropy's calls */
+
 void pf_entropy(unsigned char *buf, int n)
 {
-	static unsigned char c;
+	stirs++;
 	while (n--)
-		*buf++ = c++;
+		*buf++ = jit++;
 }
+
+/* tlsc_random_fast's model: the DRBG as tlscrypto.c's from the same seed,
+   stirred with the same jitter (its own counter, pf_entropy's bytes), and
+   generating in the same pieces: what both functions give must be its */
+static br_hmac_drbg_context sh;
+static unsigned char sh_jit;
+static unsigned sh_calls;
+static size_t sh_room;
+
+static void sh_stir(void)
+{
+	unsigned char f[16];
+	int i;
+	for (i = 0; i < 16; i++)
+		f[i] = sh_jit++;
+	br_hmac_drbg_update(&sh, f, sizeof f);
+}
+
+/* tlsc_random's stir leaves tlsc_random_fast's counts as they are */
+static void sh_random(unsigned char *out, size_t n)
+{
+	sh_stir();
+	if (n)
+		br_hmac_drbg_generate(&sh, out, n);
+}
+
+static void sh_fast(unsigned char *out, size_t n)
+{
+	if (!sh_calls) {
+		sh_stir();
+		sh_room = 4096;
+		sh_calls = 16;
+	}
+	sh_calls--;
+	while (n) {
+		size_t k;
+		if (!sh_room) {
+			sh_stir();
+			sh_room = 4096;
+		}
+		k = n < sh_room ? n : sh_room;
+		br_hmac_drbg_generate(&sh, out, k);
+		sh_room -= k;
+		out += k;
+		n -= k;
+	}
+}
+
+static void random_fast_tests(void);
 
 static void ige_tests(void);
 
@@ -126,6 +187,7 @@ int main(void)
 		tlsc_pbkdf2_end(&j, out);
 		check(memcmp(out, exp, 64) == 0, "pbkdf2: the same key");
 	}
+	random_fast_tests();	/* first: its model follows the DRBG from its seeding */
 	{
 		static const size_t sizes[] = { 0, 1, 31, 32, 33, 4096 };
 		static unsigned char a[4096 + 1], b[4096 + 1];
@@ -146,6 +208,39 @@ int main(void)
 			if (n >= 4)
 				check(zero < 4, (snprintf(what, sizeof what, "random: %u bytes, written to the end",
 							  (unsigned)n), what));
+		}
+	}
+	{
+		static const size_t pieces[] = { 1, 63, 64, 65, 4096 };
+		static unsigned char d[8195];
+		unsigned char want[32], got[32], exp[32];
+		TLSC_SHA256 s;
+		size_t i, p, at, wiped;
+		char what[80];
+		tlsc_sha256_begin(&s);
+		tlsc_sha256_update(&s, "a", 1);
+		tlsc_sha256_update(&s, "bc", 2);
+		tlsc_sha256_end(&s, got);
+		unhex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", exp);
+		check(memcmp(got, exp, 32) == 0, "sha256 in pieces: \"abc\" as \"a\" and \"bc\", FIPS 180-2's hash");
+		for (wiped = 1, i = 0; i < sizeof s.w / sizeof s.w[0]; i++)
+			wiped &= s.w[i] == 0;
+		check(wiped, "sha256 in pieces: the state wiped at the end");
+		tlsc_sha256_begin(&s);
+		tlsc_sha256_end(&s, got);
+		unhex("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", exp);
+		check(memcmp(got, exp, 32) == 0, "sha256 in pieces: nothing fed, the empty message's hash");
+		for (i = 0; i < sizeof d; i++)
+			d[i] = (unsigned char)(i * 131 + (i >> 8));
+		tlsc_sha256(d, sizeof d, 0, 0, 0, 0, want);
+		for (p = 0; p < sizeof pieces / sizeof pieces[0]; p++) {
+			tlsc_sha256_begin(&s);
+			for (at = 0; at < sizeof d; at += pieces[p])
+				tlsc_sha256_update(&s, d + at, sizeof d - at < pieces[p] ? sizeof d - at : pieces[p]);
+			tlsc_sha256_end(&s, got);
+			snprintf(what, sizeof what, "sha256 in pieces: %u bytes %u at a time, tlsc_sha256's hash",
+				 (unsigned)sizeof d, (unsigned)pieces[p]);
+			check(memcmp(got, want, 32) == 0, what);
 		}
 	}
 	ige_tests();
@@ -278,4 +373,72 @@ static void ige_tests(void)
 #else
 	printf("     ige: the C path (%lu calls)\n", (unsigned long)calls);
 #endif
+}
+
+/* tlsc_random_fast (TLS.OVL 1.32): before any tlsc_random call, so the model
+   is seeded as the DRBG is, by the first call of either */
+static void random_fast_tests(void)
+{
+	static const size_t sizes[] = { 0, 1, 64, 4096 };
+	static unsigned char a[8192 + 1], b[8192 + 1];
+	unsigned s0;
+	size_t i, s;
+	int k, same;
+	char what[100];
+	{
+		unsigned char seed[48];
+		tls_get_seed(seed);
+		br_hmac_drbg_init(&sh, &br_sha256_vtable, seed, sizeof seed);
+	}
+	s0 = stirs;
+	sh_random(b, 64);
+	check(tlsc_random(a, 64) == 0 && stirs == s0 + 1 && memcmp(a, b, 64) == 0,
+	      "random: the model's bytes from the same seed and jitter");
+	s0 = stirs;
+	sh_fast(b, 64);
+	check(tlsc_random_fast(a, 64) == 0 && stirs == s0 + 1 && memcmp(a, b, 64) == 0,
+	      "random_fast: its first call stirs, then the model's bytes (the same DRBG as tlsc_random)");
+	for (same = 1, k = 2; k <= 16; k++) {
+		sh_fast(b, 64);
+		same &= tlsc_random_fast(a, 64) == 0 && memcmp(a, b, 64) == 0;
+	}
+	check(same && stirs == s0 + 1, "random_fast: calls 2 to 16 of 64 bytes: no stir, the model's bytes");
+	sh_fast(b, 64);
+	check(tlsc_random_fast(a, 64) == 0 && stirs == s0 + 2 && memcmp(a, b, 64) == 0,
+	      "random_fast: the 17th call stirs (every 16th)");
+	/* tlsc_random between: its stir, the fast count where it was */
+	sh_random(b, 32);
+	check(tlsc_random(a, 32) == 0 && stirs == s0 + 3 && memcmp(a, b, 32) == 0,
+	      "random: still a stir every call, between fast ones, the model's bytes");
+	/* 4 KB: 64 drawn since the 17th call's stir; 4032 more, then a byte */
+	s0 = stirs;
+	sh_fast(b, 4032);
+	check(tlsc_random_fast(a, 4032) == 0 && stirs == s0 && memcmp(a, b, 4032) == 0,
+	      "random_fast: 4096 bytes since the stir: none yet");
+	sh_fast(b, 1);
+	check(tlsc_random_fast(a, 1) == 0 && stirs == s0 + 1 && a[0] == b[0],
+	      "random_fast: a byte past 4 KB: a stir first (call 3 of 16)");
+	/* inside a call: 4095 left, 8192 asked: a stir after 4095, then 4097 */
+	s0 = stirs;
+	sh_fast(b, 8192);
+	check(tlsc_random_fast(a, 8192) == 0 && stirs == s0 + 2 && memcmp(a, b, 8192) == 0,
+	      "random_fast: 8192 bytes in one call: stirred at each 4 KB inside it, the model's bytes");
+	/* sizes, the guard after them; n = 0 counts as a call */
+	for (s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
+		size_t n = sizes[s];
+		unsigned zero;
+		memset(a, 0, sizeof a);
+		a[n] = 0xa5;
+		sh_fast(b, n);
+		check(tlsc_random_fast(a, n) == 0 && a[n] == 0xa5 && memcmp(a, b, n) == 0,
+		      (snprintf(what, sizeof what, "random_fast: %u bytes, the model's, the guard after them untouched",
+				(unsigned)n), what));
+		for (zero = 0, i = n >= 4 ? n - 4 : 0; i < n; i++)
+			zero += a[i] == 0;
+		if (n >= 4)
+			check(zero < 4, (snprintf(what, sizeof what, "random_fast: %u bytes, written to the end",
+						  (unsigned)n), what));
+	}
+	check(tlsc_random_fast(a, 32) == 0 && tlsc_random_fast(b, 32) == 0 && memcmp(a, b, 32) != 0,
+	      "random_fast: two calls differ");
 }

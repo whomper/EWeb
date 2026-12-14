@@ -3,7 +3,8 @@
 # TLSBENCH.PRG: a TLS record's ChaCha20, Poly1305, AES-CTR and GHASH on the
 # CPU, BearSSL built as TLS.OVL builds it, and AES-GCM as TLS.OVL 1.22
 # does it (src/gcmfast.c, atari/gcm030.S), and EChat's AES-256-IGE, C and
-# 68030 assembly (src/tlscrypto.c, atari/ige030.S) (tlsbench.c):
+# 68030 assembly (src/tlscrypto.c, atari/ige030.S), and tlsc_random against
+# tlsc_random_fast for 64 bytes a call (tlsbench.c):
 #   make; python3 run.py WORK MACHINE
 CROSS   ?= m68k-linux-gnu-
 CC      := $(CROSS)gcc

@@ -203,6 +203,8 @@ typedef struct {
 	void (*row)(void *u, long y, const unsigned short *px, const unsigned char *alpha);
 	void *ru;
 	long next;			/* rows mode: the next row to hand on */
+	long made;			/* the picture's rows made, from the top (what a JPEG
+					   stopped part way leaves to clear: pic_decode) */
 } SCALER;
 
 /* where row y is in the picture: in rows mode the picture is one row */
@@ -316,7 +318,8 @@ static int sc_16(SCALER *s)
 static void put(SCALER *s, long i, int r, int g, int b, int a)
 {
 	s->pic->px[i] = (unsigned short) (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
-	s->pic->alpha[i] = (unsigned char) a;
+	if (s->pic->alpha != NULL)	/* (NULL: a solid GIF's, gif_own) */
+		s->pic->alpha[i] = (unsigned char) a;
 	if (a != 255)
 		s->any_alpha = 1;
 }
@@ -332,6 +335,8 @@ static void flush_in(SCALER *s, long dy)
 {
 	long x, i = AT(s, dy);
 	unsigned long *q = s->sum;
+	if (dy >= s->made)
+		s->made = dy + 1;
 	if (recip[2] == 0)
 		for (x = 2; x < 258; x++)
 			recip[x] = (unsigned short) ((65536L + x / 2) / x);
@@ -356,7 +361,8 @@ static void flush_in(SCALER *s, long dy)
 			o[x] = (unsigned short) (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 			q16[0] = q16[1] = q16[2] = 0;
 		}
-		memset(s->pic->alpha + i, 255, (size_t) s->pic->w);
+		if (s->pic->alpha != NULL)
+			memset(s->pic->alpha + i, 255, (size_t) s->pic->w);
 		s->ny = 0;
 		return;
 	}
@@ -385,7 +391,8 @@ static void flush_in(SCALER *s, long dy)
 			o[x] = (unsigned short) (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
 			q[0] = q[1] = q[2] = q[3] = q[4] = 0;
 		}
-		memset(s->pic->alpha + i, 255, (size_t) s->pic->w);
+		if (s->pic->alpha != NULL)
+			memset(s->pic->alpha + i, 255, (size_t) s->pic->w);
 		return;
 	}
 	for (x = 0; x < s->pic->w; x++, q += 5, i++) {
@@ -483,7 +490,9 @@ static int sc_row_rgb(SCALER *s, const unsigned char *rgb)
 		for (x = 0; x < w; x++, rgb += 3)
 			o[x] = (unsigned short) (((rgb[0] & 0xF8) << 8) | ((rgb[1] & 0xFC) << 3) | (rgb[2] >> 3));
 		/* solid, for when clear rows follow (a JPEG cut short) */
-		memset(s->pic->alpha + at, 255, (size_t) w);
+		if (s->pic->alpha != NULL)
+			memset(s->pic->alpha + at, 255, (size_t) w);
+		s->made = s->y + 1;
 		handed(s, s->y);
 		s->y++;
 		return 1;
@@ -556,15 +565,23 @@ rgba:
 		/* the size it is: as it is */
 		const unsigned char *q = rgba;
 		unsigned short *o = s->pic->px + AT(s, s->y);
-		unsigned char *a = s->pic->alpha + AT(s, s->y);
+		unsigned char *a = s->pic->alpha;
 		unsigned all = 255;
-		for (x = 0; x < w; x++, q += 4) {
-			o[x] = (unsigned short) (((q[0] & 0xF8) << 8) | ((q[1] & 0xFC) << 3) | (q[2] >> 3));
-			a[x] = q[3];
-			all &= q[3];
-		}
+		if (a != NULL) {
+			a += AT(s, s->y);
+			for (x = 0; x < w; x++, q += 4) {
+				o[x] = (unsigned short) (((q[0] & 0xF8) << 8) | ((q[1] & 0xFC) << 3) | (q[2] >> 3));
+				a[x] = q[3];
+				all &= q[3];
+			}
+		} else
+			for (x = 0; x < w; x++, q += 4) {
+				o[x] = (unsigned short) (((q[0] & 0xF8) << 8) | ((q[1] & 0xFC) << 3) | (q[2] >> 3));
+				all &= q[3];
+			}
 		if (all != 255)
 			s->any_alpha = 1;
+		s->made = s->y + 1;
 		handed(s, s->y);
 		s->y++;
 		return 1;
@@ -635,9 +652,12 @@ static void sc_rows(SCALER *s)
 			for (dy = dy0 + 1; dy < dy1; dy++)
 				if (s->row != NULL)
 					handed(s, dy);	/* the row is still the one made */
-				else
-					memcpy(s->pic->px + dy * w, s->pic->px + dy0 * w, (size_t) w * 2),
-					memcpy(s->pic->alpha + dy * w, s->pic->alpha + dy0 * w, (size_t) w);
+				else {
+					memcpy(s->pic->px + dy * w, s->pic->px + dy0 * w, (size_t) w * 2);
+					if (s->pic->alpha != NULL)
+						memcpy(s->pic->alpha + dy * w, s->pic->alpha + dy0 * w, (size_t) w);
+				}
+			s->made = dy1;
 		} else if (s->s16) {
 			memset(s->sum16, 0, (size_t) w * 3 * sizeof *s->sum16);
 			s->ny = 0;
@@ -1526,8 +1546,12 @@ static int decode_dsp(DSPJ *dj, PIC *p, SCALER *sc, int *why)
 			/* a turn every 8 MCUs inside a wide row too (a 500-wide cover at
 			   2/8 left 75 ms between turns on a stock Falcon: EPlay, 3 Nov
 			   2026); the DSP waits for the next scan words meanwhile, as it
-			   does between rows */
-			if (pic_poll != NULL && (mx & 7) == 7 && mx + 1 < mcols && !pic_dsp_failed && !pic_poll()) {
+			   does between rows. From a progressive JPEG's coefficients a
+			   turn every MCU: each is up to 6 blocks of 65 words from the
+			   68030, and 8 of them were the longest stretch of its decode
+			   (30 ms on Hatari's Falcon, about 115 ms reported of a stock
+			   Falcon for a 572 by 429 photo; tests/pic/hatari, 13 Dec 2026) */
+			if (pic_poll != NULL && (coefs || (mx & 7) == 7) && mx + 1 < mcols && !pic_dsp_failed && !pic_poll()) {
 				*why = PIC_STOPPED;
 				goto out;
 			}
@@ -1549,6 +1573,8 @@ static int decode_dsp(DSPJ *dj, PIC *p, SCALER *sc, int *why)
 		}
 	}
 	ok = 1;
+	if (band == NULL && !rows_mode)
+		sc->made = p->h;	/* (each row of the picture from the DSP itself) */
 out:
 	pic_dsp->end(ok && !pic_dsp_failed);
 	if (dj->on != NULL)
@@ -1641,10 +1667,22 @@ static int dsp_close(const PIC *a, const PIC *b)
 	return sum <= n * 3;		/* a step in each component at most, on the whole */
 }
 
+/* the check takes the program's turns but isn't stopped by one: a stop
+   there gave the check's picture back unmade, which made the DSP's verdict
+   "no" for good, and every picture after went to the CPU (EChat's photos,
+   13 Dec 2026). The stop is held (dsp_check_poll) and taken by the
+   picture that asked for the check, once the check has its answer */
+static int (*dsp_check_was)(void);
+static int dsp_check_stop;
+static int dsp_check_poll(void);
+
 static int dsp_check(void)
 {
 	static const short size[2][2] = { { 32, 24 }, { 10, 7 } };
 	int s, ok = 1, why;
+	dsp_check_was = pic_poll;
+	if (pic_poll != NULL)
+		pic_poll = dsp_check_poll;
 	for (s = 0; s < 2 && ok; s++) {
 		PIC *a, *b;
 		dsp_testing = 1;
@@ -1656,16 +1694,25 @@ static int dsp_check(void)
 		pic_free(b);
 	}
 	dsp_testing = 0;
+	pic_poll = dsp_check_was;
 	return ok;
 }
 
-static int dsp_usable(void)
+/* 1 the DSP may take the picture; 0 not, and *stopped set when a turn in
+   the check said stop (the picture is then stopped, PIC_STOPPED) */
+static int dsp_usable(int *stopped)
 {
+	*stopped = 0;
 	if (pic_dsp == NULL || dsp_state < 0 || dsp_testing == 2)
 		return 0;
 	if (dsp_testing == 1 || dsp_state > 0)
 		return 1;
+	dsp_check_stop = 0;
 	dsp_state = dsp_check() ? 1 : -1;
+	if (dsp_check_stop) {
+		*stopped = 1;
+		return 0;
+	}
 	return dsp_state > 0;
 }
 
@@ -1977,9 +2024,13 @@ static int jpeg_on_dsp(JH *j, PIC *p, SCALER *sc, int w, int h,
 		       void (*row)(void *u, long y, const unsigned short *px, const unsigned char *alpha), void *ru, int *why)
 {
 	DSPJ dj;
-	int ok;
-	if (!dsp_usable())
-		return -1;
+	int ok, stopped;
+	if (!dsp_usable(&stopped)) {
+		if (!stopped)
+			return -1;
+		*why = PIC_STOPPED;
+		return 0;
+	}
 	if (!jh_read(j)) {
 		*why = PIC_DAMAGED;
 		return j->over ? -2 : -1;	/* (TJpgDec, from the replay, says what is wrong) */
@@ -2171,7 +2222,11 @@ static int decode_lj(const unsigned char *d, long n, PIC *p, SCALER *sc, int *wh
 {
 	LJ *j;
 	long y, x;
-	int k, ok = 0, dsp = may && dsp_usable();
+	int k, ok = 0, stopped = 0, dsp = may && dsp_usable(&stopped);
+	if (stopped) {
+		*why = PIC_STOPPED;
+		return 0;
+	}
 	j = calloc(1, sizeof *j);
 	if (j == NULL) {
 		*why = PIC_MEMORY;
@@ -3092,13 +3147,14 @@ PIC *pic_decode(const unsigned char *d, long n, int w, int h, long max_px, int *
 	if (p->px == NULL || p->alpha == NULL) {
 		*why = PIC_MEMORY;
 	} else {
-#ifdef PIC_LIBJPEG
-		/* libjpeg gives every row (grey past the end of a JPEG cut
-		   short), and its pixels are solid: nothing to clear (a 480 x
-		   320 photo's 460 KB were 4% of its time on a Falcon) */
-		if (kind != PIC_JPEG)
-#endif
-		{
+		/* a JPEG's decode writes every row (libjpeg's grey past the
+		   end of one cut short, TJpgDec's clear rows; the DSP's), its
+		   pixels solid: nothing to clear first (a 480 x 320 photo's 460
+		   KB were 4% of its time on a Falcon with libjpeg; with TJpgDec
+		   and the DSP, a 572 x 429 one's first turn 105 ms of Hatari's
+		   Falcon, 10 without it: tests/pic/hatari --tjdsp). What one
+		   stopped part way didn't reach is cleared after it */
+		if (kind != PIC_JPEG) {
 			memset(p->alpha, 0, (size_t) w * h);
 			memset(p->px, 0, (size_t) w * h * 2);
 		}
@@ -3121,6 +3177,17 @@ PIC *pic_decode(const unsigned char *d, long n, int w, int h, long max_px, int *
 		/* fewer rows came than the header said: the last one made */
 		flush(&sc, sc.dy);
 	}
+#ifndef PIC_LIBJPEG
+	if (ok && kind == PIC_JPEG && sc.made < h) {
+		/* the rows a JPEG's decode didn't reach (TJpgDec's clear rows
+		   after one cut short, stopped by a turn), clear as they were
+		   before it skipped the memset (libjpeg's builds give every
+		   row: its own writes aren't counted in sc.made) */
+		memset(p->px + sc.made * w, 0, (size_t) (h - sc.made) * w * 2);
+		if (p->alpha != NULL)
+			memset(p->alpha + sc.made * w, 0, (size_t) (h - sc.made) * w);
+	}
+#endif
 	if (ok && !sc.any_alpha) {
 		free(p->alpha);
 		p->alpha = NULL;
@@ -4157,44 +4224,52 @@ static long gif_u16(const unsigned char *b)
 	return b[0] | (long) b[1] << 8;
 }
 
-/* the dictionary and the bits, for both passes */
+/* the dictionary, and where the rows go, for both passes */
 typedef struct {
-	unsigned short pre[4096], len[4096];
-	unsigned char suf[4096], fst[4096], hi[4096], stk[4097];
-	const unsigned char *d;
-	long n, pos;
-	unsigned long acc;
-	int bits, blk;
+	unsigned short pre[4096];
+	unsigned char suf[4096], stk[4097];
+	SCALER *sc;
+	unsigned char *row, *to;	/* a row's RGBA; the rows held */
+	const unsigned char *pal;
+	int trans, lace, bad;		/* bad: a colour past the table */
+	long w, npal;
+	/* interlaced: the even rows (passes 1-3) held, ev of them, the first
+	   c1 and c2 from passes 1 and 2; ny the next row out, r the rows made */
+	long ev, c1, c2, ny, r;
 } GIF_LZW;
 
-/* the next code, or -1 at a block cut short (libnsgif's) */
-static int gif_code(GIF_LZW *z, int size)
-{
-	int c;
-	while (z->bits < size) {
-		if (z->blk == 0) {
-			if (z->pos >= z->n || z->d[z->pos] == 0 || z->pos + 1 + z->d[z->pos] > z->n)
-				return -1;
-			z->blk = z->d[z->pos++];
-		}
-		z->acc |= (unsigned long) z->d[z->pos++] << z->bits;
-		z->bits += 8;
-		z->blk--;
-	}
-	c = (int) (z->acc & ((1UL << size) - 1));
-	z->acc >>= size;
-	z->bits -= size;
-	return c;
-}
+/* the next code into c from the frame's sub-blocks (the bits in locals,
+   for the 68000's registers); a block cut short: libnsgif's (return 0) */
+#define GIF_CODE(c, size) do { \
+	while (bits < (size)) { \
+		if (blk == 0) { \
+			if (pos >= n || d[pos] == 0 || pos + 1 + d[pos] > n) \
+				return 0; \
+			blk = d[pos++]; \
+		} \
+		acc |= (unsigned long) d[pos++] << bits; \
+		bits += 8; \
+		blk--; \
+	} \
+	(c) = (int) (acc & ((1UL << (size)) - 1)); \
+	acc >>= (size); \
+	bits -= (size); \
+} while (0)
 
-/* a row of colour indexes out as RGBA to the scaler: 0 stopped */
-static int gif_out(SCALER *sc, unsigned char *row, const unsigned char *s, long w,
-		   const unsigned char *pal, int trans)
+/* a row of colour indexes out as RGBA to the scaler: 0 stopped, or a
+   colour past the table (z->bad) */
+static int gif_out(GIF_LZW *z, const unsigned char *s)
 {
-	unsigned char *o = row;
-	long x;
-	for (x = 0; x < w; x++, o += 4) {
+	const unsigned char *pal = z->pal;
+	unsigned char *o = z->row;
+	int trans = z->trans;
+	long x, npal = z->npal;
+	for (x = 0; x < z->w; x++, o += 4) {
 		int v = s[x];
+		if (v >= npal) {
+			z->bad = 1;
+			return 0;
+		}
 		if (v == trans) {
 			o[0] = o[1] = o[2] = o[3] = 0;
 		} else {
@@ -4204,100 +4279,92 @@ static int gif_out(SCALER *sc, unsigned char *row, const unsigned char *s, long 
 			o[3] = 255;
 		}
 	}
-	return sc_row(sc, row);
+	return sc_row(z->sc, z->row);
 }
 
-/* the frame's codes from pos. check (to NULL): every code good, every colour
-   in the table and the whole frame there, by each string's length, highest
-   colour and first colour, not its pixels: 1 or 0 (libnsgif's). Decode: the
-   pixels into to, a row at a time out through the scaler (lace 0) or the
-   whole frame (to holds it): 1, or -1 stopped */
-static int gif_lzw(GIF_LZW *z, long pos, int m, long w, long total, long npal,
-		   unsigned char *to, int lace, SCALER *sc, unsigned char *row,
-		   const unsigned char *pal, int trans)
+/* an interlaced frame's held even rows out, up to before row y: 0 stopped */
+static int gif_held(GIF_LZW *z, long y)
 {
-	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, k;
-	long out = 0, x = 0;
-	z->pos = pos;
-	z->acc = 0;
-	z->bits = z->blk = 0;
-	for (k = 0; k < clear; k++) {
-		z->suf[k] = z->fst[k] = z->hi[k] = (unsigned char) k;
-		z->len[k] = 1;
-	}
-	while (out < total) {
-		int c = gif_code(z, size), code, sp = 0, hi, len, fst;
-		if (c < 0)
+	for (; z->ny < y; z->ny++) {
+		long e = z->ny % 8 == 0 ? z->ny / 8 : z->ny % 8 == 4 ? z->c1 + z->ny / 8 :
+		         z->c1 + z->c2 + z->ny / 4;
+		if (!gif_out(z, z->to + e * z->w))
 			return 0;
+	}
+	return 1;
+}
+
+/* a row made at cur: out through the scaler, or an interlaced frame's
+   even row held (its odd rows, pass 4's, out as they come after the even
+   row above each); the next row's place, or NULL stopped. Once a row, out
+   of the decoder's loop (the 68030's 256 bytes of instruction cache) */
+static unsigned char *__attribute__((noinline)) gif_row(GIF_LZW *z, unsigned char *cur)
+{
+	if (!z->lace)
+		return gif_out(z, cur) ? cur : NULL;
+	if (z->r >= z->ev) {
+		long y = 2 * (z->r - z->ev) + 1;
+		if (!gif_held(z, y) || !gif_out(z, cur))
+			return NULL;
+		z->ny = y + 1;
+	}
+	z->r++;
+	return z->to + (z->r < z->ev ? z->r : z->ev) * z->w;
+}
+
+/* the frame's pixels from pos a row at a time to gif_row: 1; 0 libnsgif's
+   (a code past the dictionary, the end too soon, a block cut short or a
+   colour past the table); -1 stopped */
+static int __attribute__((noinline)) gif_decode(GIF_LZW *z, const unsigned char *d, long n, long pos, int m, long total)
+{
+	int clear = 1 << m, next = clear + 2, size = m + 1, prev = -1, first = 0, bits = 0, blk = 0, k;
+	unsigned long acc = 0;
+	long out = 0, x = 0, w = z->w;
+	unsigned short *pre = z->pre;
+	unsigned char *suf = z->suf, *stk = z->stk, *cur = z->to;
+	for (k = 0; k < clear; k++)
+		suf[k] = (unsigned char) k;
+	while (out < total) {
+		int c, code, sp = 0;
+		GIF_CODE(c, size);
 		if (c == clear) {
 			next = clear + 2;
 			size = m + 1;
 			prev = -1;
 			continue;
 		}
-		if (c == clear + 1)
+		if (c == clear + 1 || c > next || (prev < 0 && c > clear))
 			return 0;
 		if (prev < 0) {
-			if (c > clear || c >= npal)
-				return 0;
-			first = prev = c;
-			if (to == NULL) {
-				out++;
-				continue;
-			}
-			z->stk[sp++] = (unsigned char) c;
+			stk[sp++] = (unsigned char) (first = c);
 		} else {
-			if (c > next || (c == next && next >= 4096))
+			if (c == next && next >= 4096)
 				return 0;
-			if (to == NULL) {
-				/* its length, its highest colour, its first */
-				if (c == next) {
-					len = z->len[prev] + 1;
-					fst = z->fst[prev];
-					hi = z->hi[prev] > fst ? z->hi[prev] : fst;
-				} else {
-					len = z->len[c];
-					fst = z->fst[c];
-					hi = z->hi[c];
-				}
-				if (hi >= npal)
-					return 0;
-				if (next < 4096) {
-					z->len[next] = (unsigned short) (z->len[prev] + 1);
-					z->fst[next] = z->fst[prev];
-					z->hi[next] = (unsigned char) (z->hi[prev] > fst ? z->hi[prev] : fst);
-					if (++next == 1 << size && size < 12)
-						size++;
-				}
-				out += len;
-				prev = c;
-				continue;
-			}
 			code = c;
 			if (c == next) {
-				z->stk[sp++] = (unsigned char) first;
+				stk[sp++] = (unsigned char) first;
 				code = prev;
 			}
 			while (code >= clear) {
-				z->stk[sp++] = z->suf[code];
-				code = z->pre[code];
+				stk[sp++] = suf[code];
+				code = pre[code];
 			}
-			z->stk[sp++] = (unsigned char) (first = code);
+			stk[sp++] = (unsigned char) (first = code);
 			if (next < 4096) {
-				z->pre[next] = (unsigned short) prev;
-				z->suf[next] = (unsigned char) first;
+				pre[next] = (unsigned short) prev;
+				suf[next] = (unsigned char) first;
 				if (++next == 1 << size && size < 12)
 					size++;
 			}
-			prev = c;
 		}
+		prev = c;
 		while (sp > 0 && out < total) {
-			to[x++] = z->stk[--sp];
+			cur[x++] = stk[--sp];
 			out++;
-			if (!lace && x == w) {
-				if (!gif_out(sc, row, to, w, pal, trans))
-					return -1;
+			if (x == w) {
 				x = 0;
+				if ((cur = gif_row(z, cur)) == NULL)
+					return z->bad ? 0 : -1;
 			}
 		}
 	}
@@ -4307,7 +4374,7 @@ static int gif_lzw(GIF_LZW *z, long pos, int m, long w, long total, long npal,
 /* 1 shown, -1 failed (*why), 0 libnsgif's */
 static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_px, int *why)
 {
-	long pos = 13, w, h, k, y, c1, c2, c3;
+	long pos = 13, w, h, k;
 	const unsigned char *pal = NULL;
 	long npal = 0;
 	int trans = -1, lace, m, r;
@@ -4362,16 +4429,25 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 		return 0;
 	if ((z = malloc(sizeof *z)) == NULL)
 		return 0;
-	z->d = d;
-	z->n = n;
-	/* checked first, so that a frame libnsgif must decide never reaches the
-	   scaler; then only a row held (an 800 x 600 frame's 469 KB not), or
-	   the whole frame for an interlaced one's passes */
-	if (gif_lzw(z, pos, m, w, w * h, npal, NULL, 0, NULL, NULL, NULL, -1) != 1) {
-		free(z);
-		return 0;
+	/* only a row held (an 800 x 600 frame's 469 KB not), or an interlaced
+	   frame's even rows; a frame libnsgif must decide found on the way,
+	   the scaler and the picture then as they were */
+	z->w = w;
+	z->npal = npal;
+	z->bad = 0;
+	z->pal = pal;
+	z->trans = trans;
+	z->lace = lace;
+	z->c1 = (h + 7) / 8;
+	z->c2 = (h + 3) / 8;
+	z->ev = (h + 1) / 2;
+	z->ny = z->r = 0;
+	if (trans < 0) {
+		/* solid: no alpha to keep (the scaler writes none, NULL) */
+		free(p->alpha);
+		p->alpha = NULL;
 	}
-	to = malloc((size_t) (lace ? w * h : w));
+	to = malloc((size_t) (lace ? (z->ev + 1) * w : w));
 	row = malloc((size_t) w * 4);
 	if (to == NULL || row == NULL || !sc_init(sc, p, w, h)) {
 		free(z);
@@ -4380,26 +4456,34 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 		*why = PIC_MEMORY;
 		return -1;
 	}
+	z->sc = sc;
+	z->to = to;
+	z->row = row;
 	p->how = PIC_GIF;
-	r = gif_lzw(z, pos, m, w, w * h, npal, to, lace, sc, row, pal, trans);
+	r = gif_decode(z, d, n, pos, m, w * h);
+	/* an interlaced frame's even rows after its last odd one */
+	if (r == 1 && lace && !gif_held(z, h))
+		r = z->bad ? 0 : -1;
 	free(z);
-	if (r == 1 && lace) {
-		/* an interlaced picture's rows in its four passes' order */
-		c1 = (h + 7) / 8;
-		c2 = (h + 3) / 8;
-		c3 = (h + 1) / 4;
-		for (y = 0; y < h && r == 1; y++) {
-			long at = y % 8 == 0 ? y / 8 : y % 8 == 4 ? c1 + y / 8 :
-			          y % 4 == 2 ? c1 + c2 + y / 4 : c1 + c2 + c3 + y / 2;
-			if (!gif_out(sc, row, to + at * w, w, pal, trans))
-				r = -1;
-		}
-	}
 	free(to);
 	free(row);
-	if (r != 1) {
-		*why = r < 0 ? PIC_STOPPED : PIC_DAMAGED;
+	if (r < 0) {
+		*why = PIC_STOPPED;
 		return -1;
+	}
+	if (r == 0) {
+		/* libnsgif's after all: the scaler and the picture as pic_decode
+		   left them (its alpha again, if a solid frame's was let go) */
+		sc_free(sc);
+		memset(sc, 0, sizeof *sc);
+		if (p->alpha == NULL && (p->alpha = malloc((size_t) p->w * p->h)) == NULL) {
+			*why = PIC_MEMORY;
+			return -1;
+		}
+		memset(p->alpha, 0, (size_t) p->w * p->h);
+		memset(p->px, 0, (size_t) p->w * p->h * 2);
+		p->how = 0;
+		return 0;
 	}
 	return 1;
 }
@@ -4408,10 +4492,12 @@ static int gif_own(const unsigned char *d, long n, PIC *p, SCALER *sc, long max_
 #ifndef PIC_NO_PNG
 /* ---------------------------------------------------------------- PNG on the DSP */
 int pic_dsp_png = 1;
+long pic_dsp_png_min = 65536L;
 
 #ifdef DPNG_ON
 static int dp_state;			/* 0: not checked yet, 1: checked, -1: the 68030 does it */
 static int dp_off;			/* the check's 68030 decode */
+static int dp_in_check;			/* dp_check's small pictures: the DSP all the same */
 
 
 static int dp_check(void);
@@ -4467,6 +4553,11 @@ static int dp_begin(DPNG *dp)
 	long w = s->pic->w, h = s->pic->h, sw = s->sw, x, nt;
 	unsigned long *t;
 	int got;
+	/* a picture under pic_dsp_png_min pixels the 68030's: the DSP's start and the
+	   check cost more than it saves there (EMail's viewer on a stock
+	   Falcon, 13 Dec 2026: 64 x 48 +31 %, 160 x 120 +13 %, 320 x 240 -11 %) */
+	if ((long) s->sw * s->sh < pic_dsp_png_min && !dp_in_check)
+		return 0;
 	if (dp_state == 0 && !dp_off && pic_dsp != NULL && pic_dsp->put24 != NULL && pic_dsp_png)
 		dp_state = dp_check();
 	if (pic_dsp == NULL || pic_dsp->put24 == NULL || !pic_dsp_png || dp_off || dp_state < 0 || s->row != NULL ||
@@ -4687,6 +4778,7 @@ static int dp_check(void)
 	o += 12;
 	len = o - f;
 	dp_state = 1;		/* (for the DSP's decode) */
+	dp_in_check = 1;
 	for (k = 0; k < 3 && same; k++) {
 		int why;
 		PIC *a, *b;
@@ -4701,6 +4793,7 @@ static int dp_check(void)
 		pic_free(a);
 		pic_free(b);
 	}
+	dp_in_check = 0;
 	free(f);
 	return same ? 1 : -1;
 }
@@ -4711,3 +4804,14 @@ const char *pic_png_state(void)
 }
 #endif
 #endif /* PIC_NO_PNG */
+
+#if defined(PIC_LIBJPEG) || defined(PIC_TJPGD_DSP)
+/* (last in the file: the apps link with --gc-sections) the DSP's check's
+   turn: the program's poll, its stop held for after the check */
+static int dsp_check_poll(void)
+{
+	if (dsp_check_was != NULL && !dsp_check_was())
+		dsp_check_stop = 1;
+	return 1;
+}
+#endif

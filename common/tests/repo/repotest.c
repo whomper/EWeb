@@ -146,6 +146,9 @@ int main(int argc, char **argv)
 		} else if (!strcmp(w[0], "delete") && n >= 3) {
 			rc = repo_delete(r, w[1], atoi(w[2]));
 			printf("delete %d %s\n", rc, r->err);
+		} else if (!strcmp(w[0], "rename") && n >= 3) {
+			rc = repo_rename(r, w[1], w[2]);
+			printf("rename %d %s\n", rc, r->err);
 		} else if (!strcmp(w[0], "variant") && n >= 2) {
 			const char *opt[8];
 			int k = 0;

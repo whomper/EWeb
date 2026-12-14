@@ -26,6 +26,12 @@
  *   ige     IGE encryption with tlscrypto.c's T-tables in 68030 assembly
  *           (atari/ige030.S): igec's sum
  *   iged    its decryption: igedc's sum
+ *   rand64  tlsc_random (TLS.OVL 1.28) for 64 bytes, RCALLS calls: a stir
+ *           of fresh jitter at every call (pf_entropy here a program's:
+ *           the clock, XBIOS Random(), a count, through SHA-256)
+ *   rfast64 tlsc_random_fast (1.32) for 64 bytes, RCALLS calls: the same
+ *           DRBG stirred every 16 calls; their lines "TLB call ...", the
+ *           time a call
  * and a sum of the bytes and the tag, which must not change with the
  * code. Lines go to the emulator's console as "TLB ...", the last
  * "TLB done".
@@ -51,6 +57,39 @@ void conn_log(const char *who, const char *dir, const char *text, long n) { (voi
 
 #define REC 16384
 #define REPS 8
+#define RCALLS 256
+
+/* tlsc_random's seed and jitter, which TLS.OVL takes from tls.c and the
+   program: a fixed seed (taken once, before the timing), and the jitter as
+   a program gives it (EPDF's pftime_tos.c's way) */
+void tls_get_seed(unsigned char out[48])
+{
+	int i;
+	for (i = 0; i < 48; i++)
+		out[i] = (unsigned char)(i * 7 + 1);
+}
+
+void pf_entropy(unsigned char *buf, int n)
+{
+	static unsigned long count, pool[8];
+	br_sha256_context hc;
+	unsigned char o[32];
+	unsigned long mix[4];
+	while (n > 0) {
+		mix[0] = tos_ms();
+		mix[1] = (unsigned long)trap14_w(17);	/* Random() */
+		mix[2] = ++count;
+		mix[3] = (unsigned long)&mix;
+		br_sha256_init(&hc);
+		br_sha256_update(&hc, pool, sizeof(pool));
+		br_sha256_update(&hc, mix, sizeof(mix));
+		br_sha256_out(&hc, o);
+		memcpy(pool, o, sizeof(pool));
+		memcpy(buf, o, n < 16 ? (size_t)n : 16);
+		buf += 16;
+		n -= 16;
+	}
+}
 
 static unsigned char buf[REC], key[32], iv[12], aad[13], tag[16], h[16], y[16];
 static char line[160];
@@ -74,6 +113,13 @@ static void fill(void)
 	long i;
 	for (i = 0; i < REC; i++)
 		buf[i] = (unsigned char)(i * 7 + (i >> 8));
+}
+
+/* ms for calls: run.py gives the time and cycles a call */
+static void report_calls(const char *what, unsigned long calls, unsigned long ms, unsigned long s)
+{
+	snprintf(line, sizeof(line), "TLB call %s %lu calls %lu ms sum %08lx", what, calls, ms, s);
+	say(line);
 }
 
 static void report(const char *what, unsigned long ms, unsigned long s)
@@ -228,6 +274,58 @@ int main(void)
 		report("iged", pf_ms() - t, sum(buf, REC));
 	}
 
+	{
+		/* scratch (not committed): TLS.OVL 1.31's SHA-256 in pieces */
+		TLSC_SHA256 st;
+		unsigned char hsh[32];
+		long k;
+		fill();
+		t = pf_ms();
+		tlsc_sha256_begin(&st);
+		for (i = 0; i < REPS; i++)
+			tlsc_sha256_update(&st, buf, REC);
+		tlsc_sha256_end(&st, hsh);
+		report("sha16k", pf_ms() - t, sum(hsh, 32));
+		t = pf_ms();
+		tlsc_sha256_begin(&st);
+		for (i = 0; i < REPS; i++)
+			for (k = 0; k < REC; k += 1024)
+				tlsc_sha256_update(&st, buf + k, 1024);
+		tlsc_sha256_end(&st, hsh);
+		report("sha1k", pf_ms() - t, sum(hsh, 32));
+		t = pf_ms();
+		tlsc_sha256_begin(&st);
+		for (i = 0; i < REPS; i++)
+			for (k = 0; k < REC; k += 64)
+				tlsc_sha256_update(&st, buf + k, 64);
+		tlsc_sha256_end(&st, hsh);
+		report("sha64", pf_ms() - t, sum(hsh, 32));
+		t = pf_ms();
+		tlsc_sha256(buf, REC, buf, REC, buf, REC, hsh);
+		tlsc_sha256(buf, REC, buf, REC, buf, REC, hsh);
+		tlsc_sha256(buf, REC, buf, REC, 0, 0, hsh);
+		report("sha1sh", pf_ms() - t, sum(hsh, 32));
+	}
+	{
+		/* TLS.OVL 1.32: tlsc_random against tlsc_random_fast, 64 bytes a
+		   call (the DRBG seeded by a first call, not timed) */
+		unsigned char r64[64];
+		unsigned long rs = 0;
+		(void)tlsc_random(r64, 64);
+		t = pf_ms();
+		for (i = 0; i < RCALLS; i++) {
+			tlsc_random(r64, 64);
+			rs += r64[0];
+		}
+		report_calls("rand64", RCALLS, pf_ms() - t, rs);
+		rs = 0;
+		t = pf_ms();
+		for (i = 0; i < RCALLS; i++) {
+			tlsc_random_fast(r64, 64);
+			rs += r64[0];
+		}
+		report_calls("rfast64", RCALLS, pf_ms() - t, rs);
+	}
 	say("TLB done");
 	return 0;
 }

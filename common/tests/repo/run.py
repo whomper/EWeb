@@ -96,6 +96,18 @@ class Lib(socketserver.StreamRequestHandler):
             elif verb in ("DELE", "RMD"):
                 GOT.setdefault("deleted", []).append((verb, arg))
                 self.reply(250, "to the trash")
+            elif verb == "RNFR":
+                self.rnfr = arg
+                self.reply(350, "the name to give it")
+            elif verb == "RNTO":
+                fr, self.rnfr = getattr(self, "rnfr", None), None
+                if fr is None:
+                    self.reply(503, "RNFR first")
+                elif arg in DOCS:
+                    self.reply(550, "already there")
+                else:
+                    GOT.setdefault("renamed", []).append((fr, arg))
+                    self.reply(250, "renamed")
             elif verb == "SITE":
                 self.site(arg)
             elif verb == "RETR":
@@ -377,6 +389,14 @@ def main():
     check("later 1 " in o and GOT.get("later") == "/Manuals/Atari ST Internals.pdf" and "later -2 " in o,
           "PREPARE LATER queued; a protected one REPO_PASSWORD")
     check(GOT.get("deleted") == [("DELE", "/Welcome.pdf"), ("RMD", "/Old")], "to the trash: DELE and RMD")
+    out, _, _ = session(exe, port, "\n".join([
+        "rename\t/Welcome.pdf\t/Hello.pdf", "rename\t/Welcome.pdf\t/Manuals/Welcome.pdf",
+        "rename\t/Welcome.pdf\t/Manuals/Secret.pdf", "rename\t/Welcome.pdf\t/A\\rDELE /Welcome.pdf"]) + "\n")
+    r = [l for l in out if l.startswith("rename ")]
+    check(len(r) == 4 and r[0].startswith("rename 1") and r[1].startswith("rename 1"), "RNFR/RNTO: a rename and a move (%s)" % r)
+    check(GOT.get("renamed") == [("/Welcome.pdf", "/Hello.pdf"), ("/Welcome.pdf", "/Manuals/Welcome.pdf")], "the names sent")
+    check(r[2].startswith("rename 0") and "already there" in r[2], "a name taken: refused, said so")
+    check(r[3].startswith("rename 0") and "line break" in r[3] and len(GOT["renamed"]) == 2, "a line break in the name: refused before sending")
     check("find 0 " in o and "line break" in o and SEEN.count("DELE /Welcome.pdf") == 1 and not any(l.startswith("SITE FIND TITLE 0 50 a\r") or l == "SITE FIND TITLE 0 50 a" for l in SEEN), "a line break in the words: refused (%s)" % [l for l in SEEN if "DELE" in l or "FIND" in l])
     out, _, _ = session(exe, port, "search /Manuals 0 2 atari\n")
     check("S \u2026the \x02Atari\x03 has\u2026" in out and "H 318 4 126 12 /Manuals/Atari ST Internals.pdf" in out,
