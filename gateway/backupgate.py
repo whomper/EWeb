@@ -97,7 +97,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aeragate
 
-VERSION = "1.5"
+VERSION = "1.6"
 
 PIECE_MAX = 1 << 20         # the most a put carries in memory (EBackup 0.8 and before send 8 to 32 KB); a bigger
                             # one, a whole file (EBackup 0.9), goes to the disk as it comes
@@ -395,6 +395,17 @@ def do_begin(q):
     unsure = set()
     safe = {p: e for p, e in pt.safe(unsure).items() if file_is(pt, p, e[0], e[4] if p in unsure else None)}
     return 200, manifest_text("partial", safe), "begins (%d files safe already)" % len(safe)
+
+
+def do_partial(q):
+    """1.6: what a backup cut short has safe, for Compare (an identical file is Same, decided 14 Dec 2026): begin's
+    list without beginning: nothing made, nothing read back (Compare only marks; the backup's begin checks)"""
+    a, s = check_name(q.get("a"), "Atari"), check_name(q.get("s"), "set")
+    pt = Partial(a, s)
+    if not pt.exists():
+        return 200, manifest_text("partial", {}), None
+    safe = {p: e for p, e in pt.safe().items() if file_is(pt, p, e[0])}
+    return 200, manifest_text("partial", safe), None
 
 
 def do_put(q, body, rest=None):
@@ -762,7 +773,8 @@ class Handler(BaseHTTPRequestHandler):
                 body = self.read_body(LIST_MAX)
             routes = {"/v1/begin": do_begin, "/v1/commit": do_commit, "/v1/abort": do_abort} if post else \
                      {"/v1/manifest": do_manifest, "/v1/sets": do_sets, "/v1/ataris": do_ataris,
-                      "/v1/versions": do_versions, "/v1/history": do_history, "/v1/counts": do_counts}
+                      "/v1/versions": do_versions, "/v1/history": do_history, "/v1/counts": do_counts,
+                      "/v1/partial": do_partial}
             if path in ("/", "/v1", "/v1/") and not post:
                 free = max(0, free_bytes() - Config.reserve) >> 20
                 self.answer(200, ("backupgate %s is running. Put this address in EBackup's Settings, "
