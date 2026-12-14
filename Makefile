@@ -407,7 +407,7 @@ PAD_libc3 := 256
 PAD_RO_libc3 := 256
 PAD_DATA_libc3 := 256
 PAD_BSS_libc3 := 248
-PAD_aboutbox := 54
+PAD_aboutbox := 420
 PAD_RO_aboutbox := 256
 PAD_DATA_aboutbox := 256
 PAD_BSS_aboutbox := 256
@@ -415,9 +415,9 @@ PAD_alert := 256
 PAD_RO_alert := 256
 PAD_DATA_alert := 254
 PAD_BSS_alert := 256
-PAD_dialog := 116
+PAD_dialog := 146
 # (1.27: popup.o's code grew, common bfc4656; dialog.o after it at 1.26's places)
-PAD_popup := 80
+PAD_popup := 68
 # (1.27: tls_ovl.o's, ovl.o's and util.o's code grew, common bfc4656)
 PAD_tlsovl := 230
 PAD_ovl := 238
