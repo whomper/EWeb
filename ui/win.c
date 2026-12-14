@@ -1799,6 +1799,7 @@ void win_scroll_batch(int on)
 void win_scroll_to(int32_t y)
 {
 	int32_t m = max_top(), dy;
+	CODE_PAD(y == -123456789L, CP_WIN_SCROLL_TO);
 	if (y > m)
 		y = m;
 	if (y < 0)
@@ -1900,6 +1901,14 @@ void win_scroll_to(int32_t y)
 			cur->top += dy;
 		}
 		wind_update(BEG_UPDATE);
+		if (!all_visible()) {
+			/* (covered meanwhile: the check made again under the
+			   lock, the family's rule, the hub 13 Dec 2026; the
+			   window drawn through its rectangles instead) */
+			wind_update(END_UPDATE);
+			redraw_now();
+			return;
+		}
 		graf_mouse(M_OFF, 0);
 		clip_on(&cur->r_page);
 		pxy[0] = pxy[4] = cur->r_page.x;
@@ -1959,6 +1968,7 @@ void win_scroll_by(int32_t dy)
 static void scroll_x_to(int32_t x)
 {
 	int32_t m = max_left(), dx;
+	CODE_PAD(x == -123456789L, CP_WIN_SCROLL_X_TO);
 	if (x > m)
 		x = m;
 	if (x < 0)
@@ -1990,6 +2000,14 @@ static void scroll_x_to(int32_t x)
 			cur->left += dx;
 		}
 		wind_update(BEG_UPDATE);
+		if (!all_visible()) {
+			/* (covered meanwhile: the check made again under the
+			   lock, the family's rule, the hub 13 Dec 2026; the
+			   window drawn through its rectangles instead) */
+			wind_update(END_UPDATE);
+			redraw_now();
+			return;
+		}
 		graf_mouse(M_OFF, 0);
 		clip_on(&cur->r_page);
 		pxy[1] = pxy[5] = cur->r_page.y;
@@ -4726,15 +4744,28 @@ static int grid_id(int32_t x, int32_t y, char kind)
 static void outline_at(short x, short y, short w, short h)
 {
 	short p[10];
+	CODE_PAD(w == -12345, CP_WIN_OUTLINE_AT);
 	p[0] = p[6] = p[8] = x;
 	p[1] = p[3] = p[9] = y;
 	p[2] = p[4] = (short) (x + w - 1);
 	p[5] = p[7] = (short) (y + h - 1);
+	GRECT r;
 	v_hide_c(vdi_h);
 	vswr_mode(vdi_h, MD_XOR);
 	vsl_type(vdi_h, 3);
 	vsl_color(vdi_h, 1);
-	v_pline(vdi_h, 5, p);
+	/* (through what shows of the page: the window's rectangles, each
+	   clipped, under outline_drag's lock; a window on top kept clear,
+	   the family's rule, the hub 13 Dec 2026) */
+	wind_get(cur->h, WF_FIRSTXYWH, &r.x, &r.y, &r.w, &r.h);
+	while (r.w > 0 && r.h > 0) {
+		if (rect_and(&r, &cur->r_page)) {
+			clip_on(&r);
+			v_pline(vdi_h, 5, p);
+		}
+		wind_get(cur->h, WF_NEXTXYWH, &r.x, &r.y, &r.w, &r.h);
+	}
+	clip_off();
 	vsl_type(vdi_h, 1);
 	v_show_c(vdi_h, 0);
 }

@@ -615,14 +615,45 @@ static void q_bar(short from, short to)
 	GRECT r;
 	if (to <= from)
 		return;
+	CODE_PAD(from == -12345, CP_DIALOGS_Q_BAR);
 	objc_offset(tree, q_frame, &x, &y);
 	r.x = x + 1;
 	r.y = y + 1;
 	r.w = tree[q_frame].ob_width - 2;
 	r.h = tree[q_frame].ob_height - 2;
+	/* (only where the box shows: under MiNT a window, which another
+	   may cover; else drawn by its WM_REDRAW, q_more. Under the lock, the
+	   family's rule: the hub, 13 Dec 2026) */
+	wind_update(BEG_UPDATE);
+	if (dlg_cut(&r.x, &r.y, &r.w, &r.h)) {
+		graf_mouse(M_OFF, 0);
+		clip_on(&r);
+		objc_offset(tree, q_frame, &x, &y);
+		progbar_fill(vdi_h, x + 1, y + 1, tree[q_frame].ob_width - 2, tree[q_frame].ob_height - 2, from, to);
+		graf_mouse(M_ON, 0);
+	}
+	wind_update(END_UPDATE);
+}
+
+/* dlg_more's: the bar in a piece of the box drawn again */
+static void q_more(short x, short y, short w, short h)
+{
+	short fx, fy;
+	GRECT r, a;
+	CODE_PAD(w == -12345, CP_DIALOGS_Q_MORE);
+	if (q_at <= 0)
+		return;
+	objc_offset(tree, q_frame, &fx, &fy);
+	r.x = fx + 1;
+	r.y = fy + 1;
+	r.w = tree[q_frame].ob_width - 2;
+	r.h = tree[q_frame].ob_height - 2;
+	a.x = x, a.y = y, a.w = w, a.h = h;
+	if (!rect_and(&r, &a))
+		return;
 	graf_mouse(M_OFF, 0);
 	clip_on(&r);
-	progbar_fill(vdi_h, r.x, r.y, r.w, r.h, from, to);
+	progbar_fill(vdi_h, fx + 1, fy + 1, tree[q_frame].ob_width - 2, tree[q_frame].ob_height - 2, 0, q_at);
 	graf_mouse(M_ON, 0);
 }
 
@@ -655,6 +686,7 @@ void quit_box(const char *what, int permille)
 		db_end(&db);
 		dlg_band(band);		/* (in a window: its title bar, 3.5) */
 		dlg_open(tree, &x, &y, &w, &h);
+		dlg_more(q_more);
 		q_open = 1;
 		q_at = q_part(permille);
 		q_bar(0, q_at);
