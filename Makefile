@@ -317,7 +317,7 @@ PAD_RO_layout := 92
 # slower)
 PAD_libc := 80
 PAD_RO_libc := 212
-PAD_net := 78
+PAD_net := 30
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
 # inflate.c's inline z_take, Settings' and av.c's, ui/dialogs.c and
@@ -407,7 +407,7 @@ PAD_libc3 := 256
 PAD_RO_libc3 := 256
 PAD_DATA_libc3 := 256
 PAD_BSS_libc3 := 248
-PAD_aboutbox := 178
+PAD_aboutbox := 54
 PAD_RO_aboutbox := 256
 PAD_DATA_aboutbox := 256
 PAD_BSS_aboutbox := 256
@@ -461,10 +461,16 @@ PAD_doc2 := 112
 PAD_html := 208
 PAD_acc := 114
 PAD_BSS_acc := 2
+# (after common's text.o, crash.o and dspjpeg.o, the common sync of 1.45:
+# profpad's sizes against 1.44's ELF, as the pads after aboutbox.o, net_tos.o
+# and pic.o)
+PAD_text := 56
+PAD_crash := 32
+PAD_dspjpeg := 12
 # (after pwui.o, 1.45's: pw_popup handing on to xl_popup, Translate...)
 PAD_pwui := 192
 PAD_end := 94
-PAD_STR_end := 181
+PAD_STR_end := 140
 PAD_BSS_end := 8
 PAD_STRB_end := 0x7c
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
@@ -481,10 +487,10 @@ PAD_layout2 := 192
 PAD_RO_layout2 := 256
 PAD_DATA_layout2 := 256
 PAD_BSS_layout2 := 256
-PAD_pic := 78
+PAD_pic := 152
 PAD_RO_pic := 64
-PAD_DATA_pic := 256
-PAD_BSS_pic := 256
+PAD_DATA_pic := 252
+PAD_BSS_pic := 200
 PAD_onstack := 0
 PAD_RO_onstack := 256
 PAD_DATA_onstack := 256
@@ -562,7 +568,7 @@ CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl 
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str -Wl,-u,pad_end_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc pwui end bookmark panebar tail bmovl,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc pwui text crash dspjpeg end bookmark panebar tail bmovl,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -1083,23 +1089,25 @@ GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad
               build/tos/gem/common/alert.o,build/tos/gem/common/alert.o build/tos/rt/pad_alert.o build/tos/rt/pad_alert2.o,$(subst \
               build/tos/gem/common/popup.o,build/tos/gem/common/popup.o build/tos/rt/pad_popup.o,$(subst \
               build/tos/gem/common/dialog.o,build/tos/gem/common/dialog.o build/tos/rt/pad_dialog.o,$(subst \
+              build/tos/gem/common/text.o,build/tos/gem/common/text.o build/tos/rt/pad_text.o,$(subst \
               build/tos/gem/common/offdraw.o,build/tos/gem/common/offdraw.o build/tos/rt/pad_offdraw.o,$(subst \
               build/tos/gem/common/click.o,build/tos/gem/common/click.o build/tos/rt/pad_click.o,$(subst \
               build/tos/gem/common/progbar.o,build/tos/gem/common/progbar.o build/tos/rt/pad_progbar.o,$(subst \
               build/tos/gem/common/field.o,build/tos/gem/common/field.o build/tos/rt/pad_field.o,$(subst \
               build/tos/gem/common/gem.o,build/tos/gem/common/gem.o build/tos/rt/pad_gem.o,$(subst \
-              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ))))))))))))))))))
+              build/tos/gem/common/charset.o,build/tos/gem/common/charset.o build/tos/rt/pad_charset.o,$(GEM_OBJ)))))))))))))))))))
 GEM_RT_PAD = $(subst build/tos/rt/nf.o,build/tos/rt/nf.o build/tos/rt/pad_nf.o,$(subst \
              build/tos/rt/libc.o,build/tos/rt/libc.o build/tos/rt/pad_libc.o build/tos/rt/pad_libc2.o build/tos/rt/pad_libc3.o build/tos/rt/pad_libc4.o,$(subst \
              build/tos/rt/tos.o,build/tos/rt/tos.o build/tos/rt/pad_tos.o,$(GEM_RT))))
-TOSNET_OBJ_PAD = $(subst build/tos/net/net_tos.o,build/tos/net/net_tos.o build/tos/rt/pad_net.o,$(subst \
+TOSNET_OBJ_PAD = $(subst build/tos/net/crash.o,build/tos/net/crash.o build/tos/rt/pad_crash.o,$(subst \
+                 build/tos/net/net_tos.o,build/tos/net/net_tos.o build/tos/rt/pad_net.o,$(subst \
                  build/tos/net/cookie.o,build/tos/net/cookie.o build/tos/rt/pad_cookie.o,$(subst \
                  build/tos/net/tls_ovl.o,build/tos/net/tls_ovl.o build/tos/rt/pad_tlsovl.o,$(subst \
                  build/tos/net/ovl.o,build/tos/net/ovl.o build/tos/rt/pad_ovl.o,$(subst \
                  build/tos/net/util.o,build/tos/net/util.o build/tos/rt/pad_util.o,$(subst \
                  build/tos/net/conn.o,build/tos/net/conn.o build/tos/rt/pad_conn.o,$(subst \
                  build/tos/rt/connpad.o,build/tos/rt/connpad.o build/tos/rt/pad_connpad.o,$(subst \
-                 build/tos/net/inflate.o,build/tos/net/inflate.o build/tos/rt/pad_inflate.o,$(TOSNET_OBJ)))))))))
+                 build/tos/net/inflate.o,build/tos/net/inflate.o build/tos/rt/pad_inflate.o,$(TOSNET_OBJ))))))))))
 st_RT_PAD = $(subst build/st/rt/libc.o,build/st/rt/libc.o build/st/rt/pad_libc.o,$(st_RT))
 STNET_OBJ_PAD = $(subst build/st/net/net_tos.o,build/st/net/net_tos.o build/st/rt/pad_net.o,$(STNET_OBJ))
 tos_EWB_PAD = $(subst build/tos/ewb/gfx/canvas.o,build/tos/rt/pad_canvas0.o build/tos/ewb/gfx/canvas.o build/tos/rt/pad_canvas1.o,$(subst \
@@ -1146,7 +1154,7 @@ TOSPIC_OBJ_PAD = $(subst build/tos/pic/pic.o,build/tos/pic/pic.o build/tos/rt/pa
 ST_DEEP_OBJ := build/st/gem/tcpix.o
 GEM_RT := $(subst build/tos/rt/crt0.o,build/tos/rt/crt0_gem.o,$(tos_RT))
 build/tos/eweb.elf: $(GEM_RT_PAD) $(GEM_OBJ_PAD) $(tos_EWB_PAD) $(tos_EC_PAD) $(tos_PU) $(TOSNET_OBJ_PAD) $(TOSPIC_OBJ_PAD) \
-		build/tos/js/js_ovl.o build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o \
+		build/tos/js/js_ovl.o build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o build/tos/rt/pad_dspjpeg.o \
 		build/tos/gem/common/cpucheck.o \
 		$(DEEP_OBJ) $(FP_OBJ)
 	$(M68KCC) $(TOS_LDFLAGS) $(CONNPAD_LD) -Wl,-Map,$@.map -o $@ $(filter %.o,$^) -lgcc
@@ -1293,7 +1301,7 @@ build/prof/eweb.elf: build/tos/eweb.elf build/prof/tos/gem.o build/prof/tos/main
 	@mkdir -p build/prof/tos/pads; test -f build/prof/tos/pads/pads.txt || cp tools/profpads-tos.txt build/prof/tos/pads/pads.txt
 	$(PROFPAD_TOS) $(M68KCC) $(TOS_LDFLAGS) $(CONNPAD_LD) $(patsubst build/tos/gem/main.o,build/prof/tos/main.o,$(patsubst build/tos/gem/common/gem.o,build/prof/tos/gem.o,$(filter %.o,$(GEM_RT_PAD) \
 		$(GEM_OBJ_PAD) $(tos_EWB_PAD) $(tos_EC_PAD) $(tos_PU) $(TOSNET_OBJ_PAD) $(TOSPIC_OBJ_PAD) build/tos/js/js_ovl.o \
-		build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o build/tos/gem/common/cpucheck.o $(DEEP_OBJ) $(FP_OBJ)))) -lgcc
+		build/tos/js/js_imports.o build/tos/rt/pad_jsovl.o build/tos/gem/common/dspjpeg.o build/tos/rt/pad_dspjpeg.o build/tos/gem/common/cpucheck.o $(DEEP_OBJ) $(FP_OBJ)))) -lgcc
 build/prof/ewebst.elf: build/st/ewebst.elf build/prof/st/gem.o build/prof/st/main.o common/tools/profpad.py common/atari/codepad.S
 	$(PROFPAD_ST) $(M68KCC) $(ST_LDFLAGS) $(ST_PAD_LD) $(patsubst build/st/gem/main.o,build/prof/st/main.o,$(patsubst build/st/gem/common/gem.o,build/prof/st/gem.o,$(filter %.o,$(st_RT_PAD) \
 		$(STGEM_OBJ_PAD) $(st_EWB_PAD) $(st_EC) $(st_PU) $(STNET_OBJ_PAD) $(STPIC_OBJ) build/st/js/js_none.o $(ST_DEEP_OBJ) $(ST_EMU_OBJ)))) -lgcc
