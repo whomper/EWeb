@@ -127,6 +127,9 @@ extern int pic_dsp_dither;
    transparency) is unfiltered and scaled on the DSP (dsp/png.a56), where
    the port has put24; 0: the 68030 (the tests compare the two) */
 extern int pic_dsp_png;
+/* those PNGs of fewer source pixels than this the 68030's all the same: the
+   DSP's start costs more than it saves (65536; 0: every one, the tests) */
+extern long pic_dsp_png_min;
 extern int pic_gif_own;		/* 0: every GIF through libnsgif (for the tests) */
 /* where those PNGs are unfiltered: "DSP", "68030" (not to be had, or it
    failed its check or stopped answering), "-" (not tried yet) */

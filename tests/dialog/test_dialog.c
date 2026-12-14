@@ -1234,6 +1234,22 @@ static void test_countdown(void)
 	check(!(other[1].ob_state & DISABLED) && !strcmp((const char *)other[1].ob_spec, CD_PLAIN) &&
 	      dlg_countdown_left(other, 1) == 0, "dlg_countdown, 0 seconds: ended at once, the plain text, live");
 
+	/* a countdown left running on a tree whose memory is then another dialog's: let go, never written, no timer */
+	setup();
+	other[1].ob_spec = (long)CD_PLAIN;
+	other[1].ob_state = 0;
+	dlg_countdown(other, 1, 30, CD_FMT, CD_PLAIN);
+	other[1].ob_spec = (long)"Another";	/* the memory taken again: a button of another dialog */
+	other[1].ob_state = 0;
+	timer_asks = 0;
+	ok = dlg_countdown_left(other, 1) == 0 && !strcmp((const char *)other[1].ob_spec, "Another") &&
+	     !(other[1].ob_state & DISABLED);
+	check(ok, "countdown on a tree taken again: let go, the new button untouched");
+	cd_start(2);
+	check(dlg_countdown_left(tree, OK) == 2, "... its slot free again: a new countdown counts (2 s)");
+	dlg_countdown(tree, OK, 0, CD_FMT, CD_PLAIN);
+	cd_log = 0;
+
 	/* the text each second, from 3 to 0, across the clock's wrap */
 	fake_ms = (unsigned long)-1500;
 	ms_step = 0;

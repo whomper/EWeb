@@ -15,6 +15,9 @@
  *                             DSP and on the 68030, to 4, 16 and 256
  *                             colours, at its size and at 61 x 37: the
  *                             same pens to the bit; prints how many
+ *   test_pic -T A W H B W H   (test_pic_dsp, test_pic_tjdsp) A's DSP
+ *                             decode stopped at each of its turns, B
+ *                             decoded after each: still on the DSP
  *   test_pic -r FILE...       robustness: each file cut short at many
  *                             lengths and with bytes changed, decoded at
  *                             three sizes (AddressSanitizer and UBSan
@@ -415,6 +418,7 @@ static int nsame(int argc, char **argv)
 {
 	long tried = 0, dsp = 0, differ = 0;
 	int a, k;
+	pic_dsp_png_min = 0;	/* the small ones on the DSP too */
 	for (a = 0; a < argc; a++) {
 		long n;
 		unsigned char *d = load(argv[a], &n);
@@ -631,6 +635,10 @@ static int gsame(int argc, char **argv)
 #ifdef PIC_OVL_BUILD
 static int steps(int argc, char **argv);
 #endif
+static int cleared(int argc, char **argv);
+#ifdef WITH_DSP_SIM
+static int stop_then(int argc, char **argv);
+#endif
 
 static int run(int argc, char **argv)
 {
@@ -642,6 +650,8 @@ static int run(int argc, char **argv)
 		return slices(argc - 2, argv + 2);
 	if (argc >= 2 && strcmp(argv[1], "-R") == 0)
 		return rows(argc - 2, argv + 2);
+	if (argc >= 2 && strcmp(argv[1], "-C") == 0)
+		return cleared(argc - 2, argv + 2);
 #ifndef PIC_NO_GIF
 	if (argc >= 2 && strcmp(argv[1], "-G") == 0)
 		return gsame(argc - 2, argv + 2);
@@ -651,6 +661,8 @@ static int run(int argc, char **argv)
 		return dsame(argc - 2, argv + 2);
 	if (argc >= 2 && strcmp(argv[1], "-N") == 0)
 		return nsame(argc - 2, argv + 2);
+	if (argc >= 2 && strcmp(argv[1], "-T") == 0)
+		return stop_then(argc - 2, argv + 2);
 #endif
 #ifdef PIC_OVL_BUILD
 	if (argc >= 2 && strcmp(argv[1], "-P") == 0)
@@ -776,3 +788,202 @@ static int steps(int argc, char **argv)
 	return bad != 0;
 }
 #endif
+
+#ifdef WITH_DSP_SIM
+/* -T A W H B W H: a DSP decode of A at W x H stopped by pic_poll at its
+   Nth turn (every N of a whole decode's, at most 48 of them spread over
+   it), each time followed by B decoded: B still on the DSP (its cycles
+   counted), the very pixels it had before any stop, and pic_dsp_failed
+   never set by a stop (EChat's photo stopped part way, after which every
+   photo went to the 68030). The first decode of all (the DSP's check
+   among it) is stopped too, at its second turn */
+static int stop_then(int argc, char **argv)
+{
+	long na, nb, total, n, step, tried = 0, bad = 0;
+	int wa, ha, wb, hb, why;
+	unsigned char *da, *db;
+	PIC *ref, *q;
+	unsigned long long c0;
+	if (argc != 6) {
+		fprintf(stderr, "test_pic -T A W H B W H\n");
+		return 2;
+	}
+	da = load(argv[0], &na);
+	db = load(argv[3], &nb);
+	wa = atoi(argv[1]);
+	ha = atoi(argv[2]);
+	wb = atoi(argv[4]);
+	hb = atoi(argv[5]);
+	if (da == NULL || db == NULL) {
+		fprintf(stderr, "can't read %s or %s\n", argv[0], argv[3]);
+		return 2;
+	}
+	pic_dsp_dither = 0;
+	/* the first decode, stopped in the DSP's check or just after it */
+	polls = 0;
+	stop_at = 2;
+	pic_poll = count_poll;
+	q = pic_decode(da, na, wa, ha, 16L << 20, &why);
+	if (q != NULL || why != PIC_STOPPED) {
+		printf("FAIL the first decode not stopped (%s)\n", q != NULL ? "decoded" : pic_why_text(why));
+		bad++;
+	}
+	pic_free(q);
+	pic_poll = NULL;
+	c0 = sim_cycles;
+	ref = pic_decode(db, nb, wb, hb, 16L << 20, &why);
+	if (ref == NULL || sim_cycles == c0 || strcmp(pic_dsp_state(), "DSP") != 0 || pic_dsp_failed) {
+		printf("FAIL %s after the first decode stopped: %s, on the %s, pic_dsp_failed %d\n", argv[3],
+		       ref != NULL ? "decoded" : pic_why_text(why), pic_dsp_state(), pic_dsp_failed);
+		free(da);
+		free(db);
+		pic_free(ref);
+		return 1;
+	}
+	/* A whole: its turns */
+	polls = 0;
+	stop_at = 0;
+	pic_poll = count_poll;
+	q = pic_decode(da, na, wa, ha, 16L << 20, &why);
+	total = polls;
+	pic_free(q);
+	step = total > 48 ? total / 48 : 1;
+	for (n = 1; n <= total; n += step) {
+		PIC *b;
+		polls = 0;
+		stop_at = n;
+		pic_poll = count_poll;
+		q = pic_decode(da, na, wa, ha, 16L << 20, &why);
+		pic_poll = NULL;
+		tried++;
+		if (q != NULL || why != PIC_STOPPED) {
+			printf("FAIL %s stopped at turn %ld of %ld: %s\n", argv[0], n, total,
+			       q != NULL ? "decoded" : pic_why_text(why));
+			bad++;
+		} else if (pic_dsp_failed) {
+			printf("FAIL %s stopped at turn %ld of %ld: pic_dsp_failed set\n", argv[0], n, total);
+			bad++;
+		}
+		pic_free(q);
+		c0 = sim_cycles;
+		b = pic_decode(db, nb, wb, hb, 16L << 20, &why);
+		if (b == NULL || sim_cycles == c0 || strcmp(pic_dsp_state(), "DSP") != 0 || pic_dsp_failed ||
+		    b->w != ref->w || b->h != ref->h || memcmp(b->px, ref->px, (size_t) b->w * b->h * 2) != 0) {
+			printf("FAIL %s after %s stopped at turn %ld of %ld: %s, on the %s, pic_dsp_failed %d\n", argv[3],
+			       argv[0], n, total, b == NULL ? pic_why_text(why) : sim_cycles == c0 ? "not by the DSP" :
+			       "decoded", pic_dsp_state(), pic_dsp_failed);
+			bad++;
+			pic_free(b);
+			break;		/* (the 68030's from here on) */
+		}
+		pic_free(b);
+	}
+	pic_dsp_dither = 1;
+	printf("stopped on the DSP: %s %dx%d stopped at %ld of its %ld turns, %s %dx%d after each: %ld failed\n",
+	       argv[0], wa, ha, tried, total, argv[3], wb, hb, bad);
+	free(da);
+	free(db);
+	pic_free(ref);
+	return bad != 0;
+}
+#endif
+
+/* a JPEG stopped part way, the picture kept: pic_decode clears nothing
+   before a JPEG (its decode writes every row), so what a decode ended part
+   way didn't reach must be cleared after it: TJpgDec's clear rows after a
+   JPEG cut short, stopped by a turn among them. Each JPEG cut at a third
+   and at a half, at its size, 61 x 37 and half as big again, stopped at
+   each of its last 8 turns and at 24 others: each picture that still comes
+   is the whole decode's rows and clear ones (pixel 0, alpha 0 or none),
+   and at most one other (shrunk from rows made and not). run.py has
+   AddressSanitizer fill malloc's memory (ASAN_OPTIONS' malloc_fill_byte),
+   so that a row left as malloc gave it shows */
+static int cleared(int argc, char **argv)
+{
+	long tried = 0, kept = 0, bad = 0;
+	int a, filled;
+	const char *asan = getenv("ASAN_OPTIONS");
+	filled = asan != NULL && strstr(asan, "malloc_fill_byte") != NULL;
+	for (a = 0; a < argc; a++) {
+		long n, c, sw, sh;
+		unsigned char *d = load(argv[a], &n);
+		if (d == NULL || pic_kind(d, n) != PIC_JPEG) {
+			free(d);
+			continue;
+		}
+		for (c = 0; c < 2; c++) {
+			long cut = c ? n / 2 : n / 3;
+			int k;
+			if (!pic_size(d, cut, &sw, &sh))
+				continue;
+			for (k = 0; k < 3; k++) {
+				int w = k == 0 ? 0 : k == 1 ? 61 : (int) (sw * 3 / 2), h = k == 0 ? 0 : k == 1 ? 37 : (int) (sh * 3 / 2);
+				int why;
+				long total, s;
+				PIC *ref, *q;
+				pic_poll = NULL;
+				ref = pic_decode(d, cut, w, h, 16L << 20, &why);
+				if (ref == NULL)
+					continue;
+				polls = 0;
+				stop_at = 0;
+				pic_poll = count_poll;
+				pic_free(pic_decode(d, cut, w, h, 16L << 20, &why));
+				total = polls;
+				for (s = 1; s <= total; s++) {
+					long y, x, other = 0, clear = 0, rw = ref->w;
+					if (s <= total - 8 && s % (total / 24 + 1) != 0)
+						continue;	/* (the last 8 turns, where TJpgDec's clear rows go, and 24 more) */
+					polls = 0;
+					stop_at = s;
+					q = pic_decode(d, cut, w, h, 16L << 20, &why);
+					tried++;
+					if (q == NULL) {
+						if (why != PIC_STOPPED) {
+							printf("FAIL %s cut to %ld, %dx%d, stopped at turn %ld: %s\n", argv[a], cut, w, h,
+							       s, pic_why_text(why));
+							bad++;
+						}
+						continue;
+					}
+					if (q->w != ref->w || q->h != ref->h) {
+						printf("FAIL %s cut to %ld, %dx%d, stopped at turn %ld: %dx%d\n", argv[a], cut, w, h, s,
+						       q->w, q->h);
+						bad++;
+						pic_free(q);
+						continue;
+					}
+					for (y = 0; y < q->h; y++) {
+						const unsigned short *qp = q->px + y * rw, *rp = ref->px + y * rw;
+						int same = 1, zero = 1;
+						for (x = 0; x < rw; x++) {
+							int qa = q->alpha != NULL ? q->alpha[y * rw + x] : 255;
+							int ra = ref->alpha != NULL ? ref->alpha[y * rw + x] : 255;
+							same &= qp[x] == rp[x] && qa == ra;
+							zero &= qp[x] == 0 && (q->alpha == NULL || qa == 0);
+						}
+						if (!same && zero)
+							clear++;
+						else if (!same)
+							other++;
+					}
+					kept++;
+					if (other > 1) {
+						printf("FAIL %s cut to %ld, %dx%d, stopped at turn %ld: %ld rows neither made nor clear\n",
+						       argv[a], cut, w, h, s, other);
+						bad++;
+					}
+					pic_free(q);
+				}
+				pic_poll = NULL;
+				pic_free(ref);
+			}
+		}
+		free(d);
+	}
+	pic_poll = NULL;
+	stop_at = 0;
+	printf("stopped part way: %ld decodes stopped, %ld of them kept with rows not reached, %ld failed%s\n", tried,
+	       kept, bad, filled ? "" : " (ASAN_OPTIONS without malloc_fill_byte: a row left unwritten may not show)");
+	return bad != 0;
+}

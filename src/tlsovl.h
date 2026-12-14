@@ -119,6 +119,14 @@ typedef struct {
 		    unsigned char *data, size_t n, unsigned char *tag, int seal);
 	/* since 1.28 (size tells): random bytes (tlsc_random), for EChat's MTProto */
 	int (*random_bytes)(void *out, size_t n);
+	/* since 1.31 (size tells): SHA-256 in pieces, the state the caller's
+	   (tlsc_sha256_begin, _update, _end), for EChat's MTProto */
+	void (*sha256_begin)(void *s);
+	void (*sha256_update)(void *s, const void *d, size_t n);
+	void (*sha256_end)(void *s, unsigned char *out);
+	/* since 1.32 (size tells): random bytes stirred every 16 calls and
+	   4 KB (tlsc_random_fast), for EChat's MTProto */
+	int (*random_fast)(void *out, size_t n);
 } TLS_OVL;
 
 /* the table as the first TLS.OVLs of this major had it, up to dsp_ec_state:

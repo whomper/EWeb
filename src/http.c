@@ -50,6 +50,8 @@ typedef struct {
 
 /* ---------------- addresses ---------------- */
 
+static long want_buf(const HTTPREQ *q, int post);
+
 static int host_char(int c)
 {
 	return isalnum(c) || c == '.' || c == '-';
@@ -146,17 +148,21 @@ static struct {
 	int tls;
 	unsigned long used;
 	long sendbuf;		/* the output buffer asked for at its opening (net_sendbuf) */
+	int pending;		/* requests sent with http_send whose answers http_recv has still to read */
+	long more;		/* the bytes of the last one's body still to come (http_send_more) */
 } http_kept[KEEP];
 
 /* an upload's output buffer: STinG's 4 KB put out two full segments and a short one, and a receiver that holds
    its ACK of an odd one held each 4 KB back (EBackup's 32 KB pieces to the Gateway: 420 ms each from a Falcon on a
    NetUSBee, 78 KB/s, 9 Dec 2026; EFTP's FTP uploads, ftp.c, 19 Oct 2026) */
-#define HTTP_UPLOAD_BUF 16384L
+long http_upload_buf = 16384;
 
 static void drop(int i)
 {
 	conn_close(http_kept[i].c);
 	http_kept[i].c = 0;
+	http_kept[i].pending = 0;
+	http_kept[i].more = 0;
 }
 
 void http_close_all(void)
@@ -169,9 +175,9 @@ void http_close_all(void)
 
 /* a connection to p's server: one kept open, if the server hasn't
    closed it meanwhile, else a new one. *reused says which. sendbuf: the
-   output buffer the request wants (HTTP_UPLOAD_BUF for an upload, 0 the
+   output buffer the request wants (http_upload_buf for an upload, 0 the
    stack's own): a kept connection opened with less is opened again */
-static int take(const URLP *p, int *reused, long sendbuf, char *err, int errlen)
+static int take(const URLP *p, int *reused, long sendbuf, int pipelined, char *err, int errlen)
 {
 	long was;
 	int i, k = 0;
@@ -183,10 +189,15 @@ static int take(const URLP *p, int *reused, long sendbuf, char *err, int errlen)
 	*reused = 0;
 	for (i = 0; i < KEEP; i++)
 		if (http_kept[i].c && http_kept[i].port == port && http_kept[i].tls == tls && !strcmp(http_kept[i].host, host)) {
-			/* anything waiting on a quiet line is its end; one opened
-			   with a smaller output buffer than an upload wants, opened
-			   again with it (once: it is kept with that one) */
-			if (conn_pending(http_kept[i].c) || sendbuf > http_kept[i].sendbuf) {
+			/* with answers still to read (http_send), what waits is theirs: kept for the next
+			   http_send, and passed over by any other request, which would read them */
+			if (http_kept[i].pending) {
+				if (!pipelined)
+					continue;
+			} else if (conn_pending(http_kept[i].c) || sendbuf > http_kept[i].sendbuf) {
+				/* anything waiting on a quiet line is its end; one opened
+				   with a smaller output buffer than an upload wants, opened
+				   again with it (once: it is kept with that one) */
 				drop(i);
 				k = i;
 				break;
@@ -195,15 +206,24 @@ static int take(const URLP *p, int *reused, long sendbuf, char *err, int errlen)
 			*reused = 1;
 			return i;
 		}
-	if (i == KEEP)
+	if (i == KEEP) {
+		/* a free place, else the one used longest ago: never one with answers pending */
+		k = -1;
 		for (i = 0; i < KEEP; i++) {
+			if (http_kept[i].pending)
+				continue;
 			if (!http_kept[i].c) {
 				k = i;
 				break;
 			}
-			if (http_kept[i].used < http_kept[k].used)
+			if (k < 0 || http_kept[i].used < http_kept[k].used)
 				k = i;
 		}
+		if (k < 0) {
+			str_copy(err, "every connection is waiting for answers", errlen);
+			return -1;
+		}
+	}
 	if (http_kept[k].c)
 		drop(k);
 	was = net_sendbuf;
@@ -215,7 +235,7 @@ static int take(const URLP *p, int *reused, long sendbuf, char *err, int errlen)
 	http_kept[k].sendbuf = sendbuf > was ? sendbuf : was;
 	if (http_kept[k].c && sendbuf > was) {
 		/* what STinG gave: less when its pool (ALLOCMEM) hadn't the room */
-		char m[80];
+		char m[100];
 		if (net_sendbuf_got && net_sendbuf_got < sendbuf)
 			snprintf(m, sizeof(m), "send buffer: %ld asked, %ld got (STinG's ALLOCMEM)", sendbuf, net_sendbuf_got);
 		else
@@ -517,22 +537,32 @@ static int is_redirect(int s)
 /* one request and its answer on http_kept[k]; 1 when an answer came. *again
    (only when may_again) when the line failed before anything came: a
    kept one closed meanwhile, or a new one's first request lost */
-static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char *auth, SBUF *body, long max,
-		    HTTPRESP *rs, HEAD *h, int may_again, int *again, char *err, int errlen)
+/* a request on http_kept[k]: its head and body sent; 1 when they went. *again: the line had gone (a kept
+   connection the server closed), worth once more on a new one */
+/* a body given in parts (http_send_more): set only while http_send sends, so post_now is read nowhere else and an
+   HTTPREQ another caller didn't clear can't cut its body short */
+static int send_parts;
+
+static long send_now(const HTTPREQ *q)
+{
+	if (send_parts && q->post_len > 0 && q->post_now > 0 && q->post_now < q->post_len)
+		return q->post_now;
+	return q->post_len;
+}
+
+static int send_request(int k, const URLP *p, const HTTPREQ *q, int post, const char *auth, int may_again,
+			int *again, char *err, int errlen)
 {
 	CONN *c = http_kept[k].c;
-	c->timeout_ms = q->timeout_ms > 0 ? q->timeout_ms : 60000;
-	SBUF req, line, packed;
-	int ok = 0, closed = 0, tries, flags = q->flags;
-	long lead;
+	SBUF req;
+	int ok = 0, flags = q->flags;
+	long lead, now;
 	int ranged = !post && (q->range_from > 0 || q->range_to != 0);
-	long status = -1;
+	c->timeout_ms = q->timeout_ms > 0 ? q->timeout_ms : 60000;
 	if (ranged)
 		flags &= ~HTTP_GZIP;	/* (a part of the packed document is no use) */
 	*again = 0;
 	sb_init(&req);
-	sb_init(&line);
-	sb_init(&packed);
 	/* the path by itself, not through sb_printf, whose 512 bytes would cut
 	   it short: GitHub sends a file's download to a signed address of 900
 	   characters and more, and its server answered half of one with 400 */
@@ -574,17 +604,40 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 	if (post && !q->post_len)
 		sb_adds(&req, q->post);	/* (not logged: a sign-in's password) */
 	lead = 0;
-	if (post && q->post_len > 0 && req.s && req.len < CONN_PIECE) {
-		lead = q->post_len < CONN_PIECE - req.len ? q->post_len : CONN_PIECE - req.len;
+	now = post ? send_now(q) : 0;
+	if (post && now > 0 && req.s && req.len < CONN_PIECE) {
+		lead = now < CONN_PIECE - req.len ? now : CONN_PIECE - req.len;
 		if (!sb_add(&req, q->post, lead))
 			lead = 0;
 	}
 	if (!req.s || !conn_write(c, req.s, req.len) ||
-	    (post && q->post_len > lead && !conn_write(c, q->post + lead, q->post_len - lead))) {
+	    (post && now > lead && !conn_write(c, q->post + lead, now - lead)))
 		*again = req.s && may_again && !conn_stop;	/* the line had gone */
-		goto out;
+	else
+		ok = 1;
+	if (req.s)
+		memset(req.s, 0, (size_t)(req.len - lead));	/* (the key, a password, not left in memory: the head's) */
+	if (!ok) {
+		str_copy(err, c->err[0] ? c->err : "out of memory", errlen);
+		drop(k);
 	}
-	memset(req.s, 0, (size_t)(req.len - lead));	/* (the key, a password, not left in memory: the head's) */
+	sb_free(&req);
+	return ok;
+}
+
+/* the answer to a request sent on http_kept[k] (send_request), into body (max bytes) and rs; 1 when it came */
+static int read_answer(int k, const HTTPREQ *q, int post, SBUF *body, long max, HTTPRESP *rs, HEAD *h,
+		       int may_again, int *again, char *err, int errlen)
+{
+	CONN *c = http_kept[k].c;
+	SBUF line, packed;
+	int ok = 0, closed = 0, tries;
+	int ranged = !post && (q->range_from > 0 || q->range_to != 0);
+	long status = -1;
+	c->timeout_ms = q->timeout_ms > 0 ? q->timeout_ms : 60000;
+	*again = 0;
+	sb_init(&line);
+	sb_init(&packed);
 	/* the status line; 1xx answers are passed over */
 	for (tries = 0; tries < 4; tries++) {
 		if (get_line(c, &line) < 0) {
@@ -668,14 +721,19 @@ static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char
 out:
 	if (!ok)
 		str_copy(err, c->err[0] ? c->err : "out of memory", errlen);
-	if (req.s)
-		memset(req.s, 0, (size_t)req.len);
 	if (!ok || closed || h->close)
 		drop(k);
-	sb_free(&req);
 	sb_free(&line);
 	sb_free(&packed);
 	return ok;
+}
+
+/* one request and its answer on http_kept[k]; 1 when an answer came. *again: worth once more on a new connection */
+static int exchange(int k, const URLP *p, const HTTPREQ *q, int post, const char *auth, SBUF *body, long max,
+		    HTTPRESP *rs, HEAD *h, int may_again, int *again, char *err, int errlen)
+{
+	return send_request(k, p, q, post, auth, may_again, again, err, errlen) &&
+	       read_answer(k, q, post, body, max, rs, h, may_again, again, err, errlen);
 }
 
 /* what a GET works in: 12 KB for the addresses, not on the stack,
@@ -719,7 +777,7 @@ static int get(GETW *w, const HTTPREQ *q, SBUF *body, long max, HTTPRESP *rs, ch
 		   address, and its chain is checked in full, not from
 		   SIGS.DAT). Not when stopped, nor for a certificate refused */
 		for (tries = 0; tries < 2; tries++) {
-			k = take(p, &reused, post && q->post_len > CONN_PIECE ? HTTP_UPLOAD_BUF : 0, err, errlen);
+			k = take(p, &reused, want_buf(q, post), 0, err, errlen);
 			if (k < 0) {
 				if (tries || conn_stop || strstr(err, "certificate"))
 					return 0;
@@ -774,6 +832,97 @@ int http_request(const HTTPREQ *q, SBUF *body, long max, HTTPRESP *rs, char *err
 	return ok;
 }
 
+/* ---------------- pipelining (http.h): http_send now, http_recv later ---------------- */
+
+/* the kept connection to q's server with answers pending, -1 none */
+static int pipe_kept(const URLP *p)
+{
+	const char *host = http_gate[0] ? http_gate : p->host;
+	unsigned short port = http_gate[0] ? http_gate_port : p->port;
+	int tls = http_gate[0] ? 0 : p->tls, i;
+	for (i = 0; i < KEEP; i++)
+		if (http_kept[i].c && http_kept[i].pending && http_kept[i].port == port && http_kept[i].tls == tls &&
+		    !strcmp(http_kept[i].host, host))
+			return i;
+	return -1;
+}
+
+int http_send(const HTTPREQ *q, char *err, int errlen)
+{
+	GETW *w = get_alloc(sizeof(GETW));
+	int k, reused, again, ok = 0, post = q->post != 0;
+	if (!w) {
+		str_copy(err, "not enough memory", errlen);
+		return 0;
+	}
+	if (!url_parse(q->url, &w->p))
+		snprintf(err, (size_t)errlen, "not an address %s can fetch", app());
+	else if ((k = pipe_kept(&w->p)) >= 0 && http_kept[k].more > 0)
+		str_copy(err, "the last request's body isn't all sent", errlen);
+	else if ((k = take(&w->p, &reused, want_buf(q, post), 1, err, errlen)) >= 0) {
+		send_parts = 1;
+		ok = send_request(k, &w->p, q, post, 0, 0, &again, err, errlen);
+		if (ok) {
+			http_kept[k].pending++;
+			http_kept[k].more = post ? q->post_len - send_now(q) : 0;
+			if (http_kept[k].more < 0)
+				http_kept[k].more = 0;
+		}
+		send_parts = 0;
+	}
+	get_free(w);
+	return ok;
+}
+
+int http_send_more(const HTTPREQ *q, const char *p, long n, char *err, int errlen)
+{
+	URLP u;
+	int k;
+	if (!url_parse(q->url, &u)) {
+		snprintf(err, (size_t)errlen, "not an address %s can fetch", app());
+		return 0;
+	}
+	if ((k = pipe_kept(&u)) < 0 || n < 0 || n > http_kept[k].more) {
+		str_copy(err, k < 0 ? "the server closed the connection" : "more than the body's length", errlen);
+		if (k >= 0)
+			drop(k);
+		return 0;
+	}
+	if (n > 0 && !conn_write(http_kept[k].c, p, n)) {
+		str_copy(err, http_kept[k].c->err[0] ? http_kept[k].c->err : "the connection failed", errlen);
+		drop(k);
+		return 0;
+	}
+	http_kept[k].more -= n;
+	return 1;
+}
+
+int http_recv(const HTTPREQ *q, SBUF *body, long max, HTTPRESP *rs, char *err, int errlen)
+{
+	GETW *w = get_alloc(sizeof(GETW));
+	int k, again, ok = 0;
+	memset(rs, 0, sizeof(*rs));
+	rs->rate_left = -1;
+	if (!w) {
+		str_copy(err, "not enough memory", errlen);
+		return 0;
+	}
+	if (!url_parse(q->url, &w->p))
+		snprintf(err, (size_t)errlen, "not an address %s can fetch", app());
+	else if ((k = pipe_kept(&w->p)) < 0)
+		str_copy(err, "the server closed the connection", errlen);
+	else if (http_kept[k].more > 0 && http_kept[k].pending <= 1)
+		/* the oldest answer is the one whose body isn't all sent; with more pending it is an earlier one's,
+		   whose body went whole (http_send refuses a new request while one is short) */
+		str_copy(err, "the request's body isn't all sent", errlen);
+	else {
+		http_kept[k].pending--;
+		ok = read_answer(k, q, q->post != 0, body, max, rs, &w->h, 0, &again, err, errlen);
+	}
+	get_free(w);
+	return ok;
+}
+
 int http_get(const char *url, int flags, const char *auth, const char *auth_host,
 	     SBUF *body, long max, HTTPRESP *rs, char *err, int errlen)
 {
@@ -784,4 +933,11 @@ int http_get(const char *url, int flags, const char *auth, const char *auth_host
 	q.auth = auth;
 	q.auth_host = auth_host;
 	return http_request(&q, body, max, rs, err, errlen);
+}
+
+/* the output buffer a request's connection is opened with: http_upload_buf for a big POST or when uploads follow
+   (HTTP_UPLOAD), else 0 (the stack's own). Last in the file, as a new function in common goes (90b1bbd) */
+static long want_buf(const HTTPREQ *q, int post)
+{
+	return (post && q->post_len > CONN_PIECE) || (q->flags & HTTP_UPLOAD) ? http_upload_buf : 0;
 }

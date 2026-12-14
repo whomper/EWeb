@@ -18,6 +18,16 @@ unless --rate is given (a rig paces its server instead), and FROM_ATARI is
 read as it grows. The Atari reads no faster than it makes room, so a
 connection may have more on its way (BLOCK_WINDOW).
 
+UDP: a UDP connection's socket is connected to the far end the Atari named,
+and its port on this side goes to the Atari ('P'): the far end sends its
+datagrams there (EVideo's frames, docs/UDP.md). Each datagram goes to the
+Atari whole, its length first; one that finds no room (the Atari reading
+slower than they come) is lost, as a real card's ring loses it.
+FAKESTING_UDPDROP=N loses every Nth datagram on its way to the Atari, and
+FAKESTING_UDPSWAP=N holds every Nth back until the next has gone (a
+reordering): the rigs' loss and order (machines.py's network(udp_drop=,
+udp_swap=)).
+
 A rig that presses keys or clicks while the bridge streams presses and
 releases apart (keydown, 0.1 s, keyup; the button down, 0.1 s, up), never
 with hatari-event keypress: Hatari passes the bytes to the MFP back to
@@ -27,6 +37,14 @@ as held (EPlay's lib_test, 8 Dec 2026; a mouse packet can be lost the
 same way). Real STinG hardware doesn't flood the MFP so: a rig's fault,
 not the program's. To check a run: --trace ikbd_acia, an "ikbd read"
 after two "prepare tx" lines.
+
+Pressing apart doesn't save a mouse button's release: its packet (f8 00 00)
+comes as three bytes back to back, and under a stream the last two can be
+lost; the button then reads as held, and the next mouse packets as keypad
+keys ('.', scan 0x71) into whatever field has the cursor (EPDF's
+libview.py on ST:mono, 10 Dec 2026: three "prepare tx", one "ikbd read
+rdr=0xf8"). A rig whose click starts a transfer holds the button down
+till the answer it waits for has come, then lets go (EPDF c2f5d9e8e).
 """
 import argparse
 import os
@@ -113,6 +131,43 @@ class Bridge:
         if self.send(b"E" + bytes([cn]), cn, s):
             log("conn %d closed by the server" % cn)
 
+    def udp_reader(self, cn, s):
+        """a UDP connection's datagrams to the Atari, each whole, its length
+        first; lost when the Atari has no room for it, or as
+        FAKESTING_UDPDROP and FAKESTING_UDPSWAP say"""
+        drop = int(os.environ.get("FAKESTING_UDPDROP", "0") or 0)
+        swap = int(os.environ.get("FAKESTING_UDPSWAP", "0") or 0)
+        s.settimeout(0.5)
+        n = lost = 0
+        held = None
+        while self.socks.get(cn) is s:
+            try:
+                d = s.recv(65536)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            n += 1
+            if drop and n % drop == 0:
+                lost += 1
+                continue
+            if swap and n % swap == 0 and held is None:
+                held = d
+                continue
+            for x in ([d, held] if held is not None else [d]):
+                rec = struct.pack(">H", len(x)) + x
+                with self.cv:
+                    ok = self.credit.get(cn, 0) >= len(rec)
+                    if ok:
+                        self.credit[cn] -= len(rec)
+                if not ok:
+                    lost += 1
+                    continue
+                if not self.send(b"D" + bytes([cn]) + struct.pack(">H", len(rec)) + rec, cn, s):
+                    break
+            held = None
+        log("conn %d: UDP ended, %d datagrams, %d lost" % (cn, n, lost))
+
     def run(self):
         while True:
             t = self.read(1)
@@ -149,9 +204,12 @@ class Bridge:
                     with self.lock:
                         self.socks[cn] = s
                     with self.cv:
-                        self.credit[cn] = self.window
+                        # (a UDP connection's window three quarters of its 16 KB ring: datagrams come
+                        # whether read or not, as a real card's do)
+                        self.credit[cn] = max(self.window, 12288)
                     self.send(b"S" + bytes([cn, 1]))
-                    threading.Thread(target=self.reader, args=(cn, s), daemon=True).start()
+                    self.send(b"P" + bytes([cn]) + struct.pack(">H", s.getsockname()[1]))
+                    threading.Thread(target=self.udp_reader, args=(cn, s), daemon=True).start()
                 except OSError as e:
                     log("conn %d: %s" % (cn, e))
                     self.send(b"S" + bytes([cn, 0]))

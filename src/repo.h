@@ -120,6 +120,10 @@ int repo_trash_empty(REPO *r, long *n);
 int repo_prepare_later(REPO *r, const char *path);
 /* a document or folder to the trash (DELE / RMD) */
 int repo_delete(REPO *r, const char *path, int dir);
+/* a document or folder from one path to another, in its folder or another
+   (RNFR, RNTO): the id, the made copies and the index go with it. 1 done;
+   0 not (the name taken or refused: r->err says) */
+int repo_rename(REPO *r, const char *from, const char *to);
 
 /* the variant the documents are made in for this Atari: RESET, then each
    of the n option lines ("pages=mono&pictures=screen..."; pens= over

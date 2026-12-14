@@ -2370,11 +2370,20 @@ static int cd_set(short k, unsigned long now)
 	return 1;
 }
 
+/* a slot whose button no longer shows its text is let go, never written: the tree was freed (and its memory
+   perhaps another tree's now) or the app set the button itself. While a slot counts, ob_spec is its text. */
+static int cd_live(short k)
+{
+	if (cd[k].tree && cd[k].tree[cd[k].obj].ob_spec != (long)cd[k].text)
+		cd[k].tree = 0;
+	return cd[k].tree != 0;
+}
+
 static short cd_find(OBJECT *tree, short obj)
 {
 	short k;
 	for (k = 0; k < CD_MAX; k++)
-		if (cd[k].tree == tree && cd[k].obj == obj)
+		if (cd[k].tree == tree && cd[k].obj == obj && cd_live(k))
 			return k;
 	return -1;
 }
@@ -2390,7 +2399,7 @@ static int cd_op(int op, OBJECT *tree, short obj, unsigned long *wait)
 	if (op == CD_WAIT)
 		*wait = 0;
 	for (k = 0; k < CD_MAX; k++) {
-		if (cd[k].tree != tree)
+		if (cd[k].tree != tree || !cd_live(k))
 			continue;
 		if (op == CD_TICK) {
 			o = cd[k].obj;
@@ -2421,7 +2430,7 @@ int dlg_countdown(OBJECT *tree, short obj, unsigned seconds, const char *fmt, co
 	cd_hook = cd_op;
 	k = cd_find(tree, obj);
 	if (k < 0 && seconds) {
-		for (k = 0; k < CD_MAX && cd[k].tree; k++)
+		for (k = 0; k < CD_MAX && cd_live(k); k++)
 			;
 		if (k == CD_MAX)
 			return 0;
