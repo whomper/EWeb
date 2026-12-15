@@ -4395,9 +4395,12 @@ static int app_run(void)
 	scripts_ok = js_built;
 #elif !defined(EW_ST)
 	/* (a 68060: its own build, EWEBJS60.OVL, with EWEBJS.OVL where it
-	   isn't there; DESIGN.md, Scripts on the 68060) */
+	   isn't there; DESIGN.md, Scripts on the 68060. Not on a Vampire's
+	   68080, whatever _CPU says: it does the 64-bit mulu.l and divu.l
+	   the 060 build avoids, so the 68030's is the faster there; nor on a
+	   FireBee: the family's rule, 15 Dec 2026, common's cpu_is_080) */
 	path_join(path, sizeof path, opt.workdir, "ewebjs.ovl");
-	if (get_cookie(0x5F435055L) >= 60) {	/* _CPU */
+	if (get_cookie(0x5F435055L) >= 60 && !get_cookie(0x5F43465FL) && !cpu_is_080()) {	/* _CPU, _CF_ */
 		js_ovl_else(path);
 		path_join(path, sizeof path, opt.workdir, "ewebjs60.ovl");
 	}

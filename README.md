@@ -27,7 +27,7 @@ Download the latest `eweb-x.y.zip` from **[Releases](../../releases/latest)** an
 folder of its own (`eweb-x.y-firebee.zip` on a FireBee). Every file is listed in
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
-1. With STinG or MiNTnet running, double-click `EWEB.PRG` (`EWEB60.PRG` with a 68060, `EWEBST.PRG` on an ST).
+1. With STinG or MiNTnet running, double-click `EWEB.PRG` (`EWEB60.PRG` with a 68060, `EWEB.PRG` with a Vampire's 68080, `EWEBST.PRG` on an ST).
 2. Type an address and press Return, or pick a site from the home page.
 3. Press **Help** for the guide.
 

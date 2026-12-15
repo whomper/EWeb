@@ -335,10 +335,10 @@ PAD_libc2 := 256
 PAD_RO_libc2 := 252
 PAD_DATA_libc2 := 256
 PAD_BSS_libc2 := 256
-PAD_tos := 48
+PAD_tos := 74
 PAD_RO_tos := 256
 PAD_DATA_tos := 256
-PAD_BSS_tos := 256
+PAD_BSS_tos := 242
 PAD_main2 := 42
 PAD_RO_main2 := 236
 PAD_DATA_main2 := 256
@@ -373,7 +373,7 @@ PAD_BSS_panebar := 0
 PAD_settings := 56
 PAD_RO_settings := 256
 PAD_DATA_settings := 256
-PAD_BSS_settings := 256
+PAD_BSS_settings := 248
 PAD_gem := 88
 PAD_RO_gem := 256
 PAD_DATA_gem := 248
@@ -417,9 +417,9 @@ PAD_DATA_alert := 254
 PAD_BSS_alert := 256
 PAD_dialog := 146
 # (1.27: popup.o's code grew, common bfc4656; dialog.o after it at 1.26's places)
-PAD_popup := 68
+PAD_popup := 40
 # (1.27: tls_ovl.o's, ovl.o's and util.o's code grew, common bfc4656)
-PAD_tlsovl := 230
+PAD_tlsovl := 218
 PAD_ovl := 238
 PAD_util := 208
 PAD_RO_dialog := 256
@@ -430,7 +430,7 @@ PAD_RO_offdraw := 127
 PAD_DATA_offdraw := 256
 PAD_BSS_offdraw := 4
 PAD_click := 256
-PAD_progbar := 160
+PAD_progbar := 8
 PAD_field := 124
 PAD_play := 16
 PAD_jsovl := 154
@@ -474,7 +474,7 @@ PAD_STR_end := 140
 PAD_BSS_end := 6
 PAD_STRB_end := 0x7c
 # (after bookmark.o, 1.37's: its folders kept when the file is written)
-PAD_bookmark := 240
+PAD_bookmark := 250
 PAD_RO_bookmark := 0
 PAD_DATA_bookmark := 0
 PAD_BSS_bookmark := 248
@@ -531,7 +531,7 @@ PAD_fixpen := 24
 # 1.24's: none now (main.c pads its own changed functions, MAIN_PAD)
 # (profpad's size against 1.23's ELF and map; the other changed objects
 # carry their own never-run bytes, below)
-PAD_main3 := 144
+PAD_main3 := 122
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
 PAD_BSS_main3 := 36
@@ -541,13 +541,13 @@ PAD_stmain := 100
 PAD_stwin := 0
 PAD_BSS_stwin := 250
 # (EWEBST.PRG: after common's panebar.o, its 30 bytes more in 320fb1c, 1.37)
-PAD_stpb := 226
+PAD_stpb := 200
 # (EWEBST.PRG: before gem_emu.o, linked last, 1.37)
 PAD_stemu := 244
 # (EWEBST.PRG: after bookmark.o, 1.37)
-PAD_stbm := 246
+PAD_stbm := 144
 PAD_RO_stbm := 212
-PAD_BSS_stbm := 248
+PAD_BSS_stbm := 240
 PAD_stbr := 238
 PAD_RO_stbr := 256
 PAD_BSS_stbr := 256

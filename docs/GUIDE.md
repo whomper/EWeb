@@ -18,7 +18,8 @@ and white.
   ST edition: it has no secure connections of its own and reaches secure
   sites through the AERA Gateway's web service (the Gateway,
   in [Settings](#settings)). With a 68060 (a CT60 or CT63), use `EWEB60.PRG`,
-  the same browser made for that processor
+  the same browser made for that processor; with a Vampire's 68080
+  (the V4SA), use `EWEB.PRG`
 - For `EWEB.PRG` about 3.5 MB of free memory (the program itself takes
   1.6 MB, and `TLS.OVL` 0.15 MB more at the first secure site of a Direct
   connection; a page up to about 11 times its size): a Falcon's own 4 MB is
@@ -50,7 +51,7 @@ drive:
 ```
 EWEB.PRG      the program (Falcon, TT)
 EWEB.ACC      the same, as a desk accessory (a Falcon or TT with TT RAM)
-EWEB60.PRG    the program for a 68060 (a CT60)
+EWEB60.PRG    the program for a 68060 (a CT60; a 68080 takes EWEB.PRG)
 EWEBST.PRG    the ST edition (ST, STE: secure sites through the gateway)
 EWEB.FNT      its fonts (needed: EWeb draws pages with them)
 EWEBJS.OVL    a page's scripts (with an FPU)

@@ -5565,7 +5565,9 @@ the most of on each processor, and QuickJS-ng measured against it before any cha
   libgcc, whose 64-bit multiply and divide are the 68020's). The 68030's overlay has 192 of the
   64-bit `mulu.l`/`divu.l` forms (a division by a constant, mostly), which the 68060 doesn't have:
   each traps to its support package. The 68060's has none. `EWEB.PRG` loads it where the `_CPU`
-  cookie says 60 (`js_ovl_else`: `EWEBJS.OVL` where it isn't there); `tools/mkovl.py` makes both
+  cookie says 60 or more, with no `_CF_` and not on a Vampire's 68080 (common's `cpu_is_080`; the
+  family's rule of 15 Dec 2026: the 68080 does those forms itself, so the 68030's overlay is the
+  faster there, whatever its TOS says in `_CPU`) (`js_ovl_else`: `EWEBJS.OVL` where it isn't there); `tools/mkovl.py` makes both
   overlays with one list of what they take from `EWEB.PRG` (both lists' names), so one
   `js_imports` serves either. The log names the overlay loaded.
 - **The scripts' heap by the memory** (`js_max_memory`, set by `mem_limits`): a quarter of what EWeb
