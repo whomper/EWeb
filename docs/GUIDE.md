@@ -904,7 +904,8 @@ browser:
   that the site's scripts work, such as a forum's Quick links, a tab or a
   "More" button, is pressed in the Gateway's browser when you click it in
   EWeb, and only what it changed comes back into the page (AERA-Gateway
-  1.80 or later). A login made
+  1.80 or later; with 1.98 or later only the part that changed, not the
+  whole page, so a press is quicker). A login made
   through it stays in the Gateway's browser until you
   sign out of the site or the Gateway's browser profile is cleared. Turn
   it off for pages that don't need it: they come quicker straight from
