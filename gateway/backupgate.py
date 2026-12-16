@@ -97,7 +97,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aeragate
 
-VERSION = "1.6"
+VERSION = "1.7"
 
 PIECE_MAX = 1 << 20         # the most a put carries in memory (EBackup 0.8 and before send 8 to 32 KB); a bigger
                             # one, a whole file (EBackup 0.9), goes to the disk as it comes
@@ -798,6 +798,8 @@ class Handler(BaseHTTPRequestHandler):
                     n = len(body) if rest is None else int(self.headers.get("Content-Length"))
                     times_add((q.get("a"), q.get("s")), n, t_body - t_line + (stored if rest else 0),
                               0.0 if rest else stored, waited)
+                    if status == 200:
+                        self.tell_rate("in", n, t_line)
             elif path in routes:
                 with set_lock(q.get("a"), q.get("s")):
                     status, out, note = routes[path](q)
@@ -826,7 +828,15 @@ class Handler(BaseHTTPRequestHandler):
                 aeragate.say("%s %s: %s" % (self.who(q), path, e.strerror))
                 self.answer(500, b"backupgate: the Gateway can't read or write its store\n")
 
+    def tell_rate(self, way, nbytes, t0):
+        """1.7: a transfer's figures to the Gateway's dashboard (decided 16 Dec 2026): the Atari, the way, its bytes
+        and its milliseconds, never what was moved (an aeragate before it has none: nothing said)"""
+        tell = getattr(aeragate, "tell_rate", None)
+        if tell:
+            tell(self.client_address[0], way, nbytes, int((time.monotonic() - t0) * 1000))
+
     def send_file(self, q):
+        t0 = time.monotonic()
         vd, v = version_dir(q)
         rel, p = atari_path(q.get("p"))
         if vd is None:
@@ -858,15 +868,20 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in extra:
             self.send_header(k, v)
         self.end_headers()
-        with open(f_path, "rb") as f:
-            f.seek(first)
-            while n > 0:
-                b = f.read(min(n, 65536))
-                if not b:           # the file shrank under us: the connection can't go on
-                    self.close_connection = True
-                    return
-                self.wfile.write(b)
-                n -= len(b)
+        sent = 0
+        try:
+            with open(f_path, "rb") as f:
+                f.seek(first)
+                while n > 0:
+                    b = f.read(min(n, 65536))
+                    if not b:           # the file shrank under us: the connection can't go on
+                        self.close_connection = True
+                        return
+                    self.wfile.write(b)
+                    n -= len(b)
+                    sent += len(b)
+        finally:
+            self.tell_rate("out", sent, t0)
 
     def do_GET(self):
         self.serve(False)
