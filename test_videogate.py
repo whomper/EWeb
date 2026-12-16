@@ -408,7 +408,7 @@ def main():
     g = Gate(work, ["--allow-local"])
     try:
         s, _, b = g.get("/version")
-        check(s == 200 and b.startswith(b"videogate 1.7, ffmpeg ") and b"yt-dlp 2099.01.01" in b, "/version: %r" % b[:60])
+        check(s == 200 and b.startswith(b"videogate 1.8, ffmpeg ") and b"yt-dlp 2099.01.01" in b, "/version: %r" % b[:60])
         s, _, b = g.get("/nothing")
         check(s == 404, "an unknown page: 404")
         # the page's address must be checked: example.org's name may not resolve in a sandbox
@@ -1005,6 +1005,44 @@ def main():
     import re
     used = set(re.findall(r'"-([a-z_0-9]+)"', open(os.path.join(HERE, "videogate.py")).read()))
     check(used <= ff43, "ffmpeg's options all ffmpeg 4.3's (%s)" % (", ".join(sorted(used - ff43)) or "none else"))
+    # 1.8: the session's bytes to the Atari and its time told to the dashboard, one call at the end
+    # (aeragate.tell_rate): videogate.py beside a stand-in aeragate that keeps the real one's calls and
+    # writes each tell_rate down
+    tdir = os.path.join(work, "tell")
+    os.makedirs(tdir)
+    shutil.copy(os.path.join(HERE, "videogate.py"), tdir)
+    tells = os.path.join(work, "tells")
+    with open(os.path.join(tdir, "aeragate.py"), "w") as f:
+        f.write("import importlib.util\n"
+                "_s = importlib.util.spec_from_file_location('_real', %r)\n"
+                "_m = importlib.util.module_from_spec(_s)\n_s.loader.exec_module(_m)\n"
+                "globals().update({k: v for k, v in vars(_m).items() if not k.startswith('__')})\n"
+                "def tell_rate(client, way, nbytes, ms):\n"
+                "    open(%r, 'a').write('%%s %%s %%d %%d\\n' %% (client, way, nbytes, ms))\n"
+                % (os.path.join(HERE, "..", "gateway", "aeragate.py"), tells))
+    g = Gate(work, ["--allow-local"], script=os.path.join(tdir, "videogate.py"))
+    try:
+        def told():
+            for _ in range(50):
+                if os.path.exists(tells):
+                    return [l.split() for l in open(tells).read().splitlines()]
+                time.sleep(0.1)
+            return []
+        s, _, b = g.get("/play?" + q(url=home, fmt="st4", w=160, h=96, fps=1250))
+        t = told()
+        check(s == 200 and len(t) == 1 and t[0][:2] == ["127.0.0.1", "out"] and int(t[0][2]) == len(b) and
+              int(t[0][3]) > 0, "tell_rate: one call after a play over TCP, its bytes the stream's (%r, %d)" % (t, len(b)))
+        os.remove(tells)
+        a = UdpAtari(g.port, q(url=home, fmt="st4", w=160, h=96, fps=1250), drop=5)
+        try:
+            r = a.run()
+        finally:
+            a.close()
+        t = told()
+        check(r == "ended" and len(t) == 1 and t[0][1] == "out" and int(t[0][2]) > len(b),
+              "tell_rate: one call after a play by UDP, its bytes the datagrams', resends too (%r against %d)" % (t, len(b)))
+    finally:
+        g.stop()
     # only the Atari named by --allow
     g = Gate(work, ["--allow", "192.168.1.77"])
     try:

@@ -14,6 +14,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import zlib
 from http.server import ThreadingHTTPServer
@@ -314,6 +315,40 @@ class Gate(unittest.TestCase):
         self.assertIn(b"KEPT.TXT", out)
         self.assertNotIn(b"LOST.TXT", out)
         self.req("POST", "/v1/abort?" + q(a=a, s=s), b"")
+
+    def test_each_put_and_restore_tells_the_dashboard_its_figures(self):
+        """1.7: a put's body and a restore's file each give the dashboard one figure (the Atari, the way, its bytes
+        and milliseconds; decided 16 Dec 2026); a list, a manifest or a refused put give none"""
+        calls = []
+        saved = getattr(aeragate, "tell_rate", None)
+        aeragate.tell_rate = lambda client, way, nbytes, ms: calls.append((client, way, nbytes, ms))
+        try:
+            a, s = "Falcon", "Rates"
+            data = bytes(range(256)) * 20               # 5120 bytes: one put
+            st, out, _ = self.backup(a, s, {"C:\\R.BIN": (data, 0x5588, 0x9000)})
+            self.assertEqual(st, 200, out)
+            self.assertEqual([c[1:3] for c in calls], [("in", 5120)])
+            self.assertEqual(calls[0][0], "127.0.0.1")
+            self.assertGreaterEqual(calls[0][3], 0)
+            del calls[:]
+            self.manifest(a, s)
+            st, out, _ = self.req("GET", "/v1/file?" + q(a=a, s=s, p="C:\\R.BIN"))
+            self.assertEqual((st, out), (200, data))
+            for _ in range(200):            # (told once the last byte is written: the reader may be first)
+                if calls:
+                    break
+                time.sleep(0.01)
+            self.assertEqual([c[1:3] for c in calls], [("out", 5120)])
+            del calls[:]
+            st, out, _ = self.req("POST", "/v1/put?" + q(a=a, s="NoBegin", p="C:\\X", off=0, size=1, date=0,
+                                                         time=0, attr=0, crc="00000000"), b"x")
+            self.assertNotEqual(st, 200)
+            self.assertEqual(calls, [])
+        finally:
+            if saved is None:
+                del aeragate.tell_rate
+            else:
+                aeragate.tell_rate = saved
 
     def test_partial_names_what_a_backup_cut_short_has_safe(self):
         """1.6: Compare asks what a backup cut short has safe (an identical file is Same, decided 14 Dec 2026):

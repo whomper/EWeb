@@ -2122,6 +2122,16 @@ class TlsTest(unittest.TestCase):
 class LogTest(ProxyTest):
     """what -v writes"""
 
+    def test_answers_told_to_the_dashboard(self):
+        """each answer to the Atari: its bytes and how long it took, and
+        nothing else (16 Dec 2026)"""
+        told = []
+        with unittest.mock.patch.object(webgate.aeragate, "tell_rate", lambda *a: told.append(a)):
+            r, data, _ = self.ask("GET", "/file.pdf")
+        self.assertEqual(r.status, 200)
+        self.assertEqual([a[:3] for a in told], [("127.0.0.1", "out", len(data))])
+        self.assertIsInstance(told[0][3], int)
+
     def test_verbose_log_never_the_request_line(self):
         """-v: a malformed request's line (with what a form sent) never in the log (7.3)"""
         webgate.Config.verbose = True

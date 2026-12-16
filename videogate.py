@@ -189,7 +189,8 @@ import aeragate  # noqa: E402
 # 12 Dec 2026: no vertical lines)
 # 1.5: udp=, the stream as datagrams (docs/UDP.md); 1.6: UDP's rate halved past a tenth lost (as it is from 2%),
 # 4 KB/s the least, the tail sent again, an ask a burst at a time
-VERSION = "1.7"
+# 1.8: the session's bytes to the Atari and its time to the dashboard (aeragate.tell_rate), 16 Dec 2026
+VERSION = "1.8"
 URL_MAX = 2048
 FORMATS = {"mono": 1, "st2": 2, "st4": 4, "f6": 6, "f8": 8, "tc16": 16, "c8": 108}
 PAL_SIZE = {"st2": 4, "st4": 16, "f6": 64, "f8": 256, "c8": 64}
@@ -300,6 +301,7 @@ class UdpSink:
         self.base = 0
         self.end = 0                    # bytes written
         self.sent = 0                   # bytes sent once
+        self.wire = 0                   # bytes put on the network, by UDP (resends too) and over TCP after a fallback
         self.acked = 0                  # the Atari has all below this
         self.free = UDP_FREE
         self.rate = float(rate)
@@ -348,6 +350,7 @@ class UdpSink:
         if self.tcp_from < self.end:
             self.wfile.write(bytes(self.buf[self.tcp_from - self.base:]))
             self.wfile.flush()
+            self.wire += self.end - self.tcp_from
             self.tcp_from = self.end
         self.trim(self.end)
 
@@ -409,6 +412,7 @@ class UdpSink:
             for d in out:
                 try:
                     self.sock.sendto(d, self.addr)
+                    self.wire += len(d)
                 except OSError:
                     pass
             now = time.time()
@@ -1057,6 +1061,11 @@ _probed, _probed_lock = {}, threading.Lock()
 
 def probe_kept(url, height=0, stop=None, sound=False, fresh=False):
     """probe's answer, kept PROBE_KEEP for the same url, height and sound (fresh: asked again)"""
+    # (one lookup for all the Atari's sizes: the picture's stream chosen at least 240 lines, or 400 for the
+    # larger sizes, and with its sound: a change of size, or the sound turned on, had waited 15-17 s for a
+    # lookup of its own, 14 Dec 2026)
+    height = 240 if 0 < height <= 240 else 400 if height > 240 else 0
+    sound = True
     k = (url, height, sound)
     now = time.time()
     with _probed_lock:
@@ -1431,7 +1440,8 @@ class Handler(BaseHTTPRequestHandler):
             with Config.playing_lock:
                 Config.playing[me].remove(stop)
             raise Refused(503, "too many videos at once")
-        t0, sent, why, lease = time.time(), [0], "ended", None
+        # (sent: the stream's bytes, and the bytes put on the network, the dashboard's: tell_rate)
+        t0, sent, why, lease = time.time(), [0, 0], "ended", None
         try:
             if jf:
                 info = jf_item(q)
@@ -1457,6 +1467,11 @@ class Handler(BaseHTTPRequestHandler):
                     Config.playing.pop(me, None)
         aeragate.say("videogate: %s watched a video on %s for %d s, %d KB (%s)" %
                      (self.client_address[0], host, time.time() - t0, sent[0] // 1024, why))
+        # the dashboard's throughput (1.8, decided 16 Dec 2026): the session's bytes to the Atari and its
+        # time, figures only; an aeragate without the call (before the Gateway's network service) skips it
+        tell = getattr(aeragate, "tell_rate", None)
+        if tell:
+            tell(self.client_address[0], "out", sent[1], int((time.time() - t0) * 1000))
 
     def stream(self, info, fmt, w, h, fps, at, kbs, par, sent, col="screen", pal=None, ahead=LEAD, stop=None, snd=None,
                tenc="latin1", vq=False, udp=0):
@@ -1609,6 +1624,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not select.select([], [self.connection], [], 0.5)[1]:
                         continue
                     mv = mv[self.connection.send(mv):]
+                sent[1] += len(b)
             sent[0] += len(b)
             t = time.time() - t
             if t >= HELD:
@@ -1827,6 +1843,7 @@ class Handler(BaseHTTPRequestHandler):
             fit_stop.set()
             if sink:
                 sink.stop.set()
+                sent[1] += sink.wire
                 aeragate.say("videogate: %s by UDP: %d datagrams, %d sent again, %d lost said, %d KB/s at the end, "
                              "%d KB/s the most sent in a second%s" %
                              (self.client_address[0], sink.datagrams, sink.again, sink.lost_said, sink.rate // 1024,
