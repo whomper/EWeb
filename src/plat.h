@@ -51,6 +51,10 @@ typedef struct {
 } PFTIME;
 
 void pf_now(PFTIME *t);		/* local wall clock */
+/* common's ftp.c (the Document Library, ui/library.c): a transfer's big buffer, 0 = none (the heap's), and an open file's date */
+void *pf_bigbuf(long want, long *got, int *tt);
+void pf_bigfree(void *p);
+int  pf_settime_h(int h, const PFTIME *t);
 unsigned long pf_ms(void);	/* monotonic milliseconds (5 ms steps on TOS) */
 void pf_debug(const char *s);	/* emulator console / stderr */
 /* raw unpredictable bytes (timer jitter on the Atari, /dev/urandom on

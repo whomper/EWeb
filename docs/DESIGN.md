@@ -1543,6 +1543,19 @@ head, an icon file's PNG, the list and a file of 500 bookmarks on 250 sites; `ew
 fetched, so that `EWEB.PRG`'s code stays where 1.37's was (its speed rows: the code's places
 modulo 256). Without it the bookmarks are `browse.c`'s list, as the ST edition's.
 
+**Save to Library (1.46; the hub, 19 Dec 2026, "no app should wait without releasing").** The
+Document Library (the Gateway's `--library`, port 2121) is a place in the save dialog (common's
+`filepick`, `-DFP_PLACES`) for File > Save page as and the downloads' dialog: `ui/library.c` is
+EWeb's side of common's `libsave.c` (EMail's `ui/library.c` is the example) and adds nothing of
+its own to the protocol. The host is the Gateway setting (`opt.gate`; no new field). The code is
+`EWEBLIB.OVL` (`libovl.mk`, `LIBOVL_TAG EWLB`, 68000 code; the FireBee's a ColdFire build), loaded by
+`library_open` before the dialog only where 300 KB stay free beside it, given back when the dialog
+closes, and loaded again for the store, so the memory a download needs is what it was. A file for
+the Library is written to `lib\SAVE.TMP` as for the disk and stored from there (`library_finish`),
+then deleted. On the stock 4 MB Falcon in 256 colours the page kept off the screen (`win_pic_drop`)
+is given back for the store when the overlay would not fit beside it (503 KB free at the dialog,
+under the floor after it; made again at rest). Not in the ST edition (frozen).
+
 **Moved by dragging (the owner, 5 Dec 2026: "Drag anywhere").** A tile is dragged with the left
 button (`tile_drag` in `ui/win.c`: the AES's `graf_dragbox` with the tile's rectangle, within the
 page; a press without a move follows its link): dropped on another tile it takes that tile's

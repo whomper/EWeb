@@ -109,7 +109,7 @@ GENERATED := $(GEN)/libparserutils/aliases.inc $(GEN)/libhubbub/entities.inc \
 
 # ---------------------------------------------------------------- targets
 
-all: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/NSBENCH.TTP binary/EWGET.TTP \
+all: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/EWEBLIB.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/NSBENCH.TTP binary/EWGET.TTP \
      binary/ROOTS.DAT
 
 bench: build/host/nsbench build/host/ewget
@@ -1030,6 +1030,37 @@ build/tos/bm/bm_ovl.o: atari/bm_ovl.c atari/bm_ovl.h src/browse/bmgrid.h src/bro
 	@mkdir -p $(@D)
 	$(M68KCC) $(TOSNET_CFLAGS) $(EWB_INC) $(NSINC) $(NET_WARN) -Iatari -DBM_ABI=$(BM_ABI) -c $< -o $@
 
+# EWEBLIB.OVL, the Document Library as a place in File > Save page as and the
+# downloads' dialog (decided 19 Dec 2026; the hub's libsave, from EMail's
+# EMAILLIB.OVL): common's libplace.c, ftp.c, repo.c and coro.S as an overlay of
+# EWeb's own by common/ui/libovl.mk (68000 code, a ColdFire build for the
+# FireBee), loaded for the length of one save dialog and its store; its
+# imports (build/tos/lib/libimp.c, tag "EWLB") and ui/library.c's glue are
+# linked into EWEB.PRG after everything else, so the code before them stays at
+# its places. Not in the ST edition (frozen). Its own variables for
+# libovl.mk's rules, which names them CC, CFLAGS, HDRS and OBJDIR.
+LIBOVL_NAME := EWEBLIB.OVL
+LIBOVL_TAG  := EWLB
+LIBOVL_PRG  := EWEB.PRG
+LIBOVL_LIST := lib_imports
+LIBOVL_INC  :=
+CC      := $(M68KCC)
+OBJDIR  := build/tos/lib
+CFLAGS  := -m68000 -Os -fomit-frame-pointer -ffreestanding -fno-builtin -fno-pic -fno-pie \
+           -fno-tree-loop-distribute-patterns -fno-store-merging -fdisable-tree-bswap -fno-asynchronous-unwind-tables \
+           -Wall -Wno-pointer-sign -DNDEBUG -DEW_TOS -nostdinc -isystem $(GCCINC) -Iatari/include -Icommon/atari/include \
+           -Isrc -Isrc/net -Icommon/src -Iatari -Icommon/atari -Iui -Icommon/ui -Icommon/third_party/bearssl/inc \
+           -ffunction-sections -fdata-sections
+HDRS    := $(wildcard src/*.h src/net/*.h atari/*.h atari/include/*.h ui/*.h common/src/*.h common/atari/*.h \
+           common/atari/include/*.h common/ui/*.h common/dsp/*.h)
+binary binary/firebee $(OBJDIR):
+	mkdir -p $@
+include common/ui/libovl.mk
+build/tos/lib/%.o: ui/%.c ui/*.h $(NET_HDRS) | $(OBJDIR)
+	$(M68KCC) $(GEM_CFLAGS) $(NET_WARN) $(NET_VER) -c $< -o $@
+build/tos/lib/libsave.o: common/ui/libsave.c $(NET_HDRS) | $(OBJDIR)
+	$(M68KCC) $(GEM_CFLAGS) $(NET_WARN) $(NET_VER) -c $< -o $@
+
 # EWEB.PRG, the browser: the GEM window (ui/), common/'s GEM building
 # blocks, the browser's core (src/doc, layout, gfx, browse), the CSS
 # engine, Hubbub, and the network as EWGET.TTP has it
@@ -1040,6 +1071,8 @@ GEM_CFLAGS  = $(TOSNET_CFLAGS) -DEW_GEM -DDLG_CLICK -DEW_STACK=$(TOS_STACK) -DEW
 # the window worked on: ui.h leaves its own out of that file, until
 # AERA-Atari renames it)
 build/tos/gem/common/click.o: GEM_CFLAGS += -DEW_NO_CUR
+# the Document Library as a place in the save dialog (ui/library.c; the hub's libsave, 19 Dec 2026)
+build/tos/gem/common/filepick.o: GEM_CFLAGS += -DFP_PLACES
 build/st/gem/common/click.o: STGEM_CFLAGS += -DEW_NO_CUR
 build/tos/gem/common/langs.o: GEM_CFLAGS += -DEW_NO_CUR
 # fixup_block's never-run bytes (src/layout/layout.c): the code after fixup
@@ -1078,6 +1111,8 @@ FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o 
 # nothing moves after it; pad_end makes the text before the data a whole
 # number of 256s again
 FP_OBJ     += build/tos/gem/common/gem_emu.o build/tos/rt/pad_tail.o
+# the Library's place (EWEBLIB.OVL above), after the rest
+FP_OBJ     += build/tos/lib/library.o build/tos/lib/libsave.o build/tos/lib/libimp.o build/tos/gem/common/busy.o build/tos/gem/common/ctime.o
 GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad_main3.o build/tos/rt/pad_main.o build/tos/rt/pad_main2.o,$(subst \
               build/tos/gem/win.o,build/tos/gem/win.o build/tos/rt/pad_win.o,$(subst \
               build/tos/gem/dialogs.o,build/tos/gem/dialogs.o build/tos/rt/pad_dialogs.o,$(subst \
@@ -1569,7 +1604,7 @@ fuzz: $(addprefix build/fuzz/fuzz_,$(FUZZERS))
 # EWEB.PRG on the family's machines in Hatari: pages over the network
 # (FAKESTNG), links, Back, an address typed, TLS, Esc; and a page in each
 # screen mode (tests/hatari/gui_test.py; Xvfb and xdotool for the mouse)
-hatarigui: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS60.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT build/host/ewrender \
+hatarigui: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS60.OVL binary/EWEBBM.OVL binary/EWEBLIB.OVL binary/TLS.OVL binary/EWEBST.PRG binary/EWEB.FNT build/host/ewrender \
 	   build/hatari/TOPACC.ACC
 	python3 tests/hatari/gui_test.py build/gui
 .PHONY: hatarigui
@@ -1972,13 +2007,13 @@ build/photo/PHOTO.JPG: tests/bench/mkphoto.py
 # the same names, its eweb.prg, ewebjs.ovl, ewebtw.ovl, ewebbm.ovl and tls.ovl the ColdFire
 # builds (EWEBFB.PRG, EWEBJSFB.OVL, EWEBTWFB.OVL, EWEBBMFB.OVL, TLSFB.OVL), with the fonts, the guide, the
 # certificates and the icons. EUpdate fetches the one for its machine.
-FB_DIST := $(if $(CF_CC),EWEBFB.PRG EWEBJSFB.OVL EWEBTWFB.OVL EWEBBMFB.OVL TLSFB.OVL)
+FB_DIST := $(if $(CF_CC),EWEBFB.PRG EWEBJSFB.OVL EWEBTWFB.OVL EWEBBMFB.OVL firebee/EWEBLIB.OVL TLSFB.OVL)
 SHARED_DIST := EWEB.FNT EWEB.HYP CACERT.PEM ROOTS.DAT
-dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/EWEB.HYP \
+dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL binary/EWEBTW.OVL binary/EWEBBM.OVL binary/EWEBLIB.OVL binary/TLS.OVL binary/TLS060.OVL binary/EWEBST.PRG binary/EWEB.FNT binary/EWEB.HYP \
 		binary/CACERT.PEM binary/ROOTS.DAT $(addprefix binary/,$(FB_DIST))
 	rm -rf dist
 	mkdir -p dist/zip/icons
-	for f in EWEB.PRG EWEB60.PRG EWEBJS.OVL EWEBJS60.OVL EWEBTW.OVL EWEBBM.OVL TLS.OVL TLS060.OVL EWEBST.PRG $(SHARED_DIST); do \
+	for f in EWEB.PRG EWEB60.PRG EWEBJS.OVL EWEBJS60.OVL EWEBTW.OVL EWEBBM.OVL EWEBLIB.OVL TLS.OVL TLS060.OVL EWEBST.PRG $(SHARED_DIST); do \
 		cp binary/$$f dist/zip/$$(echo $$f | tr A-Z a-z) || exit 1; done
 	cp binary/EWEB.PRG dist/zip/eweb.acc	# (the accessory: the same file, guidelines 2.1)
 	for f in EWEB.RSC EWEBNV.RSC EWEB.ICN EWEBMK.ICN; do \
@@ -1986,7 +2021,7 @@ dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL bi
 	$(if $(CF_CC),mkdir -p dist/fb && cp -r dist/zip/icons dist/fb/ && \
 		for f in $(SHARED_DIST); do cp binary/$$f dist/fb/$$(echo $$f | tr A-Z a-z) || exit 1; done && \
 		cp binary/EWEBFB.PRG dist/fb/eweb.prg && cp binary/EWEBJSFB.OVL dist/fb/ewebjs.ovl && \
-		cp binary/EWEBTWFB.OVL dist/fb/ewebtw.ovl && cp binary/EWEBBMFB.OVL dist/fb/ewebbm.ovl && \
+		cp binary/EWEBTWFB.OVL dist/fb/ewebtw.ovl && cp binary/EWEBBMFB.OVL dist/fb/ewebbm.ovl && cp binary/firebee/EWEBLIB.OVL dist/fb/eweblib.ovl && \
 		cp binary/TLSFB.OVL dist/fb/tls.ovl && \
 		(cd dist/fb && zip -q -9 -r ../eweb-$(VERSION_STR)-firebee.zip .))
 	rm -rf dist/fb

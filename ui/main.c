@@ -1889,7 +1889,11 @@ static int ask_save(const char *title, const char *name, char *full, int size)
 	/* the family's dialog everywhere again (decided 27 Nov 2026: the press
 	   held after the download's box comes without it too), the AES's as set */
 	filepick_system = opt.sysfsel;
-	return filepick_save(&spec, dir, recent, fname, sizeof fname, full, size, NULL);
+	/* the Document Library as a place (decided 19 Dec 2026: ui/library.c), not in the AES's selector:
+	   a file for it is written to the cache and stored after (library_finish) */
+	if (!opt.sysfsel)
+		library_open();
+	return library_picked(filepick_save(&spec, dir, recent, fname, sizeof fname, full, size, NULL), full, size);
 }
 #else
 /* a file to save: the file selector, in the folder last saved to, with
@@ -1950,9 +1954,10 @@ static int save_where(void *ud, const char *name, char *path, int size)
 #ifndef EW_ST
 	if (r) {
 		/* the download's box, as it comes (decided 9 Nov 2026) */
-		const char *f = strrchr(path, '\\');
+		const char *shown = library_dest() != NULL ? library_dest() : path;
+		const char *f = strrchr(shown, '\\');
 		under_selector();
-		dl_box(f != NULL ? f + 1 : path, br_save_total);
+		dl_box(f != NULL ? f + 1 : shown, br_save_total);
 	}
 #endif
 	return r;
@@ -2926,10 +2931,23 @@ static void save_page(void)
 	br_file_name(br.url, NULL, br.mime, name, sizeof name);
 	if (!ask_save("Save the page", name, full, sizeof full))
 		return;
-	if (br_save_page(&br, full))
+	if (br_save_page(&br, full)) {
+#ifndef EW_ST
+		if (library_dest() != NULL) {
+			char to[FP_PATH];
+			str_copy(to, library_dest(), sizeof to);
+			if (library_finish(1) == 1)
+				saved(to, br.src_len);
+			return;
+		}
+#endif
 		saved(full, br.src_len);
-	else
+	} else {
+#ifndef EW_ST
+		library_finish(0);
+#endif
 		alert(1, "[3][EWeb can't write the file:|is the disk locked or full?][ OK ]");
+	}
 }
 
 #ifndef EW_ST
@@ -3070,6 +3088,19 @@ static void save_file(const char *url, const char *given, const char *to)
 	graf_mouse(ARROW, 0);
 	said[0] = 0;
 	win_status("");
+#ifndef EW_ST
+	if (library_dest() != NULL) {
+		/* the file is in the cache: stored in the Library, the dialog's place, if it came whole */
+		char to[FP_PATH];
+		str_copy(to, library_dest(), sizeof to);
+		if (r == BRS_SAVED) {
+			if (library_finish(1) == 1)
+				saved(to, br_saved);
+			r = -1;		/* (said) */
+		} else
+			library_finish(0);
+	}
+#endif
 	if (r == BRS_SAVED) {
 		saved(full, br_saved);
 	} else if (r == BRS_STOPPED) {

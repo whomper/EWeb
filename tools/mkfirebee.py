@@ -43,6 +43,7 @@ import sys
 
 CC = "m68k-linux-gnu-gcc"
 MCPU = "-mcpu=5475"
+LIBIMP = "build/tos/lib/libimp.c"
 OUT = "build/cf/"
 # what the 68060 hasn't: a 64-bit multiply or divide, which objdump -m
 # m68k:68030 writes with three operands (the 32-bit divull with two
@@ -98,7 +99,9 @@ def cpu(words):
             if MCPU not in out:
                 out.append(MCPU)
             continue
-        out.append(w.replace("build/tos/", OUT))
+        # (the Library overlay's imports, build/tos/lib/libimp.c, are the 68000's and the ColdFire's
+        # one list: the source stays where mkovl.py wrote it)
+        out.append(w.replace(LIBIMP, "\0").replace("build/tos/", OUT).replace("\0", LIBIMP))
     return out
 
 

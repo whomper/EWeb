@@ -222,6 +222,13 @@ void ui_pens_init(void);	/* those found among the first 16 (5.2), at start */
 /* UTF-8 to the Atari character set, Hebrew laid out for the screen: for
    the window's title and info line, which GEM draws as they are */
 void atari_text(const char *utf8, char *out, int size);
+#ifndef EW_ST
+/* the Document Library as a place in the save dialogs (ui/library.c, EWEBLIB.OVL) */
+void library_open(void);
+int library_picked(int r, char *full, int size);
+const char *library_dest(void);
+int library_finish(int ok);
+#endif
 
 /* the page on the screen (screen.c): the display list drawn into memory
    (src/gfx) and copied to the screen through ST RAM, in every mode from

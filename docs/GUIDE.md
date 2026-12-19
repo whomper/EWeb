@@ -58,6 +58,7 @@ EWEBJS.OVL    a page's scripts (with an FPU)
 EWEBJS60.OVL  a page's scripts on a 68060
 EWEBTW.OVL    pages made with Tailwind: their styles (read when one is shown)
 EWEBBM.OVL    the bookmarks' tiles and their icons (read when they are shown)
+EWEBLIB.OVL   the Document Library as a place in the save dialog (read while it is open)
 TLS.OVL       secure sites in a Direct connection: the code (the family's)
 TLS060.OVL    the same, for a 68060
 EWEB.HYP      this guide, for EHypView or ST-Guide (the Help key opens it)
@@ -409,6 +410,16 @@ not yet followed.
   sends as an attachment): EWeb asks where to save it and saves it as it
   comes, in the download box, and the page you were on stays. (A file
   sent back by a form is saved once it has all come, without the box.)
+
+**To the Library.** Where Settings > Gateway names a Gateway that serves a Library (the
+Document Repository, AERA-Gateway 1.70 or newer, started with `--library`), the drive pop-up of
+the save dialog has a Library under a line, for **Save page as**, a link's file and a file EWeb
+doesn't show. Choose it, open its folders as the disk's, and Save: the file comes to the Library
+under its name (a name already there is stored as a new version; the earlier one stays in the
+Library's Trash). EWEBLIB.OVL, beside EWEB.PRG, is read only while the dialog is open and for the
+store, and given back after, so a download needs the memory it did without. Without the Gateway,
+the file or enough memory (300 KB stay free), the dialog has no Library, as before. Not in the
+ST edition.
 
 EWeb asks where to save in the family's save dialog, the same in every
 AERA program: the folders and the files of the file's type (Web pages,

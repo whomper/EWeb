@@ -80,7 +80,7 @@ from PIL import Image  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/gui")
 WHICH = sys.argv[2:] or ["browse", "scripts", "screens", "st", "gateway", "live", "falcon", "falcon4", "deep", "refresh",
-                         "details", "wide", "bmdrag", "playtos", "press", "boxes", "dialogs", "translate", "firebee"]
+                         "details", "wide", "bmdrag", "playtos", "press", "boxes", "dialogs", "translate", "firebee", "library"]
 # GUI_SLOT=N gives the rigs their own ports (the test server's untrusted
 # and ECDSA ones are HTTPS + 1 and + 2) and X display, so two trees can
 # run them at once
@@ -110,7 +110,7 @@ def hd_for(name, home, inf=""):
         # memory the run has that much less
         machines.write_prg(os.path.join(hd, "AUTO", "EAT.PRG"), bytes.fromhex(
             "3F3C0000" "2F3C%08X" % (int(os.environ["EAT_KB"]) * 1024) + "3F3C0031" "4E41"))
-    for f in ("EWEB.PRG", "EWEB60.PRG", "EWEBJS.OVL", "EWEBJS60.OVL", "EWEBTW.OVL", "EWEBBM.OVL", "TLS.OVL", "EWEBST.PRG", "EWEB.FNT",
+    for f in ("EWEB.PRG", "EWEB60.PRG", "EWEBJS.OVL", "EWEBJS60.OVL", "EWEBTW.OVL", "EWEBBM.OVL", "EWEBLIB.OVL", "TLS.OVL", "EWEBST.PRG", "EWEB.FNT",
               "EWEBFB.PRG"):   # named as a release has them (6.6)
         if os.path.exists(os.path.join(ROOT, "binary", f)):
             shutil.copy(os.path.join(ROOT, "binary", f), os.path.join(hd, f if f.endswith(".PRG") else f.lower()))
@@ -3891,6 +3891,98 @@ def translate_gateway():
 os.makedirs(OUT, exist_ok=True)
 if not os.path.exists(os.path.join(ROOT, "binary/EWEB.PRG")):
     sys.exit("gui_test: make binary/EWEB.PRG binary/EWEB.FNT build/host/ewrender first")
+def library():
+    """Save to Library (EWEBLIB.OVL; common's libsave): with the Gateway's
+    Library (eftpgate --library, the gateway/ copy) on the Falcon, File >
+    Save page as: the drive pop-up has the Library, Save stores the page in
+    it byte for byte, cache\\SAVE.TMP is gone, and a second dialog finds the
+    Library again (the overlay given back each time); with the Gateway gone
+    the dialog still opens and the page saves to the disk as before"""
+    if not os.path.exists(os.path.join(ROOT, "gateway", "eftpgate.py")):
+        return skip("library: no gateway/ copy")
+    libroot = os.path.join(OUT, "libroot")
+    shutil.rmtree(libroot, ignore_errors=True)
+    os.makedirs(os.path.join(libroot, "Docs"))
+    os.makedirs(os.path.join(OUT, "gwstate"), exist_ok=True)
+    gwdir = os.path.join(ROOT, "gateway")
+    gw = subprocess.Popen([sys.executable, os.path.join(gwdir, "eftpgate.py"), "--library", libroot, "--state",
+                           os.path.join(OUT, "gwstate"), "--port", "2121", "--bind", "127.0.0.1", "-v"], cwd=gwdir,
+                          stdout=open(os.path.join(OUT, "library-gateway.log"), "w"), stderr=subprocess.STDOUT)
+    xvfb = machines.xvfb(DISPLAY)
+    DRIVE, LIBRARY, SAVE, CANCEL, REPLACE = (190, 108), (212, 145), (440, 401), (344, 401), (278, 272)
+    try:
+        hd = hd_for("library", r"C:\TEXT.HTM", "GATE=127.0.0.1\r\nNATFEATS=1\r\n")
+        src = [os.path.join(hd, f) for f in os.listdir(hd) if f.lower() == "text.htm"]
+        r = Run("library", "Falcon:256", hd, windowed=True, network=True)
+        try:
+            if not check("library: the page shown", r.wait(r"shown ", 400) is not None, str(r.events()[-3:])):
+                return
+            time.sleep(10)
+            r.key(S, (CTRL,))
+            time.sleep(12)
+            r.mouse.click(*DRIVE)
+            time.sleep(3)
+            r.mouse.click(*LIBRARY)
+            time.sleep(8)
+            r.shot(1)
+            r.mouse.click(*SAVE)
+            ev = r.wait(r"saved ", 60)
+            time.sleep(3)
+            got = os.path.join(libroot, "TEXT.HTM")
+            check("library: Save stores the page in the Library, byte for byte",
+                  ev is not None and os.path.isfile(got) and bool(src) and open(got, "rb").read() == open(src[0], "rb").read(),
+                  str(r.events()[-4:]))
+            left = [f for d, _, fs in os.walk(hd) for f in fs if f.lower() == "save.tmp"]
+            check("library: cache\\SAVE.TMP is gone", not left, str(left))
+            # again: the overlay was given back, the dialog opens in the Library again, the name is
+            # there: Replace stores a new version
+            with open(src[0], "ab") as f:		# (the same name, other bytes: a new version)
+                f.write(b"<p>Edited once more</p>\r\n")
+            r.key(R, (CTRL,))
+            r.wait(r"shown ", 120)
+            time.sleep(3)
+            r.key(S, (CTRL,))
+            time.sleep(12)
+            r.mouse.click(*DRIVE)		# (the dialog opens on the disk: the overlay was given back)
+            time.sleep(3)
+            r.mouse.click(*LIBRARY)
+            time.sleep(8)
+            r.shot(2)
+            r.mouse.click(*SAVE)
+            time.sleep(8)
+            r.shot(3)
+            before = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(libroot, ".aera", "trash")) for f in fs]
+            r.mouse.click(*REPLACE)
+            ev = r.wait(r"saved ", 60)
+            time.sleep(3)
+            check("library: a second dialog finds it again, and Replace stores it", ev is not None and os.path.isfile(got) and
+                  open(got, "rb").read() == open(src[0], "rb").read() and
+                  len([1 for d, _, fs in os.walk(os.path.join(libroot, ".aera", "trash")) for f in fs]) > len(before),
+                  str(r.events()[-4:]))
+            # the Gateway gone: the dialog opens and the page saves to the disk
+            gw.terminate()
+            gw.wait()
+            r.key(S, (CTRL,))
+            time.sleep(12)
+            r.shot(4)
+            r.mouse.click(*DRIVE)
+            time.sleep(3)
+            r.shot(5)
+            r.key(ESC)
+            time.sleep(2)
+            r.mouse.click(*CANCEL)
+            time.sleep(3)
+            ev = r.events()
+            check("library: with the Gateway gone EWeb goes on", not any("crash" in e.lower() for e in ev), str(ev[-3:]))
+            check("library: no CRASH.LOG", not any(f.lower() == "crash.log" for f in os.listdir(hd)))
+        finally:
+            r.end()
+    finally:
+        gw.terminate()
+        if xvfb is not None:
+            xvfb.terminate()
+
+
 if "browse" in WHICH:
     if shutil.which("Xvfb") and shutil.which("xdotool"):
         browse()
@@ -3954,6 +4046,11 @@ if "boxes" in WHICH:
         skip("boxes: needs Xvfb and xdotool")
 if "translate" in WHICH:
     translate()
+if "library" in WHICH:
+    if shutil.which("Xvfb") and shutil.which("xdotool"):
+        library()
+    else:
+        skip("library: needs Xvfb and xdotool")
 if "dialogs" in WHICH:
     if shutil.which("Xvfb") and shutil.which("xdotool"):
         dialogs()
