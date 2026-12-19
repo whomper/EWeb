@@ -2269,7 +2269,7 @@ int ec_sheet_at(ec_ctx *c, const char *css, size_t len, int origin, const char *
 
 int ec_parse_decls(ec_ctx *c, const char *s, size_t len, ec_decl **out, int *custom)
 {
-	static ec_tok v[MAX_VALUE];
+	ec_tok v[MAX_VALUE];	/* on the stack: 10 KB of the program's ST RAM less (1.46) */
 	static ec_decl d[MAX_DECLS];
 	ec_lex lx;
 	int nd = 0;

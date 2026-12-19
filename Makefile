@@ -316,8 +316,8 @@ PAD_RO_layout := 92
 # page 630 -> 640 ms, the ST its news page and a line scrolled 10 ms
 # slower)
 PAD_libc := 80
-PAD_RO_libc := 212
-PAD_net := 30
+PAD_RO_libc := 65
+PAD_net := 182
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
 # inflate.c's inline z_take, Settings' and av.c's, ui/dialogs.c and
@@ -328,15 +328,15 @@ PAD_BSS_layout := 224
 # worked out with common/tools/profpad.py against 1.20's ELF and map, each
 # after the pads before it
 PAD_nf := 176
-PAD_RO_nf := 256
-PAD_DATA_nf := 256
+PAD_RO_nf := 136
+PAD_DATA_nf := 24
 PAD_BSS_nf := 224
 PAD_libc2 := 256
 PAD_RO_libc2 := 252
 PAD_DATA_libc2 := 256
 PAD_BSS_libc2 := 256
 PAD_tos := 74
-PAD_RO_tos := 256
+PAD_RO_tos := 0
 PAD_DATA_tos := 256
 PAD_BSS_tos := 242
 PAD_main2 := 42
@@ -347,12 +347,12 @@ PAD_dialogs := 0
 PAD_RO_dialogs := 244
 PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
-PAD_av := 30
+PAD_av := 166
 # 1.26's: the objects after common's text.o (which grew) at 1.25's places
 PAD_charset := 130
-PAD_RO_av := 256
+PAD_RO_av := 0
 PAD_DATA_av := 256
-PAD_BSS_av := 256
+PAD_BSS_av := 252
 PAD_clip := 256
 PAD_RO_clip := 256
 PAD_DATA_clip := 256
@@ -364,6 +364,10 @@ PAD_panebar := 200
 # where its rule uses it, taken back, so that libgcc and the data after
 # it stay where they were)
 PAD_tail := 12
+# the Library's objects come after the pad_tail; the program's end (the heap's place modulo 256, 1.45's) is held by this
+# one at the very end (to_planes, inflate_read and rows_copy_mid2 read 7 to 33 per cent slower without it)
+PAD_libend := 0
+PAD_BSS_libend := 80
 PAD_RO_tail := 0
 PAD_DATA_tail := 0
 PAD_BSS_tail := 0
@@ -378,7 +382,7 @@ PAD_gem := 88
 PAD_RO_gem := 256
 PAD_DATA_gem := 248
 PAD_BSS_gem := 256
-PAD_conn := 136
+PAD_conn := 44
 PAD_RO_conn := 256
 PAD_DATA_conn := 256
 PAD_BSS_conn := 256
@@ -407,8 +411,8 @@ PAD_libc3 := 256
 PAD_RO_libc3 := 256
 PAD_DATA_libc3 := 256
 PAD_BSS_libc3 := 248
-PAD_aboutbox := 420
-PAD_RO_aboutbox := 256
+PAD_aboutbox := 164
+PAD_RO_aboutbox := 0
 PAD_DATA_aboutbox := 256
 PAD_BSS_aboutbox := 256
 PAD_alert := 256
@@ -420,25 +424,25 @@ PAD_dialog := 146
 PAD_popup := 40
 # (1.27: tls_ovl.o's, ovl.o's and util.o's code grew, common bfc4656)
 PAD_tlsovl := 218
-PAD_ovl := 238
+PAD_ovl := 188
 PAD_util := 208
 PAD_RO_dialog := 256
 PAD_DATA_dialog := 256
 PAD_BSS_dialog := 216
 PAD_offdraw := 234
-PAD_RO_offdraw := 127
+PAD_RO_offdraw := 126
 PAD_DATA_offdraw := 256
 PAD_BSS_offdraw := 4
 PAD_click := 256
 PAD_progbar := 8
-PAD_field := 124
+PAD_field := 90
 PAD_play := 16
 PAD_jsovl := 154
 PAD_RO_jsovl := 0
 PAD_DATA_jsovl := 0
 PAD_BSS_jsovl := 0
 PAD_RO_play := 0
-PAD_DATA_play := 16
+PAD_DATA_play := 12
 PAD_BSS_play := 218
 PAD_RO_field := 0
 PAD_DATA_field := 0
@@ -450,7 +454,7 @@ PAD_RO_click := 256
 PAD_DATA_click := 254
 PAD_BSS_click := 256
 PAD_settings2 := 84
-PAD_bmovl := 96
+PAD_bmovl := 106
 PAD_RO_bmovl := 0
 PAD_DATA_bmovl := 0
 PAD_BSS_bmovl := 0
@@ -459,13 +463,13 @@ PAD_DATA_settings2 := 256
 PAD_BSS_settings2 := 252
 PAD_doc2 := 112
 PAD_html := 208
-PAD_acc := 114
-PAD_BSS_acc := 2
+PAD_acc := 194
+PAD_BSS_acc := 180
 # (after common's text.o, crash.o and dspjpeg.o, the common sync of 1.45:
 # profpad's sizes against 1.44's ELF, as the pads after aboutbox.o, net_tos.o
 # and pic.o)
 PAD_text := 56
-PAD_crash := 32
+PAD_crash := 236
 PAD_dspjpeg := 12
 # (after pwui.o, 1.45's: pw_popup handing on to xl_popup, Translate...)
 PAD_pwui := 192
@@ -478,7 +482,7 @@ PAD_bookmark := 250
 PAD_RO_bookmark := 0
 PAD_DATA_bookmark := 0
 PAD_BSS_bookmark := 248
-PAD_bandcamp := 84
+PAD_bandcamp := 94
 PAD_BSS_bandcamp := 24
 PAD_RO_doc2 := 256
 PAD_DATA_doc2 := 256
@@ -487,7 +491,7 @@ PAD_layout2 := 192
 PAD_RO_layout2 := 256
 PAD_DATA_layout2 := 256
 PAD_BSS_layout2 := 256
-PAD_pic := 152
+PAD_pic := 88
 PAD_RO_pic := 64
 PAD_DATA_pic := 252
 PAD_BSS_pic := 200
@@ -531,7 +535,7 @@ PAD_fixpen := 24
 # 1.24's: none now (main.c pads its own changed functions, MAIN_PAD)
 # (profpad's size against 1.23's ELF and map; the other changed objects
 # carry their own never-run bytes, below)
-PAD_main3 := 122
+PAD_main3 := 74
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
 PAD_BSS_main3 := 36
@@ -558,17 +562,20 @@ build/tos/rt/pad_%.o: common/atari/codepad.S Makefile
 	$(M68KCC) -m68030 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
 		-DPAD_DATA=$(or $(PAD_DATA_$*),0) -DPAD_BSS=$(or $(PAD_BSS_$*),0) -DPAD_STR=$(or $(PAD_STR_$*),0) \
 		$(if $(PAD_STRB_$*),-DPAD_STR_BYTE=$(PAD_STRB_$*)) -c $< -o $@
+# the ST edition's own values where the shared ones are fitted for EWEB.PRG (19 Dec 2026: Save to Library)
+STPAD_net := 30
+STPAD_RO_libc := 212
 build/st/rt/pad_%.o: common/atari/codepad.S Makefile
 	@mkdir -p $(@D)
-	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(PAD_$*) -DPAD_RO=$(or $(PAD_RO_$*),0) \
-		-DPAD_BSS=$(or $(PAD_BSS_$*),0) -c $< -o $@
+	$(M68KCC) -m68000 -DPAD_NAME=pad_$* -DPAD_TEXT=$(or $(STPAD_$*),$(PAD_$*)) -DPAD_RO=$(or $(STPAD_RO_$*),$(PAD_RO_$*),0) \
+		-DPAD_BSS=$(or $(STPAD_BSS_$*),$(PAD_BSS_$*),0) -c $< -o $@
 ST_PAD_LD := -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_stwin_bss -Wl,-u,pad_stmain -Wl,-u,pad_stemu -Wl,-u,pad_stbm -Wl,-u,pad_stbm_ro -Wl,-u,pad_stbm_bss -Wl,-u,pad_stbr -Wl,-u,pad_stbr_ro -Wl,-u,pad_stbr_bss -Wl,-u,pad_stemu_ro -Wl,-u,pad_stemu_bss -Wl,-u,pad_stpb
 CONNPAD_LD := -Wl,-u,pad_libc -Wl,-u,pad_popup -Wl,-u,pad_tlsovl -Wl,-u,pad_ovl -Wl,-u,pad_util -Wl,-u,connpad_text -Wl,-u,connpad_ro -Wl,-u,pad_main -Wl,-u,pad_main_ro -Wl,-u,pad_main_bss \
 		-Wl,-u,pad_browse -Wl,-u,pad_browse_ro -Wl,-u,pad_browse_bss -Wl,-u,pad_font -Wl,-u,pad_font_bss -Wl,-u,pad_canvas0 -Wl,-u,pad_canvas1 \
 		-Wl,-u,pad_doc -Wl,-u,pad_layout -Wl,-u,pad_core -Wl,-u,pad_core_bss -Wl,-u,pad_select \
 		-Wl,-u,pad_select_ro -Wl,-u,pad_select_bss -Wl,-u,pad_sheet -Wl,-u,pad_sheet_bss -Wl,-u,pad_layout_ro \
 		-Wl,-u,pad_layout_bss -Wl,-u,pad_libc_ro -Wl,-u,pad_net -Wl,-u,pad_onstack_str -Wl,-u,pad_end_str $(foreach p,nf libc2 tos main2 dialogs av clip settings gem conn connpad inflate cookie \
-		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc pwui text crash dspjpeg end bookmark panebar tail bmovl,\
+		libc3 aboutbox alert dialog offdraw click progbar field play jsovl settings2 doc2 layout2 pic onstack libc4 aboutbox2 alert2 win fixpen main3 charset html bandcamp acc pwui text crash dspjpeg end bookmark panebar tail bmovl libend,\
 		-Wl,-u,pad_$(p) -Wl,-u,pad_$(p)_ro -Wl,-u,pad_$(p)_data -Wl,-u,pad_$(p)_bss)
 build/tos/rt/%.o: common/atari/%.c
 	@mkdir -p $(@D)
@@ -1056,6 +1063,12 @@ HDRS    := $(wildcard src/*.h src/net/*.h atari/*.h atari/include/*.h ui/*.h com
 binary binary/firebee $(OBJDIR):
 	mkdir -p $@
 include common/ui/libovl.mk
+# the overlay carries ctime.c itself (6 KB of the program's ST RAM on the stock
+# Falcon, which the kept pages need): its ct_split/ct_make are no import
+LOBJ  += ctime
+LCOBJ += ctime
+$(LDIR)/libovl.elf: $(LDIR)/ctime.o
+$(LDIR)-cf/libovl.elf: $(LDIR)-cf/ctime.o
 build/tos/lib/%.o: ui/%.c ui/*.h $(NET_HDRS) | $(OBJDIR)
 	$(M68KCC) $(GEM_CFLAGS) $(NET_WARN) $(NET_VER) -c $< -o $@
 build/tos/lib/libsave.o: common/ui/libsave.c $(NET_HDRS) | $(OBJDIR)
@@ -1112,7 +1125,7 @@ FP_OBJ     += build/tos/gem/acc.o build/tos/rt/pad_acc.o build/tos/gem/stpool.o 
 # number of 256s again
 FP_OBJ     += build/tos/gem/common/gem_emu.o build/tos/rt/pad_tail.o
 # the Library's place (EWEBLIB.OVL above), after the rest
-FP_OBJ     += build/tos/lib/library.o build/tos/lib/libsave.o build/tos/lib/libimp.o build/tos/gem/common/busy.o build/tos/gem/common/ctime.o
+FP_OBJ     += build/tos/lib/library.o build/tos/lib/libsave.o build/tos/lib/libimp.o build/tos/gem/common/busy.o build/tos/rt/pad_libend.o
 GEM_OBJ_PAD = $(subst build/tos/gem/main.o,build/tos/gem/main.o build/tos/rt/pad_main3.o build/tos/rt/pad_main.o build/tos/rt/pad_main2.o,$(subst \
               build/tos/gem/win.o,build/tos/gem/win.o build/tos/rt/pad_win.o,$(subst \
               build/tos/gem/dialogs.o,build/tos/gem/dialogs.o build/tos/rt/pad_dialogs.o,$(subst \
