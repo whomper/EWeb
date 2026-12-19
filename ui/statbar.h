@@ -95,4 +95,12 @@ void statbar_show(STATBAR *sb, const char *words, long done, long whole);
    words are shown (the tests') */
 short statbar_fit(const char *words, char *out, short n);
 
+/* the bar's colours where an app has its own look (EChat's blue bar with
+   white words, decided 16 Dec 2026): ground a pen (the theme's P_SEL), the
+   words and the ribbon in ink_pen (0, white), the ribbon then solid; -1
+   puts back the family's own (P_PANEL, black words, progbar's ribbon).
+   With 16 colours or more only; the line along its top stays black. The
+   app calls it after theme_init and draws the bar again */
+void statbar_colours(short ground, short ink_pen);
+
 #endif
