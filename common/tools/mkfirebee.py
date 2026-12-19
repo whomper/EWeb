@@ -19,13 +19,18 @@ and each cross-compiler command is run again for the ColdFire:
   with --emac-ok FILE.o (the 68000 build's object path);
 - no pads: the 68030's caches aren't the ColdFire's.
 
+--chdir DIR: for a program whose Makefile is in a folder of its own (EChat's atari/), with paths relative
+to it: the make and every command run in DIR, and --elf, --outdir and --emac-ok are as that Makefile names
+them (--elf ../build/atari/echat.elf; the default --outdir becomes ../build/cf/). OUT stays relative to where
+this runs. A program that links common's ll64.c as one of its own objects isn't given a second copy.
+
 TLS on the FireBee is common/tlsovl's tlsfb.ovl, shipped in the FireBee zip as tls.ovl (decided 22 Nov
 2026: every file of the FireBee package under its standard name; a __mcoldfire__ build's tls_ovl.c loads
 tls.ovl as named). An accessory is made the same way from its own ELF; it is installed in place of the
 68000 one, never beside it (a FireBee loads every .ACC in the root: the guidelines, 7.4). OUT is the
 build's own name (build/cf/ or binary/cf/); the release's FireBee zip carries it under the standard one.
 
-    common/tools/mkfirebee.py --elf build/NAME.elf [--make "PADS=no"] [--outdir build/cf/]
+    common/tools/mkfirebee.py --elf build/NAME.elf [--make "PADS=no"] [--outdir build/cf/] [--chdir DIR]
                               [--prgflags 7] [--emac-ok build/x.o ...] OUT.PRG
 """
 import argparse
@@ -37,11 +42,14 @@ import sys
 
 CC = "m68k-linux-gnu-gcc"
 MCPU = "-mcpu=5475"
+CWD = None		# --chdir: the directory the Makefile's commands run in (its paths are relative to it)
+BUILD = "build/"	# the build folder as the commands name it ("../build/" from a subfolder)
+COMMON = "common"	# common/ as the commands name it
 CPU_FLAGS = ("-m68000", "-m68020", "-m68020-60", "-m68030", "-m68040", "-m68060", "-msoft-float", "-m68881")
 
 
 def run(cmd):
-    p = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    p = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=CWD)
     if p.returncode != 0:
         sys.stderr.write(cmd + "\n" + p.stdout + p.stderr)
         sys.exit("mkfirebee: a command failed")
@@ -55,7 +63,7 @@ def cpu(words, outdir):
             if MCPU not in out:
                 out.append(MCPU)
             continue
-        out.append(w.replace("build/", outdir, 1) if w.startswith("build/") and w.endswith((".o", ".elf")) else w)
+        out.append(w.replace(BUILD, outdir, 1) if w.startswith(BUILD) and w.endswith((".o", ".elf")) else w)
     return out
 
 
@@ -87,7 +95,7 @@ def emac_in_source(words):
     w.insert(1, "-S" if src[-1].endswith(".c") else "-E")
     run(" ".join(shlex.quote(x) for x in w))
     hits, in_code = [], True
-    for n, line in enumerate(open(w[w.index("-o") + 1], errors="replace"), 1):
+    for n, line in enumerate(open(os.path.join(CWD or ".", w[w.index("-o") + 1]), errors="replace"), 1):
         code = line.split("|")[0].split("/*")[0]
         d = code.strip()
         # only what goes into code: .text, a .section .text.* or one flagged "x" (data tables don't run)
@@ -116,7 +124,19 @@ def main():
     ap.add_argument("--outdir", default="build/cf/")
     ap.add_argument("--prgflags", default="7")
     ap.add_argument("--emac-ok", action="append", default=[], metavar="FILE.o")
+    ap.add_argument("--chdir", default=".", metavar="DIR",
+                    help="the folder the Makefile is in and its commands run from (EChat's atari/): --elf, --outdir, "
+                         "--emac-ok and the paths in its commands are relative to it; OUT is relative to where this runs")
     a = ap.parse_args()
+    global CWD, BUILD, COMMON
+    out_abs = os.path.abspath(a.out)
+    if a.chdir != ".":
+        CWD = a.chdir
+        rel = os.path.relpath(".", a.chdir)		# the repository's root, from DIR
+        BUILD = os.path.normpath(os.path.join(rel, "build")) + "/"
+        COMMON = os.path.normpath(os.path.join(rel, "common"))
+        if a.outdir == "build/cf/":
+            a.outdir = BUILD + "cf/"
     outdir = a.outdir.rstrip("/") + "/"
     lines = run("make -n -B %s %s" % (a.elf, a.make)).replace("\\\n", " ").splitlines()
     compiles, link = [], None
@@ -130,24 +150,28 @@ def main():
             link = words
     if link is None:
         sys.exit("mkfirebee: make gave no link of " + a.elf)
-    os.makedirs(outdir + "rt", exist_ok=True)
+    here = (lambda d: os.path.join(CWD, d)) if CWD else (lambda d: d)
+    os.makedirs(here(outdir + "rt"), exist_ok=True)
     n, bad = 0, []
-    allowed = set(f.replace("build/", outdir, 1) for f in a.emac_ok)
+    allowed = set(f.replace(BUILD, outdir, 1) for f in a.emac_ok)
     for words in compiles:
         obj = words[words.index("-o") + 1]
-        if "common/atari/cpucheck.c" in words:
-            words = [CC, MCPU, "-c", "common/atari/cpucheck_cf.S", "-o", obj]
+        if COMMON + "/atari/cpucheck.c" in words:
+            words = [CC, MCPU, "-c", COMMON + "/atari/cpucheck_cf.S", "-o", obj]
         words = cpu(words, outdir)
-        os.makedirs(os.path.dirname(words[words.index("-o") + 1]) or ".", exist_ok=True)
+        os.makedirs(here(os.path.dirname(words[words.index("-o") + 1]) or "."), exist_ok=True)
         run(" ".join(shlex.quote(w) for w in words))
         if words[words.index("-o") + 1] not in allowed:
             bad += emac_in_source(words)
         n += 1
-    run(" ".join([CC, MCPU, "-O2", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie",
-                  "-fno-asynchronous-unwind-tables", "-c", "common/atari/ll64.c", "-o", outdir + "rt/ll64.o"]))
+    # (ll64.c is added unless the program links it as one of its own objects: EChat's does)
+    own_ll64 = any(w.endswith("ll64.o") for w in link)
+    if not own_ll64:
+        run(" ".join([CC, MCPU, "-O2", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie",
+                      "-fno-asynchronous-unwind-tables", "-c", COMMON + "/atari/ll64.c", "-o", outdir + "rt/ll64.o"]))
     words = cpu([w for w in link if w != "-lgcc" and not w.startswith("-Wl,-Map")], outdir)
     elf = words[words.index("-o") + 1]
-    words += [outdir + "rt/ll64.o", "-Wl,-Map," + elf + ".map"]
+    words += ([] if own_ll64 else [outdir + "rt/ll64.o"]) + ["-Wl,-Map," + elf + ".map"]
     run(" ".join(shlex.quote(w) for w in words))
     # no EMAC instruction and no Line-A word but in a file --emac-ok names (on a ColdFire 0xa000 is the
     # EMAC's macw: EWEBFB.PRG killed at its first scroll on a tester's FireBee)
@@ -155,8 +179,8 @@ def main():
         sys.exit("mkfirebee: %d EMAC instructions or Line-A words (a ColdFire runs them as the EMAC's):\n%s"
                  % (len(bad), "\n".join(bad[:8])))
     env = dict(os.environ, PRGFLAGS=a.prgflags)
-    subprocess.run(["python3", "common/tools/elf2tos.py", elf, a.out], env=env, check=True)
-    print("mkfirebee: %s, %d objects, %d bytes" % (a.out, n, os.path.getsize(a.out)))
+    subprocess.run(["python3", COMMON + "/tools/elf2tos.py", elf, out_abs], env=env, check=True, cwd=CWD)
+    print("mkfirebee: %s, %d objects, %d bytes" % (a.out, n, os.path.getsize(out_abs)))
 
 
 if __name__ == "__main__":

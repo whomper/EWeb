@@ -18,10 +18,22 @@ short statbar_height(void)
 	return (short) (gl_hchar + (gl_hchar >= 16 ? 7 : 5));
 }
 
+static short own_ground = -1, own_ink = 1;	/* statbar_colours: the app's, -1 the family's */
+
 short statbar_ground(void)
 {
-	return planes >= 4 ? pen[P_PANEL] : 0;
+	return planes >= 4 ? (own_ground >= 0 ? own_ground : pen[P_PANEL]) : 0;
 }
+
+/* the words' pen: the app's ink on its own ground, else black */
+static short ink(void)
+{
+	return planes >= 4 && own_ground >= 0 ? own_ink : 1;
+}
+
+/* the ribbon's part from..to: progbar's colours, or on the app's own
+   ground a solid bar in its ink (progbar's blues would not show on blue) */
+static void ribbon(const STATBAR *sb, short from, short to);
 
 /* where its parts are: the words' first cell (a cell in, on a byte), their
    top, the cells there are; the ribbon's rows and box (inside the bar's
@@ -184,7 +196,7 @@ static int blit_letters(const STATBAR *sb, short x, const char *s, short n, shor
 			pxy[5] = d.y;
 			pxy[6] = (short) (d.x + d.w - 1);
 			pxy[7] = (short) (d.y + d.h - 1);
-			col[0] = 1;
+			col[0] = ink();
 			col[1] = g;
 			vrt_cpyfm(vdi_h, 1, pxy, &src, &dst, col);	/* MD_REPLACE */
 		}
@@ -204,7 +216,7 @@ static void letters(const STATBAR *sb, short x, const char *s, short n, short g,
 {
 	const unsigned char *f;
 	vst_effects(vdi_h, 0);
-	vst_color(vdi_h, 1);
+	vst_color(vdi_h, ink());
 	if (!g) {
 		vswr_mode(vdi_h, 1);	/* MD_REPLACE */
 		text_plain(vdi_h, x, ty(sb), s, n);
@@ -290,7 +302,7 @@ void statbar_draw(STATBAR *sb, const GRECT *clip)
 	box(sb->r.x, by, sb->r.x, y2, g);				/* the ribbon's edges */
 	box(x2, by, x2, y2, g);
 	if (sb->rib > 0)
-		progbar_fill(vdi_h, (short) (sb->r.x + 1), by, (short) (sb->r.w - 2), rib_rows(), 0, sb->rib);
+		ribbon(sb, 0, sb->rib);
 	box(rib_x(sb, sb->rib), by, (short) (x2 - 1), y2, g);
 	if (n > 0)
 		cells_draw(sb, 0, sb->shown, n, g, &c);
@@ -318,7 +330,7 @@ static void change(const STATBAR *sb, const char *want, short n, const GRECT *c,
 	if (i < j)
 		cells_draw(sb, i, want + i, (short) (j - i), g, c);
 	if (sb->rib_want > sb->rib)	/* only its new part (5.9, the Speed) */
-		progbar_fill(vdi_h, (short) (sb->r.x + 1), rib_y(sb), (short) (sb->r.w - 2), rib_rows(), sb->rib, sb->rib_want);
+		ribbon(sb, sb->rib, sb->rib_want);
 	else if (sb->rib_want < sb->rib)
 		box(rib_x(sb, sb->rib_want), rib_y(sb), (short) (rib_x(sb, sb->rib) - 1), (short) (sb->r.y + sb->r.h - 1), g);
 }
@@ -408,4 +420,18 @@ void statbar_show(STATBAR *sb, const char *words, long done, long whole)
 	words_are(sb, words);
 	ribbon_is(sb, done, whole);
 	update(sb);
+}
+
+static void ribbon(const STATBAR *sb, short from, short to)
+{
+	if (ink() != 1)
+		box(rib_x(sb, from), rib_y(sb), (short) (rib_x(sb, to) - 1), (short) (sb->r.y + sb->r.h - 1), ink());
+	else
+		progbar_fill(vdi_h, (short) (sb->r.x + 1), rib_y(sb), (short) (sb->r.w - 2), rib_rows(), from, to);
+}
+
+void statbar_colours(short ground, short ink_pen)
+{
+	own_ground = ground;
+	own_ink = ink_pen;
 }
