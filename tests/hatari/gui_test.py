@@ -581,7 +581,7 @@ def browse():
         box = r.wait(r"download box [A-Z]", 60)
         closed = None
         time.sleep(8)
-        if how == "Esc":
+        if how.startswith("Esc"):
             r.shot(5)
             r.key(0x01)
         elif box is not None:
@@ -625,7 +625,7 @@ def browse():
               ev is not None and closed is not None and closed.startswith("download box closed 2 ") and
               int(closed.split()[4]) > 0 and not os.path.exists(os.path.join(hd, name)) and
               not os.path.exists(os.path.join(hd, name.lower())) and
-              (how == "Esc" or "download cancelled at " in " ".join(r.events())), str(r.events()[-8:]))
+              (how.startswith("Esc") or "download cancelled at " in " ".join(r.events())), str(r.events()[-8:]))
         time.sleep(3)		# (the machine at rest again before the next keys)
 
     def dl_click(when):
@@ -668,6 +668,10 @@ def browse():
         # (Cancel on /trickle, which comes slowly with its size: the
         # emulated serial line at full speed loses the mouse's packets)
         dl_case("Cancel")
+        # Esc while the data comes steadily (/trickle's 8 KB every 0.2 s, no read comes
+        # back empty: common's conn.c fill() looked at the stop only then, until
+        # AERA-Atari d6df3b9f, 22 Dec 2026)
+        dl_case("Esc steady")
         # the same file from the secure site: the box is up before the
         # second request (the first stopped at its headers), so through its
         # handshake too; Esc then leaves no file and no connection open
