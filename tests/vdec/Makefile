@@ -49,9 +49,23 @@ FREE := -O2 -fomit-frame-pointer -ffreestanding -fno-builtin -fno-pic -fno-pie -
         -I$(C)/atari/include -I$(C)/atari -I$(C)/src -I$(C)/tests/sbuf/stub
 $(foreach n,$(NAMES),$(eval $(call one,$(n))))
 
-all: $(B)/test_host $(addsuffix /test_ovl,$(addprefix $(B)/,$(NAMES)))
+# h264chroma.c's 8-wide put and avg against the four-weight formula, every fraction
+$(B)/test_chroma: test_chroma.c $(FF)/libavcodec/h264chroma.c $(FF)/libavcodec/h264chroma_template.c
+	@mkdir -p $(B)
+	cc $(HOSTFL) -I$(OVL)/ffconfig/host -I$(FF) -DHAVE_AV_CONFIG_H $(FFDEF) -w -o $@ test_chroma.c
+
+# the 68040/68060 loop filter in assembly (vdecovl/lf_m68k.S) against FFmpeg's C: test_lf.c, freestanding, qemu-m68k
+$(B)/test_lf: test_lf.c $(OVL)/lf_m68k.S
+	@mkdir -p $(B)
+	$(CC) -m68040 -mtune=68060 -O2 -ffreestanding -fno-builtin -nostdlib -static -fno-pic -fno-pie -fno-stack-protector \
+	  -Wl,--no-warn-rwx-segments -Wl,-z,noexecstack -o $@ test_lf.c $(OVL)/lf_m68k.S
+
+all: $(B)/test_lf $(B)/test_chroma $(B)/test_host $(addsuffix /test_ovl,$(addprefix $(B)/,$(NAMES)))
 
 test: all
+	$(B)/test_chroma
+	qemu-m68k -cpu m68040 $(B)/test_lf
+	qemu-m68k -cpu m68060 $(B)/test_lf
 	python3 run.py $(B)
 
 clean:
