@@ -676,6 +676,18 @@ wait's most per request. The request is zeroed in memory once sent. EUpdate and 
 later. `tests/http`: EUpdate's cases and EPlay's against a scripted network, under
 AddressSanitizer.
 
+**The WebSocket client** (`src/ws.c/.h`, 20 Dec 2026, for EChat's Discord gateway): RFC 6455 on a `CONN`
+(plain, or TLS through `conn_open(..., SEC_TLS)`): the Upgrade request (Host, Sec-WebSocket-Key, version
+13, the app's extra header lines), the accept key checked (SHA-1 is in `ws.c`, so a plain `ws:` link
+needs no TLS.OVL), frames masked with `tlsc_random_fast` where TLS.OVL has it, text and binary
+messages of any length up to 4 GB - 1 (32-bit arithmetic only, nothing a 68060 traps) reassembled from
+fragments into the caller's buffer, a message too big for it failed (close 1009) or, with `WS_SKIP_BIG`,
+read through and reported with its size, pings answered, the close handshake both ways. No allocation:
+`WS` (1.7 KB) and the buffer are the caller's. `ws_poll()` is nonblocking and takes at most `slice`
+payload bytes a call, for an app's step. `tests/ws`: RFC 6455's samples, framing, errors and the close
+handshake against a scripted network (`make test`), and against EChat's Discord stand-in over real
+sockets (`make live STANDIN=...`), under AddressSanitizer.
+
 ## QR codes (12 Dec 2026, for EChat)
 
 EChat's QR sign-in shows its token (`tg://login?token=...`, base64url, about 120 bytes) as a QR code.

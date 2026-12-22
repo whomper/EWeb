@@ -731,6 +731,8 @@ void conn_rest(void)
 	conn_idle();
 }
 
+static int conn_stopped(CONN *c);
+
 static void conn_turn(void)
 {
 	if (pf_idle && pf_ms() - idle_at >= CONN_SLICE_MS) {
@@ -746,7 +748,7 @@ static int fill(CONN *c)
 	if (c->pos < c->len) {
 		conn_turn();	/* lines already here: a turn every 40 ms too (EMail:
 				   an EXAMINE's 9 lines in one read, 215 ms on an ST) */
-		return 1;
+		return conn_stopped(c);
 	}
 	c->pos = c->len = 0;
 	for (;;) {
@@ -757,7 +759,7 @@ static int fill(CONN *c)
 			if (conn_tick)
 				conn_tick();
 			conn_turn();
-			return 1;
+			return conn_stopped(c);
 		}
 		if (r < 0) {
 			str_copy(c->err, "the server closed the connection", sizeof(c->err));
@@ -914,3 +916,15 @@ long conn_waiting(CONN *c)
 /* conn.h; last in the file, as everything added here (the apps link
    with --gc-sections) */
 int conn_flowing;
+
+/* a turn of the app's (conn_turn) may have taken Esc or Undo: with data coming
+   all the time no read comes back empty, so the stop is looked for here too;
+   1 to go on, 0 stopped */
+static int conn_stopped(CONN *c)
+{
+	if (!conn_stop)
+		return 1;
+	str_copy(c->err, "stopped", sizeof(c->err));
+	conn_log(c->name, " !! ", "stopped", 7);
+	return 0;
+}

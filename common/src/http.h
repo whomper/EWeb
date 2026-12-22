@@ -107,7 +107,7 @@ extern unsigned short http_gate_port;
 
 /* how the app names itself to servers ("EPlay/1.72 (Atari)"; GitHub
    wants one); its name, up to the '/', is the app's in what err says */
-extern char http_user_agent[48];
+extern char http_user_agent[64];
 /* told as the body comes: bytes so far, and how many there will be (-1
    when the server didn't say); or 0 */
 extern void (*http_progress)(long got, long total);

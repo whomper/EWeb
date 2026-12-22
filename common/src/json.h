@@ -12,6 +12,7 @@
 typedef struct {
 	const char *p, *e;
 	int bad, first;
+	int keep_nl;	/* set after js_init: a string's \n stays a line break (a chat message), else a space */
 } JS;
 
 void js_init(JS *j, const char *text, long len);
@@ -32,9 +33,16 @@ void js_text(JS *j, char *out, int n);	/* a string as Atari text; "" for null or
    null or another value, at most 2^31 - 1 */
 long js_num(JS *j, int drop);
 int js_bool(JS *j);			/* true, else 0 */
+/* a number as thousandths: 1.5 -> 1500 (a rate limit's retry_after in seconds); 0 for null or another
+   value, at most 2^31 - 1 */
+long js_num_ms(JS *j);
 
 /* s (Atari text) as a JSON string, quoted, onto out at k: the new length, -1 if it won't fit */
 int js_put(char *out, int k, int n, const char *s);
+
+/* s (UTF-8, as it is) as a JSON string, quoted, onto out at k: the new length, -1 if it won't fit
+   (a message to send: the Atari's js_put would turn each byte through the Atari's character set) */
+int js_put8(char *out, int k, int n, const char *s);
 
 /* UTF-8 p..e as Atari text into out (n bytes) */
 void js_utf8_atari(const char *p, const char *e, char *out, int n);

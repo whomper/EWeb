@@ -14,6 +14,7 @@ void js_init(JS *j, const char *text, long len)
 	j->e = text + (len > 0 ? len : 0);
 	j->bad = !text;
 	j->first = 0;
+	j->keep_nl = 0;
 }
 
 static void ws(JS *j)
@@ -90,7 +91,9 @@ static int string(JS *j, char *out, int n)
 					j->p += 6;
 				}
 				u = (unsigned long)v;
-			} else if (u == 'n' || u == 't' || u == 'r' || u == 'b' || u == 'f')
+			} else if (u == 'n' && j->keep_nl)
+				u = '\n';
+			else if (u == 'n' || u == 't' || u == 'r' || u == 'b' || u == 'f')
 				u = ' ';
 			if (!out)
 				continue;
@@ -278,6 +281,34 @@ long js_num(JS *j, int drop)
 	return neg ? 0 : v;
 }
 
+long js_num_ms(JS *j)
+{
+	long v = 0;
+	int c = js_peek(j), nd = 0;
+	if (c < '0' || c > '9') {
+		js_skip(j);
+		return 0;
+	}
+	while (j->p < j->e && *j->p >= '0' && *j->p <= '9') {
+		v = v > 214748 ? 214748 : v * 10 + (*j->p - '0');
+		j->p++;
+	}
+	v *= 1000;
+	if (j->p < j->e && *j->p == '.') {
+		long f = 0, m = 100;
+		for (j->p++; j->p < j->e && *j->p >= '0' && *j->p <= '9'; j->p++, nd++)
+			if (nd < 3) {
+				f += (*j->p - '0') * m;
+				m /= 10;
+			}
+		v += f;
+	}
+	while (j->p < j->e && (*j->p == 'e' || *j->p == 'E' || *j->p == '+' || *j->p == '-' ||
+			       (*j->p >= '0' && *j->p <= '9')))
+		j->p++;			/* (an exponent: dropped) */
+	return v;
+}
+
 int js_bool(JS *j)
 {
 	int t = js_peek(j) == 't';
@@ -301,6 +332,34 @@ int js_put(char *out, int k, int n, const char *s)
 			m = (b[0] = '\\', b[1] = 'u', b[2] = '0', b[3] = '0', b[4] = hex[u >> 4], b[5] = hex[u & 15], 6);
 		else
 			m = utf8_out(u, b);
+		if (k + m >= n - 1)
+			return -1;
+		for (i = 0; i < m; i++)
+			out[k++] = b[i];
+	}
+	out[k++] = '"';
+	out[k] = 0;
+	return k;
+}
+
+int js_put8(char *out, int k, int n, const char *s)
+{
+	static const char hex[] = "0123456789abcdef";
+	if (k < 0 || k >= n - 2)
+		return -1;
+	out[k++] = '"';
+	for (; *s; s++) {
+		unsigned char u = (unsigned char)*s;
+		char b[6];
+		int m, i;
+		if (u == '"' || u == '\\')
+			m = (b[0] = '\\', b[1] = (char)u, 2);
+		else if (u == '\n')
+			m = (b[0] = '\\', b[1] = 'n', 2);
+		else if (u < 32)
+			m = (b[0] = '\\', b[1] = 'u', b[2] = '0', b[3] = '0', b[4] = hex[u >> 4], b[5] = hex[u & 15], 6);
+		else
+			m = (b[0] = (char)u, 1);
 		if (k + m >= n - 1)
 			return -1;
 		for (i = 0; i < m; i++)

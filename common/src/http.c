@@ -28,7 +28,7 @@
 #include "inflate.h"
 #include "http.h"
 
-char http_user_agent[48] = "AERA";
+char http_user_agent[64] = "AERA";
 void (*http_progress)(long got, long total);
 char http_gate[64];
 unsigned short http_gate_port = 8680;

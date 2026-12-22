@@ -1,0 +1,46 @@
+From: AERA | Erez Yaary <yaary@me.com>
+Subject: [PATCH] h264dsp: the luma loop filter in assembly for the 68040 and 68060 (VDEC.OVL)
+
+h264_v_loop_filter_luma and h264_h_loop_filter_luma, 8-bit, call
+vdec_lf_luma8 (vdecovl/lf_m68k.S) where VDEC_LF_ASM is defined: the
+standard (68040/68060) overlay's build only; the ColdFire's and any other
+build keep the C, which stays in the file. The assembly reads the bytes as
+the tests need them (p2 and q2 only for lines that pass) and tests
+|a| < alpha as one unsigned compare, (a + alpha - 1) < (2 alpha - 1): no
+absolute value. Byte for byte the same (tests/vdec test_lf.c). Under QEMU
+m68060, 2 s of a 426x240 clip with its AAC: the two loop filters 26.3 M
+-> 19.3 M instructions, the overlay 283.0 M -> 276.2 M (-2.4%); 256x144:
+141.1 M -> 138.5 M (-1.8%).
+---
+diff --git a/libavcodec/h264dsp_template.c b/libavcodec/h264dsp_template.c
+index fe23a2cff1..5e19a888ec 100644
+--- a/libavcodec/h264dsp_template.c
++++ b/libavcodec/h264dsp_template.c
+@@ -149,6 +149,19 @@ static av_always_inline av_flatten void FUNCC(h264_loop_filter_luma)(uint8_t *p_
+         }
+     }
+ }
++#if BIT_DEPTH == 8 && defined(VDEC_LF_ASM)
++/* the 68040/68060's loop filter in assembly (vdecovl/lf_m68k.S): the same
++   bytes as h264_loop_filter_luma above, which stays for the other builds */
++void vdec_lf_luma8(uint8_t *pix, long xstride, long ystride, int inner_iters, int alpha, int beta, int8_t *tc0);
++static void FUNCC(h264_v_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
++{
++    vdec_lf_luma8(pix, stride, 1, 4, alpha, beta, tc0);
++}
++static void FUNCC(h264_h_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
++{
++    vdec_lf_luma8(pix, 1, stride, 4, alpha, beta, tc0);
++}
++#else
+ static void FUNCC(h264_v_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
+ {
+     FUNCC(h264_loop_filter_luma)(pix, stride, sizeof(pixel), 4, alpha, beta, tc0);
+@@ -157,6 +170,7 @@ static void FUNCC(h264_h_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int a
+ {
+     FUNCC(h264_loop_filter_luma)(pix, sizeof(pixel), stride, 4, alpha, beta, tc0);
+ }
++#endif
+ static void FUNCC(h264_h_loop_filter_luma_mbaff)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
+ {
+     FUNCC(h264_loop_filter_luma)(pix, sizeof(pixel), stride, 2, alpha, beta, tc0);

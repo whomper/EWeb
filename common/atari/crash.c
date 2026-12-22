@@ -74,8 +74,13 @@ static short c_sr, c_has_addr;
 /* TOS's own record of the last bombs, from $380 */
 static long prev[27];
 static const char *prev_name;
+#ifndef CRASH_NO_CODECHECK	/* an app whose memory is short (an accessory's room) builds without the code check */
 static void text_check(void);
 static char prg[220];		/* the program's file (crash_program, else the folder and the app's name) */
+
+#else
+#define text_check() ((void)0)
+#endif
 
 void crash_note(const char *what)
 {
@@ -646,6 +651,7 @@ void crash_install(const char *workdir, const char *name, const char *version)
 	if (n > 0 && path[n - 1] != '\\' && n < (int)sizeof(path) - 1)
 		path[n++] = '\\', path[n] = 0;
 	strncat(path, "crash.log", sizeof(path) - strlen(path) - 1);
+#ifndef CRASH_NO_CODECHECK
 	if (!prg[0]) {
 		/* (the family's programs are named as their files: EVideo, EVIDEO.PRG) */
 		memcpy(prg, path, (size_t)n);
@@ -653,6 +659,7 @@ void crash_install(const char *workdir, const char *name, const char *version)
 		strncat(prg, name, sizeof(prg) - strlen(prg) - 13);
 		strcat(prg, ".prg");
 	}
+#endif
 	crash_cpu = (short)get_cookie(0x5F435055L);	/* _CPU: 0 on a plain ST */
 #ifdef __mcoldfire__
 	if (crash_cpu < 20)
@@ -770,6 +777,12 @@ int crash_test(short scan)
 /* the program's file, for the report's comparison of its code (a crash in
    code that was overwritten: what changed, where); without it, the folder
    given to crash_install and the app's name with .prg */
+#ifdef CRASH_NO_CODECHECK
+void crash_program(const char *file)
+{
+	(void)file;
+}
+#else
 void crash_program(const char *file)
 {
 	strncpy(prg, file, sizeof(prg) - 1);
@@ -949,3 +962,4 @@ static void text_check(void)
 		add("code check: the code is as its file has it\r\n");
 	Fclose((short)h);
 }
+#endif /* CRASH_NO_CODECHECK */

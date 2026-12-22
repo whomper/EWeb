@@ -42,6 +42,10 @@ LDOVL = -nostdlib -static -no-pie -Wl,--emit-relocs -Wl,-T,ovl.ld -Wl,-e,vdecovl
 CPUS    := 040 fb
 CPU_040 := -m68040 -mtune=68060
 CPU_fb  := -mcpu=5475
+# (the 68040 build's loop filter in assembly, lf_m68k.S: patch 0004 of
+# third_party/ffmpeg; the C stays for the ColdFire's and any other build)
+FFASM_040 := -DVDEC_LF_ASM
+ASMOBJ_040 := $(B)/040/lf_m68k.o
 HDRS    := $(wildcard include/*.h include/sys/*.h) $(C)/src/vdec.h $(C)/src/vdecovl.h ffsrc.mk
 
 all: $(B)/vdec.ovl
@@ -50,10 +54,10 @@ all: $(B)/vdec.ovl
 define cpu
 $(1)_FF   := $(addprefix $(B)/$(1)/ff/,$(FF_SRC:.c=.o))
 $(1)_LIBM := $(addprefix $(B)/$(1)/libm/,$(notdir $(LIBM_SRC:.c=.o)))
-$(1)_OWN  := $(B)/$(1)/head.o $(B)/$(1)/vdec.o $(B)/$(1)/vdec_libc.o $(B)/$(1)/ll64.o
+$(1)_OWN  := $(B)/$(1)/head.o $(B)/$(1)/vdec.o $(B)/$(1)/vdec_libc.o $(B)/$(1)/ll64.o $$(ASMOBJ_$(1))
 $(B)/$(1)/ff/%.o: $(FF)/%.c $(HDRS)
 	@mkdir -p $$(@D)
-	$(CC) $$(CPU_$(1)) $$(BASE) $$(FFINC) $$(FFWARN) -c $$< -o $$@
+	$(CC) $$(CPU_$(1)) $$(BASE) $$(FFINC) $$(FFWARN) $$(FFASM_$(1)) -c $$< -o $$@
 $(B)/$(1)/libm/%.o: $(LIBM)/src/%.c
 	@mkdir -p $$(@D)
 	$(CC) $$(CPU_$(1)) $$(BASE) -I$(LIBM)/include -I$(C)/atari/include -include features.h -I$(LIBM)/src -w -c $$< -o $$@
@@ -73,6 +77,9 @@ $(B)/$(1)/vdec.elf: $$($(1)_OWN) $$($(1)_FF) $$($(1)_LIBM) ovl.ld
 	$(CC) $$(CPU_$(1)) $$(LDOVL) -Wl,-Map,$$@.map -o $$@ $$($(1)_OWN) $$($(1)_FF) $$($(1)_LIBM)
 endef
 $(foreach c,$(CPUS),$(eval $(call cpu,$(c))))
+$(B)/040/lf_m68k.o: lf_m68k.S
+	@mkdir -p $(@D)
+	$(CC) $(CPU_040) -c $< -o $@
 
 # nothing in the standard one's code that a 68060 traps (no060.py: each
 # object's code, before the link puts read-only data among it)

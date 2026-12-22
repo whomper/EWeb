@@ -149,6 +149,19 @@ static av_always_inline av_flatten void FUNCC(h264_loop_filter_luma)(uint8_t *p_
         }
     }
 }
+#if BIT_DEPTH == 8 && defined(VDEC_LF_ASM)
+/* the 68040/68060's loop filter in assembly (vdecovl/lf_m68k.S): the same
+   bytes as h264_loop_filter_luma above, which stays for the other builds */
+void vdec_lf_luma8(uint8_t *pix, long xstride, long ystride, int inner_iters, int alpha, int beta, int8_t *tc0);
+static void FUNCC(h264_v_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
+{
+    vdec_lf_luma8(pix, stride, 1, 4, alpha, beta, tc0);
+}
+static void FUNCC(h264_h_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
+{
+    vdec_lf_luma8(pix, 1, stride, 4, alpha, beta, tc0);
+}
+#else
 static void FUNCC(h264_v_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
 {
     FUNCC(h264_loop_filter_luma)(pix, stride, sizeof(pixel), 4, alpha, beta, tc0);
@@ -157,6 +170,7 @@ static void FUNCC(h264_h_loop_filter_luma)(uint8_t *pix, ptrdiff_t stride, int a
 {
     FUNCC(h264_loop_filter_luma)(pix, sizeof(pixel), stride, 4, alpha, beta, tc0);
 }
+#endif
 static void FUNCC(h264_h_loop_filter_luma_mbaff)(uint8_t *pix, ptrdiff_t stride, int alpha, int beta, int8_t *tc0)
 {
     FUNCC(h264_loop_filter_luma)(pix, sizeof(pixel), stride, 2, alpha, beta, tc0);
