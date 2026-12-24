@@ -121,7 +121,9 @@ Pages:
   /site/cache/   the disk cache: fresh.html (fresh for an hour; a POST to
                  it changes it), etag.html (asked again each time: a 304 to
                  its ETag), post.html (a form that POSTs to fresh.html),
-                 count (how many requests each had, and the 304s; never kept)
+                 sheet.html and sheet.css (a page and its sheet, max-age=0
+                 with an ETag: asked about again after a minute, not within
+                 it), count (how many requests each had, and the 304s; never kept)
   /site/script.html  scripts (EWeb's src/js): one from a file
                  (/site/script.js), fetch and XMLHttpRequest of
                  /site/data.json, document.cookie beside an HttpOnly cookie
@@ -226,7 +228,7 @@ DL = {
 }
 DL_COUNT = {}
 HELD = bytes(range(256)) * 16384
-CACHE_COUNT = {"fresh": 0, "etag": 0, "304": 0}
+CACHE_COUNT = {"fresh": 0, "etag": 0, "304": 0, "sheet": 0, "sheet304": 0}
 KEPT_COUNT = {"js": 0, "304": 0}
 # a script over 4 KB (EWeb keeps it compiled: tests/js/kept.py), with a
 # regular expression and a wide string, which says what it worked out
@@ -889,12 +891,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 self.send(200, b"<!DOCTYPE html><title>etag %d</title><p>Asked each time." % CACHE_COUNT["etag"],
                           extra=[("ETag", '"v1"'), ("Cache-Control", "no-cache")])
+        elif p == "/site/cache/sheet.html":
+            self.send(200, b"<!DOCTYPE html><title>sheet</title><link rel=stylesheet href=sheet.css><p>A sheet that is asked about.",
+                      extra=[("Cache-Control", "no-store")])
+        elif p == "/site/cache/sheet.css":
+            CACHE_COUNT["sheet"] += 1
+            if self.headers.get("If-None-Match") == '"c1"':
+                CACHE_COUNT["sheet304"] += 1
+                self.send(304, b"", extra=[("ETag", '"c1"'), ("Cache-Control", "max-age=0")])
+            else:
+                self.send(200, b"p { color: #060; }", "text/css", extra=[("ETag", '"c1"'), ("Cache-Control", "max-age=0")])
         elif p == "/site/cache/post.html":
             self.send(200, b"<!DOCTYPE html><title>Post</title><form method=post action=/site/cache/fresh.html>"
                            b"<input name=n value=1><input type=submit name=go value=Go></form>")
         elif p == "/site/cache/count":
-            self.send(200, ("fresh=%d etag=%d 304=%d" % (CACHE_COUNT["fresh"], CACHE_COUNT["etag"],
-                                                        CACHE_COUNT["304"])).encode(), "text/plain",
+            self.send(200, ("fresh=%d etag=%d 304=%d sheet=%d sheet304=%d" % (
+                          CACHE_COUNT["fresh"], CACHE_COUNT["etag"], CACHE_COUNT["304"], CACHE_COUNT["sheet"],
+                          CACHE_COUNT["sheet304"])).encode(), "text/plain",
                       extra=[("Cache-Control", "no-store")])
         elif p.startswith("/site/refresh/"):
             name, _, query = p[14:].partition("?")

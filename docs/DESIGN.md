@@ -1579,6 +1579,13 @@ caches keep them, since 21 Oct 2026), one with a `Refresh` header (the index kee
 from the cache it wouldn't go on; since 22 Oct 2026), one with nothing to go by, and one bigger
 than a quarter of the cache (an eighth until 21 Oct 2026). Back and Forward take a page from it
 however old it is, as browsers do; Reload asks the server again (a 304 when it is unchanged).
+**A part of a page asked about a moment ago (24 Dec 2026).** A stylesheet or picture that was
+stored or made fresh by a 304 within the last minute (`DC_RECENT_S`, `DC_GOT.recent`) and didn't
+say `must-revalidate` or `no-cache` is used as it is, not asked about again: a press in a
+snapshot that goes to another page of the same site has all its sheets just before, and each
+`max-age=0` one asked for again one after another through the Pi was a round trip (the owner's 8
+to 10 s a press, 14 Dec 2026; the Gateway's part was 1.98's). The page itself is always asked,
+Reload asks for everything. Tests: `dctest` (the minute's edge), `make itest` (`/site/cache/sheet.html`).
 
 **In pieces (31 Oct 2026, your choice of 29 Oct).** GEMDOS finds a place in a file by walking its
 clusters from the start: reading 8 KB from a 100 MB pack took 2 disk commands at 1 MB in, 25 at

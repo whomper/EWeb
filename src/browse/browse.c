@@ -1964,7 +1964,14 @@ static int fetch_raw(browser *b, const char *url, const char *site, int fresh, c
 		if (in_dc) {
 			/* fresh (immutable: even for Reload, RFC 8246), or any age
 			   for Back and Forward */
-			if ((fresh != 1 && (got.fresh || fresh == 2)) || (fresh == 1 && got.fresh && got.immutable)) {
+			/* (a part of a page, a sheet or a picture, that was asked
+			   about within the minute and isn't must-revalidate: not
+			   again at once, the press in a snapshot that goes to
+			   another page of the site has all its sheets already, and
+			   asked one after another through the Pi each was a round
+			   trip; the owner's 8 to 10 s a press, 14 Dec 2026) */
+			if ((fresh != 1 && (got.fresh || fresh == 2 || (accept != NULL && got.recent && got.stale_ok))) ||
+			    (fresh == 1 && got.fresh && got.immutable)) {
 				f->data = got.data;
 				f->len = got.len;
 				str_copy(f->url, got.url, sizeof f->url);

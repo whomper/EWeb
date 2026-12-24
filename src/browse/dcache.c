@@ -956,6 +956,7 @@ int dc_get(const char *key, DC_GOT *g)
 	str_copy(g->security, meta(e, M_SEC), sizeof g->security);
 	e->used = dc_now();
 	g->fresh = e->used < e->fresh;
+	g->recent = e->used >= e->stored && e->used - e->stored < DC_RECENT_S;
 	g->stale_ok = !(e->flags & DCF_REVALIDATE);
 	g->immutable = (e->flags & DCF_IMMUTABLE) != 0;
 	if (meta(e, M_ETAG)[0])

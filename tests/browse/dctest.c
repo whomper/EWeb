@@ -309,6 +309,22 @@ int main(int argc, char **argv)
 		free(g.data);
 		want("immutable", dc_get("http://v/7", &g) && g.immutable && g.fresh);
 		free(g.data);
+		/* asked about a moment ago: recent for a minute, then not */
+		put("http://v/8", "Cache-Control: max-age=0\nETag: \"r\"\n", "v8");
+		want("max-age=0: not fresh, but recent", dc_get("http://v/8", &g) && !g.fresh && g.recent && g.stale_ok);
+		free(g.data);
+		clock_s += DC_RECENT_S - 1;
+		want("recent for a minute", dc_get("http://v/8", &g) && !g.fresh && g.recent);
+		free(g.data);
+		clock_s += 1;
+		want("not recent after it", dc_get("http://v/8", &g) && !g.fresh && !g.recent);
+		free(g.data);
+		dc_fresh("http://v/8", "Cache-Control: max-age=0\nETag: \"r\"\n");
+		want("a 304 makes it recent again", dc_get("http://v/8", &g) && g.recent);
+		free(g.data);
+		put("http://v/9", "Cache-Control: no-cache\nETag: \"n\"\n", "v9");
+		want("no-cache: recent, but not shown stale (never used as recent)", dc_get("http://v/9", &g) && g.recent && !g.stale_ok);
+		free(g.data);
 		dc_drop("http://v/6");
 		want("dropped (a POST there)", got("http://v/6", NULL, NULL) == -1);
 		dc_put_own("pix:abc", "http://v/pic.jpg", "PIXELS", 6);

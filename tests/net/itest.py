@@ -888,7 +888,14 @@ try:
         r1 = cached(site + "etag.html")
         r2 = cached(site + "etag.html")
         check("the cache: asked again, a 304", r1[1] == "etag 1" and r2[1] == "etag 1" and
-              counts().endswith(" etag=2 304=1"), r1[2] + r2[2] + counts())
+              " etag=2 304=1" in counts(), r1[2] + r2[2] + counts())
+        # a page's sheet asked about within the minute isn't asked again
+        # (a press in a snapshot that goes to another page of the site; the
+        # owner's 8 to 10 s, 14 Dec 2026), the page itself always is
+        r1 = cached(site + "sheet.html")
+        r2 = cached(site + "sheet.html")
+        check("the cache: a sheet asked about a moment ago is not asked again",
+              r1[1] == "sheet" and r2[1] == "sheet" and " sheet=1 sheet304=0" in counts(), r1[2] + r2[2] + counts())
         # (a ring of pieces EWEBnn.PAK, each with its list EWEBnn.LST, and
         # the index EWEB.IDX of them all; 31 Oct 2026)
         check("the cache: its files", os.path.exists(os.path.join(cache, "eweb00.pak")) and

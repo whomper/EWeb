@@ -34,7 +34,13 @@ typedef struct {
 				   didn't say must-revalidate or no-cache) */
 	int immutable;		/* Cache-Control: immutable: fresh, it isn't asked about even
 				   on Reload (RFC 8246) */
+	int recent;		/* stored or made fresh by a 304 within DC_RECENT_S: a page's
+				   sheet or picture it was asked about a moment ago (a press
+				   that goes to another page of the same site) isn't asked
+				   again, unless it said must-revalidate or no-cache */
 } DC_GOT;
+
+#define DC_RECENT_S 60
 
 /* where the files are (a folder, made when first written; "" none: the
    cache is off) and how big the pack may grow, bytes */
