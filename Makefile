@@ -283,7 +283,7 @@ build/tos/rt/connpad.o: atari/connpad.S
 # (size -A) and the symbols (nm -n) against the release before (DESIGN.md,
 # Code layout and the 68030's caches)
 PAD_main := 166
-PAD_RO_main := 194
+PAD_RO_main := 184
 PAD_BSS_main := 38
 PAD_browse := 80
 PAD_RO_browse := 188
@@ -316,7 +316,7 @@ PAD_RO_layout := 92
 # page 630 -> 640 ms, the ST its news page and a line scrolled 10 ms
 # slower)
 PAD_libc := 80
-PAD_RO_libc := 65
+PAD_RO_libc := 118
 PAD_net := 182
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
@@ -344,7 +344,7 @@ PAD_RO_main2 := 236
 PAD_DATA_main2 := 256
 PAD_BSS_main2 := 232
 PAD_dialogs := 0
-PAD_RO_dialogs := 244
+PAD_RO_dialogs := 243
 PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
 PAD_av := 166
@@ -535,10 +535,10 @@ PAD_fixpen := 24
 # 1.24's: none now (main.c pads its own changed functions, MAIN_PAD)
 # (profpad's size against 1.23's ELF and map; the other changed objects
 # carry their own never-run bytes, below)
-PAD_main3 := 116
+PAD_main3 := 74
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
-PAD_BSS_main3 := 36
+PAD_BSS_main3 := 204
 # (EWEBST.PRG: main.o's text, bm_items's fit of the Bookmarks menu, 1.36)
 PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)

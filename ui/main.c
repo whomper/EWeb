@@ -4093,7 +4093,67 @@ static int shrink_in_place(void *p, size_t n)
 #endif
 
 #if !defined(EW_ST) && !defined(__mc68060__) && !defined(__mcoldfire__)
-static int cpu60_launch(void) __attribute__((noinline));
+/* EWEB.PRG on a 68060 (a CT60's): the one program every Atari starts (the
+   guidelines' 7.4, 12 Dec 2026), which hands over to EWEB60.PRG, its
+   68060 build, in the same folder: the 68030's code has 64-bit multiplies
+   and divides the 68060 has no instruction for. This runs first of
+   everything in EWEB.PRG and has none of those itself: a few calls, the
+   path and Pexec. The accessory stays the 68030's (a program for the
+   Desk menu can't hand over its session; the 060's support package does
+   the 64-bit forms there, slowly), the FireBee's own program is another,
+   a Vampire's 68080 keeps the 68030's (it has the forms: the family's
+   cpu_is_080). Without EWEB60.PRG, an alert says which file to copy, and
+   EWEB.PRG goes (never the 68030's code on a 060 without a word). Returns
+   -1 where this is no 060 or not for it, else the exit code to leave with. */
+static int cpu60_launch(void)
+{
+	static char path[300];
+	static DTA dta;
+	long cpu = get_cookie(0x5F435055L);	/* _CPU */
+	const char *dir;
+	char *tail = (char *) ((const char *) _BasePage + 0x80);	/* the basepage's command line: length, then text */
+	long r;
+	int i;
+	if (_is_acc || cpu < 60 || get_cookie(0x5F43465FL) || cpu_is_080())	/* _CF_ */
+		return -1;
+	ap_id = appl_init();
+	if (ap_id < 0)
+		return -1;
+	dir = app_dir();
+	for (i = 0; dir[i] && i < (int) sizeof path - 16; i++)
+		path[i] = dir[i];
+	{
+		static const char name[] = "eweb60.prg";
+		int k;
+		for (k = 0; name[k]; k++)
+			path[i + k] = name[k];
+		path[i + k] = 0;
+	}
+	Fsetdta(&dta);
+	if (Fsfirst(path, 0) < 0) {
+		/* (a file name's case: the file system may keep it as EWEB60.PRG) */
+		for (i = 0; path[i]; i++)
+			if (path[i] >= 'a' && path[i] <= 'z')
+				path[i] = (char) (path[i] - 32);
+		if (Fsfirst(path, 0) < 0) {
+			form_alert(1, "[3][EWEB60.PRG is missing.|Copy it from EWeb's package|(eweb-x.y.zip) next to|EWEB.PRG, and start again.][ Quit ]");
+			appl_exit();
+			return 1;
+		}
+	}
+	appl_exit();
+	r = trap1_wwlll(0x4b, 0, (long) path, (long) tail, 0L);	/* Pexec, mode 0: load and go; its environment ours */
+	if (r < 0) {
+		/* (too little memory for it, or a file TOS can't load: said by the AES) */
+		ap_id = appl_init();
+		if (ap_id >= 0) {
+			form_alert(1, "[3][EWEB60.PRG couldn't be|started: too little memory,|or the file isn't whole.][ Quit ]");
+			appl_exit();
+		}
+		return 1;
+	}
+	return (int) (r & 0xFFFF);
+}
 #endif
 
 int app_main(void)
@@ -4946,77 +5006,3 @@ void quit_for_other(void)
 	user_quit = 1;
 	quit = 1;
 }
-
-/* (after everything else in this file, so that the code before it stays where it was: the pads) */
-#if !defined(EW_ST) && !defined(__mc68060__) && !defined(__mcoldfire__)
-/* EWEB.PRG on a 68060 (a CT60's): the one program every Atari starts (the
-   guidelines' 7.4, 12 Dec 2026), which hands over to EWEB60.PRG, its
-   68060 build, in the same folder: the 68030's code has 64-bit multiplies
-   and divides the 68060 has no instruction for. This runs first of
-   everything in EWEB.PRG and has none of those itself: a few calls, the
-   path and Pexec. The accessory stays the 68030's (a program for the
-   Desk menu can't hand over its session; the 060's support package does
-   the 64-bit forms there, slowly), the FireBee's own program is another,
-   a Vampire's 68080 keeps the 68030's (it has the forms: the family's
-   cpu_is_080). Without EWEB60.PRG, an alert says which file to copy, and
-   EWEB.PRG goes (never the 68030's code on a 060 without a word). Returns
-   -1 where this is no 060 or not for it, else the exit code to leave with. */
-/* (in the code's own section, at its end: as strings in the block the linker merges
-   them into, or among main.o's read-only data, they moved every string and table
-   after them, the pads' fits for the 68030's caches; 1.48) */
-static const char prg60_name[] __attribute__((section(".text.cpu60_alerts"))) = "eweb60.prg";
-static const char alert_missing[] __attribute__((section(".text.cpu60_alerts"))) =
-	"[3][EWEB60.PRG is missing.|Copy it from EWeb's package|(eweb-x.y.zip) next to|EWEB.PRG, and start again.][ Quit ]";
-static const char alert_failed[] __attribute__((section(".text.cpu60_alerts"))) =
-	"[3][EWEB60.PRG couldn't be|started: too little memory,|or the file isn't whole.][ Quit ]";
-
-static int __attribute__((noinline)) cpu60_launch(void)
-{
-	char path[300];
-	DTA dta;
-	long cpu = get_cookie(0x5F435055L);	/* _CPU */
-	const char *dir;
-	char *tail = (char *) ((const char *) _BasePage + 0x80);	/* the basepage's command line: length, then text */
-	long r;
-	int i;
-	CODE_PAD((uintptr_t) tail == 1, CP_MAIN_CPU60_LAUNCH);
-	if (_is_acc || cpu < 60 || get_cookie(0x5F43465FL) || cpu_is_080())	/* _CF_ */
-		return -1;
-	ap_id = appl_init();
-	if (ap_id < 0)
-		return -1;
-	dir = app_dir();
-	for (i = 0; dir[i] && i < (int) sizeof path - 16; i++)
-		path[i] = dir[i];
-	{
-		int k;
-		for (k = 0; prg60_name[k]; k++)
-			path[i + k] = prg60_name[k];
-		path[i + k] = 0;
-	}
-	Fsetdta(&dta);
-	if (Fsfirst(path, 0) < 0) {
-		/* (a file name's case: the file system may keep it as EWEB60.PRG) */
-		for (i = 0; path[i]; i++)
-			if (path[i] >= 'a' && path[i] <= 'z')
-				path[i] = (char) (path[i] - 32);
-		if (Fsfirst(path, 0) < 0) {
-			form_alert(1, alert_missing);
-			appl_exit();
-			return 1;
-		}
-	}
-	appl_exit();
-	r = trap1_wwlll(0x4b, 0, (long) path, (long) tail, 0L);	/* Pexec, mode 0: load and go; its environment ours */
-	if (r < 0) {
-		/* (too little memory for it, or a file TOS can't load: said by the AES) */
-		ap_id = appl_init();
-		if (ap_id >= 0) {
-			form_alert(1, alert_failed);
-			appl_exit();
-		}
-		return 1;
-	}
-	return (int) (r & 0xFFFF);
-}
-#endif
