@@ -39,10 +39,12 @@
  * The pack of before (EWEB.PAK and its index, "EWDC 3") is removed, not
  * read (Erez: no migration, 29 Oct 2026).
  */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "codepad.h"
 #include "cookie.h"
 #include "dcache.h"
 #include "plat.h"
@@ -916,6 +918,7 @@ int dc_has(const char *key)
 
 int dc_get(const char *key, DC_GOT *g)
 {
+	CODE_PAD((uintptr_t) key == 1, CP_DCACHE_DC_GET);
 	DCE *e;
 	char *d;
 	if (dir[0] == 0)

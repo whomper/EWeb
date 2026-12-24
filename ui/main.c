@@ -2793,11 +2793,11 @@ void pictures_dsp_init(void)
 	CODE_PAD(loading < -30000, CP_MAIN_PICTURES_DSP_INIT);
 #ifndef EW_ST
 	pic_dsp = opt.picdsp && dspjpeg_present() ? &dspjpeg_port : NULL;
-	/* a PNG's rows on the 68030, as 1.41 (the hub, 12 Dec 2026): the
-	   DSP's path cost the stock Falcon's speed session some 93 M cycles
-	   at the host port for 1.1 M saved; on again once common's floor or
-	   fix lands */
-	pic_dsp_png = 0;
+	/* a PNG's rows on the DSP again (the hub's PNG floor, 24 Dec 2026): 1.43
+	   turned it off for the stock Falcon's speed session (some 93 M cycles at
+	   the host port for 1.1 M saved); common's pic_dsp_png_min (df763fb) now
+	   leaves a picture under 65536 pixels to the 68030, where the DSP's start
+	   and its traffic never paid, so the DSP has the big ones only */
 	/* the softer colours (IMG_SOFT; decided 22 Nov 2026) where the DSP
 	   dithers, at no cost, and on a CPU that does them fast (the
 	   FireBee, a 68040, 68060 or 68080); not on a 68030 alone (a TT), where
