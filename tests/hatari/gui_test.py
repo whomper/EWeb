@@ -1608,7 +1608,6 @@ def scripts():
         scripts_modes(site)
         scripts_note(site)
         scripts_060(site)
-        launch_060(site)
     finally:
         if xvfb is not None:
             xvfb.terminate()
@@ -1641,45 +1640,6 @@ def scripts_060(site):
         r.shot(0)
     finally:
         r.end()
-
-
-def launch_060(site):
-    """EWEB.PRG on a 68060 (1.48; the guidelines' 7.4: the one program every
-    Atari starts): it hands over to EWEB60.PRG beside it, with the command
-    line; without that file it says which to copy; the accessory stays the
-    68030's and the ST's and 68030's EWEB.PRG start as before"""
-    keep = os.environ.get("AERA_TOS")
-    os.environ["AERA_TOS"] = "emutos"
-    try:
-        for name, with60, spec, cpu060 in (("launch060", True, "Falcon:16", True),
-                                           ("launch060no", False, "Falcon:16", True),
-                                           ("launch030", True, "Falcon:16", False)):
-            hd = hd_for(name, site + "tabs.html", "SCRIPTS=127.0.0.1\r\n")
-            if not with60:
-                os.remove(os.path.join(hd, "EWEB60.PRG"))
-            r = Run(name, spec, hd, windowed=True, network=True, cpu060=cpu060)
-            try:
-                if name == "launch060no":
-                    time.sleep(40)
-                    ev = r.events()
-                    check("launch: on a 68060 without EWEB60.PRG nothing started (the alert said so)",
-                          not any(e.startswith("shown ") for e in ev), str(ev[:6]))
-                    r.shot(0)
-                    continue
-                shown = r.wait(r"shown ", 300)
-                ev = r.events()
-                got60 = any(e == "program 68060 code" for e in ev)
-                check("launch: on a 68060 EWEB.PRG handed over to EWEB60.PRG" if cpu060 else
-                      "launch: on a 68030 EWEB.PRG stays the 68030's",
-                      shown is not None and got60 == cpu060, str(ev[:8]))
-                r.shot(0)
-            finally:
-                r.end()
-    finally:
-        if keep is None:
-            del os.environ["AERA_TOS"]
-        else:
-            os.environ["AERA_TOS"] = keep
 
 
 def scripts_run(site):

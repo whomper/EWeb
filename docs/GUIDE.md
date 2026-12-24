@@ -17,14 +17,9 @@ and white.
   On an ST or STE (TOS 1.04 or newer) with 4 MB, use `EWEBST.PRG`, the
   ST edition: it has no secure connections of its own and reaches secure
   sites through the AERA Gateway's web service (the Gateway,
-  in [Settings](#settings)). With a 68060 (a CT60 or CT63), start `EWEB.PRG` as everywhere:
-  it hands over to `EWEB60.PRG` beside it, the same browser made for that
-  processor (if that file is missing it says which to copy, and goes). The
-  desk accessory `EWEB.ACC` stays the 68030's on a 68060 (it can't hand its
-  session over): it needs the 68060's support package, which a CT60's TOS has,
-  to do the 64-bit forms it uses, more slowly (EmuTOS has none: the accessory
-  stops there); a Vampire's 68080
-  (the V4SA) keeps `EWEB.PRG` as it is
+  in [Settings](#settings)). With a 68060 (a CT60 or CT63), use `EWEB60.PRG`,
+  the same browser made for that processor; with a Vampire's 68080
+  (the V4SA), use `EWEB.PRG`
 - For `EWEB.PRG` about 3.5 MB of free memory (the program itself takes
   1.6 MB, and `TLS.OVL` 0.15 MB more at the first secure site of a Direct
   connection; a page up to about 11 times its size): a Falcon's own 4 MB is
@@ -56,7 +51,7 @@ drive:
 ```
 EWEB.PRG      the program (Falcon, TT)
 EWEB.ACC      the same, as a desk accessory (a Falcon or TT with TT RAM)
-EWEB60.PRG    the 68060's program, which EWEB.PRG starts on a CT60 (keep it beside EWEB.PRG)
+EWEB60.PRG    the program for a 68060 (a CT60; a 68080 takes EWEB.PRG)
 EWEBST.PRG    the ST edition (ST, STE: secure sites through the gateway)
 EWEB.FNT      its fonts (needed: EWeb draws pages with them)
 EWEBJS.OVL    a page's scripts (with an FPU)
