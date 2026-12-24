@@ -123,4 +123,5 @@
 #define CP_DIALOGS_Q_BAR "224"
 #define CP_DIALOGS_Q_MORE "184"
 #define CP_DCACHE_DC_GET "176"
-#define CP_MAIN_APP_MAIN "80"
+#define CP_MAIN_APP_MAIN "220"
+#define CP_MAIN_CPU60_LAUNCH "84"
