@@ -23,4 +23,17 @@ const unsigned char *vid_frame_q(const unsigned char *src, unsigned char *row,
 /* the same for f6: 12 bytes come, 16 go to the screen and the book */
 const unsigned char *vid_frame_q6(const unsigned char *src, unsigned char *row,
                                   long stride, long upr, unsigned char *book);
+/* a tiles' frame (EVideo's T, decided 24 Dec 2026): src at its u16 count of new tiles (past its u32 time), row
+   the window's first line, stride the screen's bytes a line, tx and ty the window's tile columns and rows (of 8
+   pixels), planes 4 (st4), 6 (f6: planes 6 and 7 set, pens 192-255) or 8 (f8), book 2048 tiles of 8 * planes
+   bytes, the caller's. The new tiles are put in the book, then every tile named is drawn. vid_frame_tb: C with
+   byte stores, any CPU (the 68060 and ColdFire's); vid_frame_t: 68000 to 68040, MOVEP (vidcopy.S).
+   Returns src past the frame. */
+const unsigned char *vid_frame_tb(const unsigned char *src, unsigned char *row, long stride, long tx, long ty,
+                                  long planes, unsigned char *book);
+const unsigned char *vid_frame_t(const unsigned char *src, unsigned char *row, long stride, long tx, long ty,
+                                 long planes, unsigned char *book);
+#ifdef __mcoldfire__
+#define vid_frame_t vid_frame_tb	/* (no MOVEP: vid_frame_tb's code is the ColdFire's) */
+#endif
 #endif

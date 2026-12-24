@@ -64,7 +64,22 @@ $(B)/cf_vidcopy_s.o: $(A)/vidcopy.S | $(B)
 	$(CC) -mcpu=5475 -c -o $@ $<
 $(B)/test_vidcopy_cf: $(B)/cf_rt.o $(B)/cf_libc.o $(B)/cf_test.o $(B)/cf_vidcopy.o $(B)/cf_vidcopy_s.o
 	$(CC) -mcpu=5475 -nostdlib -static -no-pie -Wl,-z,noexecstack -Wl,--gc-sections -o $@ $^ -lgcc
-test: $(B)/test_vidcopy $(B)/test_vidcopy_cf
+# the tiles' frames (vidtile.c: vid_frame_tb; vidcopy.S: vid_frame_t, MOVEP), the same ways
+$(B)/q_tile.o: test_vidtile.c $(A)/vidcopy.h | $(B)
+	$(CC) $(TCFLAGS) -c -o $@ $<
+$(B)/q_vidtile.o: $(A)/vidtile.c $(A)/vidcopy.h | $(B)
+	$(CC) $(TCFLAGS) -I$(A) -c -o $@ $<
+$(B)/test_vidtile: $(B)/q_rt.o $(B)/q_libc.o $(B)/q_tile.o $(B)/q_vidtile.o $(B)/vidcopy.o $(B)/tos.o
+	$(CC) -m68000 -nostdlib -static -no-pie -Wl,-z,noexecstack -Wl,--gc-sections -o $@ $^
+$(B)/cf_tile.o: test_vidtile.c $(A)/vidcopy.h | $(B)
+	$(CC) $(CFFLAGS) -c -o $@ $<
+$(B)/cf_vidtile.o: $(A)/vidtile.c $(A)/vidcopy.h | $(B)
+	$(CC) $(CFFLAGS) -c -o $@ $<
+$(B)/test_vidtile_cf: $(B)/cf_rt.o $(B)/cf_libc.o $(B)/cf_tile.o $(B)/cf_vidtile.o $(B)/cf_vidcopy.o $(B)/cf_vidcopy_s.o
+	$(CC) -mcpu=5475 -nostdlib -static -no-pie -Wl,-z,noexecstack -Wl,--gc-sections -o $@ $^ -lgcc
+test: $(B)/test_vidcopy $(B)/test_vidcopy_cf $(B)/test_vidtile $(B)/test_vidtile_cf
+	python3 test_vidtile.py $(B)/test_vidtile
+	VIDCOPY_CPU=cfv4e python3 test_vidtile.py $(B)/test_vidtile_cf
 	python3 test_vidcopy.py $(B)/test_vidcopy
 	VIDCOPY_CPU=cfv4e python3 test_vidcopy.py $(B)/test_vidcopy_cf
 $(B):
