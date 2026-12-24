@@ -30,6 +30,22 @@ Each debugger command from the FIFO starts the profile again, hence the
 breakpoint just before the action. GEMPROF_DEBUG adds debugger commands
 at each break ("profile callers": who called the busiest functions).
 (EPDF, 1 Nov 2026: what found scr_rows' and box_op's per-row overhead.)
+
+A stretch inside the program's start can't be caught that way (there is no
+event call to end it, and the action's break comes after the start), so
+Profiler(whole=True) runs the profiler from the boot to the program's Pterm
+(GEMDOS 0x4c, saved by the debugger itself) and whole_run() gives every
+function's instructions and cycles over the whole session, by the ELF's
+functions as for an action:
+
+    p = gemprof.Profiler(WORK, "Falcon-4:16", ELF, whole=True)
+    ... put the program ...
+    p.rig.start("C:\\APP.PRG", ready="APP shown ", boot=300)
+    p.rig.still()
+    p.rig.key("ctrl+q")                 # whatever ends the program
+    for ins, cyc, name in p.whole_run(): print(ins, cyc, name)
+(EWeb, Dec 2026: the stretch inside the start that a PNG decoder's change
+was blamed for, instructions and cycles of both builds side by side.)
 """
 import bisect
 import collections
@@ -77,13 +93,30 @@ def _symbols(elf):
 
 
 class Profiler:
-    def __init__(self, work, machine, elf, display=None, break_at="evnt_multi_", after_event=None, top=15):
+    def __init__(self, work, machine, elf, display=None, break_at="evnt_multi_", after_event=None, top=15,
+                 whole=False):
         self.work = os.path.abspath(work)
         self.fifo = self.work.rstrip("/") + ".fifo"
         if os.path.exists(self.fifo):
             os.remove(self.fifo)
+        extra = ["--cmd-fifo", self.fifo]
+        self.raw = None
+        if whole:
+            # the profiler on from the boot, saved at the program's Pterm
+            # (GEMDOS 0x4c) by the debugger: its own files, in the work folder
+            os.makedirs(self.work, exist_ok=True)
+            self.raw = os.path.join(self.work, "whole.raw")
+            if os.path.exists(self.raw):
+                os.remove(self.raw)
+            save = os.path.join(self.work, "whole-save.ini")
+            ini = os.path.join(self.work, "whole.ini")
+            with open(save, "w") as f:
+                f.write("profile save %s\n" % self.raw)
+            with open(ini, "w") as f:
+                f.write("profile on\nb GemdosOpcode = 0x4C :once :file %s\n" % save)
+            extra += ["--parse", ini]
         self.rig = speed.Rig(os.path.join(self.work, machine.replace(":", "_")), machine,
-                             display=display or os.environ.get("XDISPLAY", ":93"), extra=["--cmd-fifo", self.fifo])
+                             display=display or os.environ.get("XDISPLAY", ":93"), extra=extra)
         self.mhz = 8 if machine.startswith("ST") else 32 if machine.startswith("TT") else 16
         self.syms, self.addrs, self.by_name = _symbols(elf)
         self.break_at = break_at
@@ -167,5 +200,73 @@ class Profiler:
             out.append("    %-30s %7.1f ms" % (k, ms(v)))
         return "\n".join(out)
 
+    def whole_run(self, wait=120):
+        """after the program has ended (Profiler(whole=True)): [(instructions,
+        cycles, function)] of the whole session, the most cycles first; TOS's
+        ROM as "(TOS)", what is in neither as "(outside)" """
+        t = time.time() + wait
+        while time.time() < t and not os.path.exists(self.raw):
+            time.sleep(2)
+        time.sleep(3)
+        if not os.path.exists(self.raw):
+            raise RuntimeError("no profile saved at the program's end (%s)" % self.raw)
+        return raw_by_function(open(self.raw, errors="replace").read(), self.syms, self.addrs)
+
     def stop(self):
         self.rig.stop()
+
+
+def raw_by_function(raw, syms, addrs):
+    """Hatari's 'profile save' text by the ELF's functions: [(instructions,
+    cycles, name)], the most cycles first. The program's text is where the
+    file's PROGRAM_TEXT line says (the ELF's is at 0, elf2tos.py's PRG),
+    TOS's ROM ($e00000 up) one "(TOS)" line"""
+    base = None
+    ins, cyc = {}, {}
+    for line in raw.splitlines():
+        if base is None:
+            m = re.match(r"PROGRAM_TEXT:\s+0x([0-9a-f]+)-0x([0-9a-f]+)", line)
+            if m:
+                base = int(m.group(1), 16)
+            continue
+        m = re.match(r"([0-9a-f]{8}) .*% \((\d+), (\d+),", line)
+        if not m:
+            continue
+        a, n, c = int(m.group(1), 16), int(m.group(2)), int(m.group(3))
+        off = a - base
+        if a >= 0xe00000:
+            name = "(TOS)"
+        elif syms and syms[0][0] <= off < syms[-1][0] + 0x10000:
+            name = syms[bisect.bisect_right(addrs, off) - 1][1]
+        else:
+            name = "(outside)"
+        ins[name] = ins.get(name, 0) + n
+        cyc[name] = cyc.get(name, 0) + c
+    return [(ins[k], cyc[k], k) for k in sorted(cyc, key=lambda k: -cyc[k])]
+
+
+def _selftest():
+    """raw_by_function on a saved profile's text (no Hatari)"""
+    syms = [(0, "_start"), (0x40, "main"), (0x100, "draw")]
+    raw = "\n".join([
+        "Hatari CPU profile (Hatari v2.4.1)",
+        "ST_RAM:\t\t0x000000-0x400000",
+        "PROGRAM_TEXT:\t0x025db4-0x025eb4",
+        "00025db4 4e71                     nop                                0.00% (1, 4, 1, 0)",
+        "00025df4 4e71                     nop                                0.00% (3, 12, 0, 0)",
+        "00025df6 4e71                     nop                                0.00% (2, 8, 0, 0)",
+        "00025eb4 4e75                     rts                                0.00% (5, 70, 2, 0)",
+        "00e00100 4e71                     nop                                0.00% (7, 30, 0, 0)",
+        "[...]",
+    ])
+    got = raw_by_function(raw, syms, [a for a, _ in syms])
+    want = [(5, 70, "draw"), (7, 30, "(TOS)"), (5, 20, "main"), (1, 4, "_start")]
+    ok = got == want
+    # a profile with no PROGRAM_TEXT line has no text to place: nothing
+    ok = ok and raw_by_function("00000000 x 0.00% (1, 2, 3, 4)", syms, [0, 0x40, 0x100]) == []
+    print("gemprof selftest: %s" % ("ok" if ok else "FAILED %r" % (got,)))
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--selftest"]:
+    _selftest()

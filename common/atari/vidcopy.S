@@ -272,4 +272,124 @@ vid_frame_q6:
 	move.l	%a0,%d0
 	movem.l	(%sp)+,%d2-%d7/%a2-%a4
 	rts
+
+| const u8 *vid_frame_t(const u8 *src, u8 *row, long stride, long tx, long ty, long planes, u8 *book)
+|
+| EVideo's tiles' frame (vidcopy.h; DESIGN.md 3.2 of EVideo), with MOVEP: a tile's row is 4, 6 or 8 bytes, one a
+| plane, and the screen's planes are words, so a tile at an even column is the words' high bytes and at an odd
+| one the low: movep.l puts four of them at once, 2 bytes apart. The 68000 to the 68040 (the 68060 has no MOVEP:
+| vid_frame_tb, vidtile.c, is its code). src at the frame's u16 count of new tiles; the book 2048 tiles of
+| 8 * planes bytes (a book number's place by shifts: no multiply).
+	.globl	vid_frame_t
+vid_frame_t:
+	movem.l	%d2-%d7/%a2-%a6,-(%sp)
+	lea	-16(%sp),%sp		| 0 the column, 4 tile rows left, 8 tx, 12 ty
+	move.l	64(%sp),%a0		| src
+	move.l	68(%sp),%a1		| the window's first line
+	move.l	72(%sp),%d5		| stride
+	move.l	76(%sp),8(%sp)
+	move.l	80(%sp),12(%sp)
+	move.l	84(%sp),%d4		| planes
+	move.l	88(%sp),%a5		| the book
+	move.l	%d5,%d3
+	lsl.l	#3,%d3			| a tile row's step: 8 lines
+	moveq	#0,%d2
+	move.w	(%a0)+,%d2		| the new tiles
+	bra.s	3f
+1:	moveq	#0,%d0
+	move.w	(%a0)+,%d0
+	bsr	toff
+	lea	0(%a5,%d0.l),%a3
+	move.l	%d4,%d1
+	add.w	%d1,%d1			| longs: planes * 2
+	subq.w	#1,%d1
+2:	move.l	(%a0)+,(%a3)+
+	dbra	%d1,2b
+3:	dbra	%d2,1b
+	clr.l	0(%sp)
+10:	move.l	0(%sp),%d0		| the next column
+	cmp.l	8(%sp),%d0
+	bhs	90f
+	move.l	%d0,%d1
+	lsr.l	#1,%d1
+	moveq	#3,%d7
+	cmp.w	#4,%d4
+	beq.s	11f
+	moveq	#4,%d7
+11:	lsl.l	%d7,%d1			| its 16-pixel group's place
+	and.l	#1,%d0
+	add.l	%d0,%d1			| the odd tile: the words' low bytes
+	lea	0(%a1,%d1.l),%a4
+	move.l	12(%sp),4(%sp)
+12:	move.w	(%a0)+,%d2		| a chunk of up to 32 tile rows: its mask
+	swap	%d2
+	move.w	(%a0)+,%d2
+	move.l	4(%sp),%d6
+	cmp.l	#32,%d6
+	bls.s	13f
+	moveq	#32,%d6
+13:	sub.l	%d6,4(%sp)
+	subq.w	#1,%d6
+	moveq	#31,%d1
+	move.l	%a4,%a6
+14:	btst	%d1,%d2
+	bne.s	20f
+	moveq	#0,%d0
+	move.w	(%a0)+,%d0
+	bsr	toff
+	lea	0(%a5,%d0.l),%a3
+	move.l	%a6,%a2
+	moveq	#7,%d7
+	cmp.w	#4,%d4
+	bne.s	15f
+16:	move.l	(%a3)+,%d0
+	movep.l	%d0,0(%a2)
+	add.l	%d5,%a2
+	dbra	%d7,16b
+	bra.s	20f
+15:	cmp.w	#8,%d4
+	bne.s	17f
+18:	move.l	(%a3)+,%d0
+	movep.l	%d0,0(%a2)
+	move.l	(%a3)+,%d0
+	movep.l	%d0,8(%a2)
+	add.l	%d5,%a2
+	dbra	%d7,18b
+	bra.s	20f
+17:	move.l	(%a3)+,%d0		| six planes, planes 6 and 7 set
+	movep.l	%d0,0(%a2)
+	move.w	(%a3)+,%d0
+	movep.w	%d0,8(%a2)
+	moveq	#-1,%d0
+	movep.w	%d0,12(%a2)
+	add.l	%d5,%a2
+	dbra	%d7,17b
+20:	add.l	%d3,%a6
+	subq.w	#1,%d1
+	dbra	%d6,14b
+	move.l	%d3,%d0
+	lsl.l	#5,%d0
+	add.l	%d0,%a4
+	tst.l	4(%sp)
+	bgt	12b
+	addq.l	#1,0(%sp)
+	bra	10b
+90:	move.l	%a0,%d0
+	lea	16(%sp),%sp
+	movem.l	(%sp)+,%d2-%d7/%a2-%a6
+	rts
+| d0 a book number -> its place in the book (planes 4: 32 bytes a tile, 6: 48, 8: 64); d7 spoiled
+toff:	cmp.w	#4,%d4
+	beq.s	1f
+	cmp.w	#8,%d4
+	beq.s	2f
+	move.l	%d0,%d7
+	lsl.l	#4,%d7
+	lsl.l	#5,%d0
+	add.l	%d7,%d0
+	rts
+1:	lsl.l	#5,%d0
+	rts
+2:	lsl.l	#6,%d0
+	rts
 #endif
