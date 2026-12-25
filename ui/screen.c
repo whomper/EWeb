@@ -335,7 +335,7 @@ void scr_top(int ours)
 		}
 	}
 	lent = !ours;
-	log_event("colours %s (%lu ms)", ours ? "on top: EWeb's again" : "lent: another's window on top", pf_ms() - t);
+	log_event("colors %s (%lu ms)", ours ? "on top: EWeb's again" : "lent: another's window on top", pf_ms() - t);
 }
 
 int scr_lending(void)
@@ -462,16 +462,16 @@ const char *scr_mode(void)
 {
 	if (truecolour) {
 		if (wide)
-			return planes == 32 ? "true colour (32 bits)" : planes == 24 ? "true colour (24 bits)" :
-			       "true colour (15 bits)";
-		return swapped ? "true colour (Intel order)" : "true colour";
+			return planes == 32 ? "true color (32 bits)" : planes == 24 ? "true color (24 bits)" :
+			       "true color (15 bits)";
+		return swapped ? "true color (Intel order)" : "true color";
 	}
 	switch (ncol) {
 	case 2: return "monochrome";
-	case 4: return "4 colours";
-	case 16: return "16 colours";
+	case 4: return "4 colors";
+	case 16: return "16 colors";
 	}
-	return own ? "256 colours (EWeb's)" : "256 colours";
+	return own ? "256 colors (EWeb's)" : "256 colors";
 }
 
 /* the screen's nearest colour to 0xRRGGBB, as a pixel value */

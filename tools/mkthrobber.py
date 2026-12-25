@@ -122,7 +122,7 @@ def orbit_at(t):
 
 
 def scene(f):
-    """frame f at 8x, in the colours C has now"""
+    """frame f at 8x, in the colors C has now"""
     t = f / FRAMES
     x, y, behind = orbit_at(t)
     im = canvas()
@@ -277,10 +277,10 @@ def main(argv):
              "/* throbber.h - EWeb's throbber, made by tools/mkthrobber.py: the AERA",
              "   A with a star going round it, %d frames of %d x %d (THR_TALL) or" % (FRAMES, OUT, OUT),
              "   %d x %d (THR_SHORT, for the 200-line screens), each pixel a byte into" % (OUT, OUT // 2),
-             "   its edition's colours (0xRRGGBB), the frames one after another and",
+             "   its edition's colors (0xRRGGBB), the frames one after another and",
              "   deflated together (off[1] bytes: one Huffman table for all; an 8 MHz",
-             "   ST took 70 ms a frame to build one each): 256 colours (true colour",
-             "   too), 16 colours, and black and white (monochrome, 4 colours). */",
+             "   ST took 70 ms a frame to build one each): 256 colors (true color",
+             "   too), 16 colors, and black and white (monochrome, 4 colors). */",
              "#define THR_W %d" % OUT, "#define THR_TALL %d" % OUT, "#define THR_SHORT %d" % (OUT // 2),
              "#define THR_FRAMES %d" % FRAMES,
              "typedef struct { short ncol, h; const unsigned long *col; const unsigned short *off; const unsigned char *data; } THR_ED;",

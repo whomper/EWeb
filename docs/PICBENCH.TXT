@@ -4,7 +4,7 @@ PICBENCH.TTP - EWeb's picture timer
 What it does
 ------------
 PICBENCH decodes a JPEG as EWEB.PRG does (libjpeg-turbo) and dithers it
-to a screen's colours, and times both on your Atari, twice: on the 68030
+to a screen's colors, and times both on your Atari, twice: on the 68030
 alone, and with the Falcon's DSP decoding and dithering while the 68030
 hands it the bytes and takes the pixels. So we can see how much the DSP
 gives on a real Falcon, against the emulator EWeb was measured on. It
@@ -21,12 +21,12 @@ How to use it
 1. Copy PICBENCH.TTP and PHOTO.JPG (a made-up landscape, 480 x 320, the
    size of a page's photo) to a folder on your hard disk.
 2. Double-click PICBENCH.TTP and press Return in the box that asks for
-   arguments: it times PHOTO.JPG at its size dithered to 16 colours, and
+   arguments: it times PHOTO.JPG at its size dithered to 16 colors, and
    shown at 192 x 128 dithered to 256. Or type a JPEG of your own, the
-   size to show it at and the colours to dither it to (2, 4, 16 or 256;
+   size to show it at and the colors to dither it to (2, 4, 16 or 256;
    0 or none: not dithered), such as
      MYPIC.JPG 0 0        at its own size
-     MYPIC.JPG 320 200 16 shown at 320 x 200, dithered to 16 colours
+     MYPIC.JPG 320 200 16 shown at 320 x 200, dithered to 16 colors
 3. It writes what it finds on the screen and in PICBENCH.LOG next to it.
    Press a key at the end.
 

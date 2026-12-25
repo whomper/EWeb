@@ -56,13 +56,13 @@ def png(path):
 
 
 def items(ewrender, page):
-    """the page's list (-d): fill and text lines, by their colour or words"""
+    """the page's list (-d): fill and text lines, by their color or words"""
     p = subprocess.run([ewrender, "-f", font, "-n", "-d", page], capture_output=True, text=True, timeout=60)
     return p.stdout.splitlines()
 
 
 def fills(lines, colour):
-    """the fills of that colour (#rrggbb): x, y, w, h each"""
+    """the fills of that color (#rrggbb): x, y, w, h each"""
     got = []
     for line in lines:
         f = line.split()
@@ -74,7 +74,7 @@ def fills(lines, colour):
 
 
 def where(lines, colour):
-    """the first fill of that colour, or None"""
+    """the first fill of that color, or None"""
     f = fills(lines, colour)
     return f[0] if f else None
 
@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as tmp:
             return rows[y][x]
 
         def near(got, want):
-            """(the PNG is in the Falcon's true colour, 5, 6 and 5 bits)"""
+            """(the PNG is in the Falcon's true color, 5, 6 and 5 bits)"""
             return all(abs(a - b) <= 8 for a, b in zip(got, want))
 
         # the menu's body (the tallest of its grey) over the column's red

@@ -795,7 +795,7 @@ static void typed(browser *b, const char *spec)
 			return;
 		}
 	}
-	printf("typed %s: %d keys%s, the field \"%.*s\"\n", id, keys, stopped ? " (some cancelled)" : "",
+	printf("typed %s: %d keys%s, the field \"%.*s\"\n", id, keys, stopped ? " (some canceled)" : "",
 	       (int) c->len, c->v ? c->v : "");
 }
 #endif
@@ -891,11 +891,11 @@ static int click(browser *b, const char *id)
 				br_js_click(b, x, y, 1, 1, &cancelled, &load);
 				r = br_js_click(b, x, y, 2, 1, &cancelled, &load);
 				printf("double click %s: %s%s\n", name, r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing",
-				       cancelled ? ", cancelled" : "");
+				       cancelled ? ", canceled" : "");
 			} else if (v == 2 || v == 3) {
 				r = br_js_mouse(b, v == 2 ? "mousedown" : "mouseup", x, y, 1, &cancelled, &load);
 				printf("%s %s: %s%s\n", v == 2 ? "press" : "release", name,
-				       r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing", cancelled ? ", cancelled" : "");
+				       r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing", cancelled ? ", canceled" : "");
 			} else {
 				int s;
 				r = br_js_mouse(b, "mousedown", x, y, 1, &cancelled, &load);
@@ -905,7 +905,7 @@ static int click(browser *b, const char *id)
 					r = br_js_mouse(b, "dragstart", x, y, 1, &cancelled, &load);
 					drawn = r == BRJ_DRAWN;
 					if (cancelled) {
-						printf("drag %s: its dragstart cancelled\n", name);
+						printf("drag %s: its dragstart canceled\n", name);
 						goto due;
 					}
 					for (s = 1; s <= 4 && r != BRJ_LOAD; s++) {
@@ -955,7 +955,7 @@ static int click(browser *b, const char *id)
 		h0 = under(b, x, y, &c0, &l0);
 		r = br_js_click(b, x, y, 1, 1, &cancelled, &load);
 		printf("click %d,%d: %s%s\n", px, py, r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing",
-		       cancelled ? ", cancelled" : "");
+		       cancelled ? ", canceled" : "");
 #endif
 		goto at;
 	}
@@ -988,7 +988,7 @@ static int click(browser *b, const char *id)
 	h0 = under(b, x, y, &c0, &l0);
 	r = br_js_click(b, x, y, 1, 1, &cancelled, &load);
 	printf("click %s: %s%s\n", id, r == BRJ_DRAWN ? "laid out again" : r == BRJ_LOAD ? "a script loaded" : "nothing",
-	       cancelled ? ", cancelled" : "");
+	       cancelled ? ", canceled" : "");
 #endif
 at:
 	if (r == BRJ_LOAD) {
@@ -1828,7 +1828,7 @@ int main(int argc, char **argv)
 				int fld = c->kind == FC_TEXT || c->kind == FC_PASSWORD || c->kind == FC_TEXTAREA;
 				printf("control %d,%d %dx%d %s %s%s%s%s \"%s\"%s%s%s\n", (int) it->x, (int) it->y,
 				       (int) it->w, (int) it->h, col, kinds[c->kind],
-				       fld && (it->flags & DLF_CENTRE) ? " centred" : fld && (it->flags & DLF_RIGHT) ? " right" : "",
+				       fld && (it->flags & DLF_CENTRE) ? " centered" : fld && (it->flags & DLF_RIGHT) ? " right" : "",
 				       c->disabled ? " disabled" : "", nohit,
 				       lab, form_placeholder(c) ? " placeholder " : "",
 				       form_placeholder(c) ? form_placeholder(c) : "", alpha_of(it));
@@ -1857,7 +1857,7 @@ int main(int argc, char **argv)
 				scr_pal[EW_PIC_PENS + q][1] = (unsigned char) (pc[q] >> 8);
 				scr_pal[EW_PIC_PENS + q][2] = (unsigned char) pc[q];
 			}
-			fprintf(stderr, "page colours: %d\n", np);
+			fprintf(stderr, "page colors: %d\n", np);
 			/* and the pictures' pixels near them in them, as
 			   EWEB.PRG's screen.c tells img.c */
 #ifndef EW_ST

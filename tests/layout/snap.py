@@ -40,7 +40,7 @@ def draw(ewrender, fnt, *more):
 
 
 def colours(im, box):
-    """the colours in box"""
+    """the colors in box"""
     return {c for _, c in im.crop(box).getcolors(65536)}
 
 
@@ -51,13 +51,13 @@ def main():
     # disc in the middle: their corners, away from the discs
     corner = colours(im, (0, 0, 6, 6)) | colours(im, (32, 0, 38, 6)) | colours(im, (0, 70, 6, 76))
     plain = colours(im, (0, 90, 160, 160))
-    check("the page's blue beside the tile drawn in one colour", len(plain) == 1, str(plain))
-    check("the tile's blue drawn in the page's own colour, solid", corner == plain, "%s against %s" % (corner, plain))
+    check("the page's blue beside the tile drawn in one color", len(plain) == 1, str(plain))
+    check("the tile's blue drawn in the page's own color, solid", corner == plain, "%s against %s" % (corner, plain))
     disc = colours(im, (13, 13, 19, 19))
-    check("the disc in the tile drawn in its own colours", len(disc) >= 1 and not disc & plain, str(disc))
+    check("the disc in the tile drawn in its own colors", len(disc) >= 1 and not disc & plain, str(disc))
     sys_im = draw(ewrender, fnt)
     tile = colours(sys_im, (0, 0, 6, 6)) | colours(sys_im, (32, 0, 38, 6))
-    check("with the system's colours the tile's blue dithered as before", len(tile) > 1, str(tile))
+    check("with the system's colors the tile's blue dithered as before", len(tile) > 1, str(tile))
     print("snap: %d failed" % fails)
     sys.exit(1 if fails else 0)
 

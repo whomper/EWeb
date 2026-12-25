@@ -48,7 +48,7 @@ cc -O2 -fno-builtin -DHOST -Iatari -o $B/jsmath_host tests/coldfire/jsmath.c ata
 ./$B/jsmath_host > $B/host.txt
 qemu-m68k -cpu cfv4e $B/jsmath > $B/cf.txt
 cat $B/cf.txt
-cmp $B/host.txt $B/cf.txt && echo "jsmath: the ColdFire's maths give the host's every answer"
+cmp $B/host.txt $B/cf.txt && echo "jsmath: the ColdFire's math give the host's every answer"
 qemu-m68k -cpu m68030 $B/jsmath030 > $B/030.txt
 cat $B/030.txt
 cmp $B/host.txt $B/030.txt && echo "jsmath: the 68030's with its 68881 give the host's every answer"

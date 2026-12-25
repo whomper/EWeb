@@ -42,7 +42,7 @@ def run(ewrender, font, *args):
 
 
 def texts(out):
-    """each text item's (x, y, colour) by its words"""
+    """each text item's (x, y, color) by its words"""
     t = {}
     for line in out.splitlines():
         m = re.match(r'text (-?\d+),(-?\d+) \d+x\d+ (#[0-9a-f]+) \S+ link \d+ "(.*)"', line)
@@ -79,11 +79,11 @@ def main():
             fail("%s drawn %d times" % (word, n))
     if t["AFTER"][1] != t["DROPDOWN"][1]:
         fail("the text after an inline-block with a positioned box in it moved: %r %r" % (t["DROPDOWN"], t["AFTER"]))
-    for a, b, inside, what in (("DEEP1", "DEEP2", "DEEPIN", "an inline-block's in a centred flex in one"),
+    for a, b, inside, what in (("DEEP1", "DEEP2", "DEEPIN", "an inline-block's in a centered flex in one"),
                                ("TBL1", "TBL2", "ROW1", "an inline table's first row"),
-                               ("FLX1", "FLX2", "FLXIN", "an inline flex's centred line"),
+                               ("FLX1", "FLX2", "FLXIN", "an inline flex's centered line"),
                                ("FLT1", "FLT2", "FLTIN", "an inline-block's last line before a float"),
-                               ("NST1", "NST2", "NSTIN", "a flex's centred line in an inline-block")):
+                               ("NST1", "NST2", "NSTIN", "a flex's centered line in an inline-block")):
         if not t[a][1] == t[b][1] == t[inside][1]:
             fail("the line isn't on %s: %s %r, %s %r" % (what, a, t[a], inside, t[inside]))
     top = [l for l in run(ewrender, font, PAGE + "#inner").splitlines() if l.startswith("top:")]

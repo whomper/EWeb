@@ -82,17 +82,17 @@ Falcons, and a divide that costs 40 to 80 cycles.
   cascade layers (`@layer`).
 - **Values:** lengths in every unit (px, em, rem, ex, ch, vw, vh, vmin,
   vmax and the small, large and dynamic viewport ones, in, cm, mm, Q, pt,
-  pc); percentages; `calc()`, `min()`, `max()`, `clamp()`; colours in
+  pc); percentages; `calc()`, `min()`, `max()`, `clamp()`; colors in
   every CSS Color 4 syntax for `rgb()` and `hsl()`, hex with alpha, the
-  named and system colours, `currentcolor`; `url()`; gradients (since 22
+  named and system colors, `currentcolor`; `url()`; gradients (since 22
   Oct 2026, CSS Images 3 and 4: `linear-`, `radial-` and `conic-gradient()`
   and their `repeating-` forms, kept whole, `ec_grad`: the direction (an
   angle in any unit, or `calc()`, `min()`, `max()`, `clamp()` of angles,
-  worked out; or to a side or corner), the shape, size and centre, each
-  colour stop and its positions, hints; lengths px plus a percentage,
+  worked out; or to a side or corner), the shape, size and center, each
+  color stop and its positions, hints; lengths px plus a percentage,
   those in em, rem or vw computed with the style, `min()` and the like of
   one unit worked out; one whose stops can't be placed, as `min(10%,
-  5px)`, kept as its colours and drawn as their average; an interpolation
+  5px)`, kept as its colors and drawn as their average; an interpolation
   method read and drawn as sRGB; the Compatibility Standard's
   `-webkit-linear-gradient()` and `-webkit-gradient()` kept as the same;
   `DESIGN.md`, CSS gradients).
@@ -107,8 +107,8 @@ Falcons, and a divide that costs 40 to 80 cycles.
 - **Properties:** the 103 EWeb draws or needs: box model, positioning, floats,
   borders, backgrounds (the first layer, the top one, in the `background`
   shorthand and, since 22 Oct 2026, in a `background-image` of several;
-  since 24 Oct 2026 a last layer that covers the box with opaque colours,
-  a dark page's black under its glows, is its colours' average as the
+  since 24 Oct 2026 a last layer that covers the box with opaque colors,
+  a dark page's black under its glows, is its colors' average as the
   `background-color`, which it hides; `background-size` since 21 Oct 2026,
   kept as two longhands of the engine's own, `-ec-background-size-w` and
   `-h`), fonts, text (including `direction`,
@@ -131,8 +131,8 @@ Falcons, and a divide that costs 40 to 80 cycles.
   shorthands. Since 22 Oct 2026, for translucency (`DESIGN.md`):
   `pointer-events`; `background-clip` (with `-webkit-background-clip` and
   the `background` shorthand's box); and of what EWeb doesn't draw, what
-  it needs to show text of a transparent colour or content an animation
-  reveals: `text-shadow` (the first shadow's colour), `-webkit-text-stroke`
+  it needs to show text of a transparent color or content an animation
+  reveals: `text-shadow` (the first shadow's color), `-webkit-text-stroke`
   (`-width`, `-color` and the shorthand), `animation-name` and the
   `animation` shorthand (whether there is an animation). Unknown properties
   are skipped. Not yet:

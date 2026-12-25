@@ -22,11 +22,11 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   a sheet for print or another width, by its `media`, left out)
   and fresh layout code: blocks, lines, lists, floats, inline blocks,
   tables (their borders collapsing too), flexbox and grid, boxes that hide
-  what overflows them or scroll it with bars of their own, colours (translucent ones and opacity too, mixed with what is under
-  them in every screen mode), borders, background pictures, colour
-  gradients (linear, radial and conic, dithered to the screen's colours;
+  what overflows them or scroll it with bars of their own, colors (translucent ones and opacity too, mixed with what is under
+  them in every screen mode), borders, background pictures, color
+  gradients (linear, radial and conic, dithered to the screen's colors;
   the ST edition draws those that run straight down or across, in the
-  screen's own colours, and any other in its colours' average), the old
+  screen's own colors, and any other in its colors' average), the old
   centring (`<center>`, `align`), and Hebrew right to left, in every Hebrew
   encoding (visual Hebrew, ISO-8859-8, shown in the order it is stored, as
   browsers show it): a page that names none is read as browsers read it
@@ -36,11 +36,11 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   in a box that scrolls, their links opening where the page says.
 - **Pictures**: JPEG (libjpeg-turbo, every kind), PNG with transparency and
   GIF, and SVG drawings, files and those written into a page (EWeb's own
-  reader and anti-aliased rasteriser, `src/svg`, in whole numbers for the
+  reader and anti-aliased rasterizer, `src/svg`, in whole numbers for the
   68030), fetched after the page is shown (you read and scroll meanwhile),
-  decoded straight at the size shown, dithered to the screen's colours in
-  monochrome, 4, 16 and 256 colours (on a Falcon the DSP decodes the JPEGs
-  and, in 4 colours or more, dithers them, about eight times as quick as the
+  decoded straight at the size shown, dithered to the screen's colors in
+  monochrome, 4, 16 and 256 colors (on a Falcon the DSP decodes the JPEGs
+  and, in 4 colors or more, dithers them, about eight times as quick as the
   68030); of a picture offered in several sizes and forms (`srcset`,
   `<picture>`), the one the screen needs; off with one menu item on a slow
   line.
@@ -72,7 +72,7 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   Select all (^A); ^C copies it to the GEM clipboard, Hebrew as it is
   read, and the selection keeps its text when the page is laid out again.
 - **History and visited links**: View > History (^Y) lists the pages opened,
-  newest first; links to them are drawn in their visited colour (colours
+  newest first; links to them are drawn in their visited color (colors
   only, and never on a page whose scripts run); the newest 1000 kept in
   `HISTORY.TXT` (written once, at quit); Options > Forget history.
 - **A disk cache**, as HTTP has browsers keep one: pages, stylesheets and
@@ -115,8 +115,8 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
 - **View > Desktop width**: a site laid out 1024 CSS pixels wide, as on a
   desktop computer, the window scrolling sideways; remembered for that
   site.
-- **Every screen**: monochrome, 4, 16 and 256 colours and the Falcon's true
-  colour, through ST-RAM so that it runs from TT-RAM; in 256 colours EWeb's
+- **Every screen**: monochrome, 4, 16 and 256 colors and the Falcon's true
+  color, through ST-RAM so that it runs from TT-RAM; in 256 colors EWeb's
   own palette, with the pale tints pages need (a setting keeps the
   system's).
 - **Secure sites itself**: TLS 1.2 on the Atari, the arithmetic on the DSP

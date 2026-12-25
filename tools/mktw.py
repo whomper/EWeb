@@ -113,9 +113,9 @@ def from_tailwind(src):
     def text(ds):
         return "; ".join("%s: %s" % kv for kv in ds)
     out = ["# Tailwind 3.4.17's utilities as EWeb reads them: tools/mktw.py --from-tailwind.",
-           "# The data is Tailwind's: MIT licence, Copyright (c) Tailwind Labs, Inc.",
-           "# B selector<TAB>body: the base sheet (preflight); P colour rgb hex: the palette;",
-           "# C order prefix suffix plain opacity: a colour family ($C r g b, $H #hex, $A alpha);",
+           "# The data is Tailwind's: MIT license, Copyright (c) Tailwind Labs, Inc.",
+           "# B selector<TAB>body: the base sheet (preflight); P color rgb hex: the palette;",
+           "# C order prefix suffix plain opacity: a color family ($C r g b, $H #hex, $A alpha);",
            "# S section token value: a scale; F order prefix suffix section body: its family ($V);",
            "# R order name suffix body: one rule. order: Tailwind's, for the cascade."]
     for sel, ds in base:

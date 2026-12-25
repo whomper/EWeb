@@ -8,18 +8,18 @@ it, and how EWeb gets past CAPTCHAs.
 
 | Question | Your decision | What it means |
 |---|---|---|
-| Hardware | A **DFB1** at **50 MHz** with an **FPU** and **128 MB of TT-RAM**, plus the Falcon's own **DSP** | The machine EWeb is tuned and measured on. It uses the FPU for JavaScript's maths and the DSP for heavy number work (below). |
+| Hardware | A **DFB1** at **50 MHz** with an **FPU** and **128 MB of TT-RAM**, plus the Falcon's own **DSP** | The machine EWeb is tuned and measured on. It uses the FPU for JavaScript's math and the DSP for heavy number work (below). |
 | Network | A **NetUSBee** | An NE2000-style Ethernet adapter on the cartridge port. About 300 KB/s at best (one report, measured under Linux, not STinG); EFTP on your Falcon gives the real figure. |
 | Gateway | **An option, as in the other apps** | EWeb talks to sites itself by default. AERA-Gateway's `web` service is the alternative, and is the only way past CAPTCHAs (below). |
 | Machines | **Every Falcon; the most from a fast one** | One program that checks at start what the Falcon has (accelerator, TT-RAM, FPU) and uses it, its JavaScript (which needs the FPU) in a file of its own (23 Oct 2026: one `EWEB.PRG` for every Falcon, the stock 4 MB one too). Tuned for your DFB1. |
 | Code | **NetSurf's code where we can't do better; fresh code where we can** | Each part (HTML parser, CSS engine, DOM, layout, image decoders) uses NetSurf's version unless fresh code written for a fast 68030 is faster and at least as standards-compliant. How it's decided is below. The GEM front end and everything Atari-side are ours, on AERA-Atari's `common/`. |
-| JavaScript | **QuickJS** | The best fit measured: modern syntax, small, portable C, MIT licence. |
+| JavaScript | **QuickJS** | The best fit measured: modern syntax, small, portable C, MIT license. |
 | Hebrew | **Supported** | Hebrew pages in every Hebrew encoding, right to left, mixed with English. It makes layout fresh code: NetSurf's reorders no text (below). |
 | Speed | **Better than every other Atari browser, and the fastest code** (19 Oct 2026) | EWeb has to outdo the other Atari browsers (below) on what it shows and on how fast it shows it, and each part's code has to be the fastest that can be written for the machine. A part is measured in 68030 instructions on the page set and on the emulated Falcon, and timed on your DFB1; where something faster can be written, it is. NetSurf's code stays only where nothing faster beats it. |
 | DSP and 68030 | **The DSP for any work it does faster; code tuned for the 68030** (19 Oct 2026) | Beyond the TLS handshake's sums, the DSP takes whatever it does faster than the 68030 (decoding pictures, for one). EWeb's code is tuned for the 68030 (its 32-bit multiply and divide, longs at any address, its caches). So the releases are two: `EWEB.PRG`, 68030 code, and an ST edition, `EWEBST.PRG`, 68000 code (the plan, below). |
-| 256 colours | **EWeb's own palette, with a setting** (23 Oct 2026) | TOS's 256 colours have no pale tints, so pastel backgrounds, translucent colours and pictures come out grey or coarse. EWeb sets a palette of its own while it runs in 256 colours, and gives TOS's back when it quits, with a setting to keep TOS's (EWeb's own 256 colours, below). |
+| 256 colors | **EWeb's own palette, with a setting** (23 Oct 2026) | TOS's 256 colors have no pale tints, so pastel backgrounds, translucent colors and pictures come out gray or coarse. EWeb sets a palette of its own while it runs in 256 colors, and gives TOS's back when it quits, with a setting to keep TOS's (EWeb's own 256 colors, below). |
 | ST memory | **1 MB is no longer a target** (23 Oct 2026) | EWeb's ST edition only (the family's rule for the others stays) no longer has to fit a 1 MB ST (the AERA Orchestrator's rule of 20 Oct 2026, kept up to 0.27). Its buffers are the Falcon's again and its rigs dropped the 1 MB machine (The ST edition, below); it is tested on the 1040 ST with 4 MB, with the family's accessories loaded too, and no 2 MB machine is added for now. |
-| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the colour rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Gateway (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
+| 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the color rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Gateway (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
 | File names | **Lowercase** (2 Nov 2026; the guidelines' 6.6) | On MiNT's ext2 `EWEB.INF` and `eweb.inf` are two files, and a tester's programs missed their own. Every file EWeb opens or makes by a name of its own is lowercase (`eweb.inf`, `eweb.log`, `eweb.key`, `cookies.txt`, `history.txt`, `bookmark.htm`, `cache\` with `ewebnn.pak`, `ewebnn.lst` and `eweb.idx`, `eweb.fnt`, `ewebjs.ovl`, `tls.ovl`, `cacert.pem`, `roots.dat`, `seed.dat`, `sigs.dat`, `eweb.hyp`, common's `crash.log`), and so is every file of a release and its zip, `eweb-x.y.zip` (`make dist`), and the file selector's mask (`*.htm`, which a case-sensitive drive needs to show `bookmark.htm` and saved pages); a fresh start, so nothing looks for an earlier install's capital names (an ext2 user deletes the old folder and installs anew). Names shown to the user (`EWEB.INF` in texts and the help), AES names, and the names of pages saved or downloaded stay as they are. The measuring tools (`EWGET.TTP` and the others), not shipped, keep theirs. |
 | Saving on plain TOS | **The family's save dialog again** (decided 27 Nov 2026) | 1.27 saved through the AES's file selector on plain TOS (decided 26 Nov 2026), as the family's dialogs were taken to leave a press held after them. 1.27 with no family dialog at all showed the same held press after the download's box (2 runs of 6; the AERA Orchestrator's bisection, 27 Nov 2026), so it is the box's own, and SYSFSEL= alone chooses again. |
 | Cookies from a Mac | **File > Import cookies..., after EWEB.ACC's release** (decided 27 Nov 2026); **the Mac's page linked from the README** (28 Nov 2026: in the repository, not a release's file: any asset that isn't a zip turns off EUpdate's unpacking) | A login made in Safari carried to EWeb: `tools/safari-cookies.html`, a page opened in a browser on the Mac (no Terminal, the owner's choice; nothing leaves the page, no value shown), lists Safari's sites with search, sorting, Select all and Unselect, and saves the ticked ones' cookies to `safari-cookies.txt` in Netscape's form (`tools/safari-cookies.py` does the same in the Terminal for the sites named); EWeb reads it in 32 KB pieces (an export of every site was 860 KB), puts each cookie through the store as its site's own Set-Cookie (the limits, Secure from https only), and offers to delete the file, which holds logins in clear text (Delete the default). The log has the count only. |
@@ -34,12 +34,12 @@ it, and how EWeb gets past CAPTCHAs.
 | ST edition | **Frozen after 1.0** (4 Nov 2026); **its speed worked on again** (13 Nov 2026), **then stopped** (13 Nov 2026) | `EWEBST.PRG` stays in every release as 1.0 has it, with bug fixes only: no new features. On 13 Nov 2026 it was made faster ("reasonable for people to use instead of the other options out there": The ST edition's speed, released in 1.7); later that day you stopped the performance work ("stop with the performance improvements", through the AERA Orchestrator): a speed change now ships only if no row is slower beyond one tick (the guidelines' Speed). Its rigs (`make hatarigui`'s `st` group, the 1040 ST with the family's accessories, the 68000 checks) run for a release, not for each change; the family's rules for the ST are taken as an app in maintenance takes them, with its next release if one comes. The Falcon edition was never held back by it (the ST edition is a build of its own, without TLS, scripts, the DSP or WebP); what this frees is the time each round gave the ST. |
 | A long draw | **Whole on the Falcon and TT, as 0.69; in pieces on the ST** (the owner, 4 and 7 Nov 2026) | On 7 Nov 2026, after a day's work to make pieces as fast as whole (full-height runs, bands ending between lines, pieces one after another while no key waits: none closed the gap; per piece the screen taken, the mouse hidden and the window's rectangles walked again, about 10 ms of a stock Falcon's), then decided for the ST alone. The 8 MHz ST draws a long page in pieces (its window answered after 0.76 s on the news page, against 3.3 s whole; the page done 12 to 17 % later); `EWEB.PRG` draws whole (`win_whole_only`: 0 in the ST edition). Before that: | Performance never goes backwards (decided 7 Nov 2026: only ever better). The family's rule of 4 Nov (a draw over 300 ms in pieces of at most 100 ms, keys answered between) made EWeb's pages finish later than 0.69's whole draw: on the stock Falcon (Falcon-4:16) 5 to 14 % (home 610 ms against 569, news 1090 against 954), on an 8 MHz ST in 300 ms pieces (the owner's choice for the ST) 9 to 18 %, in 100 ms ones 58 to 105 %. So EWeb draws whole, and the drawing is made faster until a page in pieces finishes no later than 0.69's whole; then the pieces are switched on (`win_whole_only` in `ui/win.c`). The pieces' code stays, measured by the speed build's `DRAWPIECES=1` (`tests/hatari/speed.py --pieces`; `AESWHOLE`, the time to the finished picture): whole or pieces told before the draw by the dearest rows lately, an ST's pieces up to 300 ms in bands of 32 rows. |
 | A window a page's script opens | **From a click or a key of the user's** (decided 7 Nov 2026) | As browsers: `window.open` opens a window while the user's click or key is handled; at other times (as the page loads, from a timer) it is null, as a blocker of pop-ups answers. What the script writes into the `about:blank` it opened is that window's page, with its opener's site. (webdriveruniversity.com's AI Playground, New Tab; DESIGN.md, The AI Playground in use.) |
-| The mouse over a page | **Its scripts hear it; a click is the hover** (decided 8 Nov 2026: of hover as on a PC, a click as the hover, or none) | A page's scripts are told of the mouse as browsers tell them (mouseover, mouseout, mouseenter, mouseleave as it goes from element to element; mousedown, mouseup, click, dblclick; a drag whose press a script takes: mousemove with the button held), which costs nothing on a page that doesn't listen. What a page's CSS shows with the mouse over an element (`.menu:hover .submenu`, a hover menu) a click on that element shows, until the next click elsewhere, as on a phone: a page is laid out again only for a click that opens or closes such a thing, never as the mouse moves (on the stock Falcon a layout is 0.1 to 0.5 s on a small page, seconds on a big one). A :hover that only colours the element under the mouse is left out. (webdriveruniversity.com's Actions and Scrolling; DESIGN.md, The mouse.) |
-| Colours in 16 and 256 colours | **Solid steps, the page's own colours, softer mixing, the Gateway's palette** (decided 8 Nov 2026, from his photos of yaary.music in 256 colours) | A CSS gradient is painted in solid steps, each the screen's nearest colour, not as a 4 x 4 mix of pens (its dots, and the text on them dotted); a gradient that is partly transparent is mixed with what is under it. In 256 colours some of EWeb's own palette entries go to the page's own colours (its buttons, cards, gradients), the pictures using the rest. **A picture's pixels near a page colour take it** (decided 16 Nov 2026, from pouet.net, whose background tile of nearly the page's blue came as a cloud of dots over the page's solid blue): within 8 of it in each part (12 for a 2 x 2 block's mean where only the picture's pens are kept: the disk cache's, the Gateway's), in a copy of its pens made for the page in front (`img_page_colours`, `var_snap` in `src/browse/img.c`; its own pens unchanged, the disk cache keeps those); photos keep their dither but where they come that near. Its cost with 1.19's layout fixes, against 1.18 (paired, the minimum of each), accepted by the owner for 1.19 (17 Nov 2026, "Release now"): pages whole 6 ms later, the news page on `Falcon-4:16` 814 -> 820 ms, the home page and the sample page under NVDI at 256 colours 644 -> 650 and 559 -> 565. Pictures' error diffusion is softer (less grain, a little flatter), everywhere, Direct too. Through the Gateway, a page's 239 colours are chosen from all its pictures (lazy ones too: EWeb names them all to webgate at once) and its CSS before the first picture is sent, a second or two later than now; Direct keeps the fixed colours (it can't know the pictures in advance). |
+| The mouse over a page | **Its scripts hear it; a click is the hover** (decided 8 Nov 2026: of hover as on a PC, a click as the hover, or none) | A page's scripts are told of the mouse as browsers tell them (mouseover, mouseout, mouseenter, mouseleave as it goes from element to element; mousedown, mouseup, click, dblclick; a drag whose press a script takes: mousemove with the button held), which costs nothing on a page that doesn't listen. What a page's CSS shows with the mouse over an element (`.menu:hover .submenu`, a hover menu) a click on that element shows, until the next click elsewhere, as on a phone: a page is laid out again only for a click that opens or closes such a thing, never as the mouse moves (on the stock Falcon a layout is 0.1 to 0.5 s on a small page, seconds on a big one). A :hover that only colors the element under the mouse is left out. (webdriveruniversity.com's Actions and Scrolling; DESIGN.md, The mouse.) |
+| Colors in 16 and 256 colors | **Solid steps, the page's own colors, softer mixing, the Gateway's palette** (decided 8 Nov 2026, from his photos of yaary.music in 256 colors) | A CSS gradient is painted in solid steps, each the screen's nearest color, not as a 4 x 4 mix of pens (its dots, and the text on them dotted); a gradient that is partly transparent is mixed with what is under it. In 256 colors some of EWeb's own palette entries go to the page's own colors (its buttons, cards, gradients), the pictures using the rest. **A picture's pixels near a page color take it** (decided 16 Nov 2026, from pouet.net, whose background tile of nearly the page's blue came as a cloud of dots over the page's solid blue): within 8 of it in each part (12 for a 2 x 2 block's mean where only the picture's pens are kept: the disk cache's, the Gateway's), in a copy of its pens made for the page in front (`img_page_colours`, `var_snap` in `src/browse/img.c`; its own pens unchanged, the disk cache keeps those); photos keep their dither but where they come that near. Its cost with 1.19's layout fixes, against 1.18 (paired, the minimum of each), accepted by the owner for 1.19 (17 Nov 2026, "Release now"): pages whole 6 ms later, the news page on `Falcon-4:16` 814 -> 820 ms, the home page and the sample page under NVDI at 256 colors 644 -> 650 and 559 -> 565. Pictures' error diffusion is softer (less grain, a little flatter), everywhere, Direct too. Through the Gateway, a page's 239 colors are chosen from all its pictures (lazy ones too: EWeb names them all to webgate at once) and its CSS before the first picture is sent, a second or two later than now; Direct keeps the fixed colors (it can't know the pictures in advance). |
 | TT-RAM | **All of it but a share left for other programs, a setting** (4 Nov 2026; Phase 2) | The program and its memory are already in TT-RAM without EWeb's code knowing (common's heap asks for TT-RAM first). Its fixed ceilings go (pages kept for Back and Forward a quarter of the free TT-RAM up to 24 MB, pictures an eighth up to 16 MB, eight windows): EWeb keeps pages and pictures until the free TT-RAM comes down to the share left for others, then lets the oldest go, and gives memory back when something needs it. The share is a setting, a percentage of the TT-RAM, 50 by default (Settings > General; `TTLEAVE=` in `eweb.inf`). A machine without TT-RAM (the stock Falcon, the ST) is as before. |
 | A 4 MB Falcon with NVDI | **Its memory diet** (4 Nov 2026; Phase 2; done 11 Nov 2026, A big page on a 4 MB Falcon under NVDI, below) | A stock 4 MB Falcon with NVDI left EWeb about 1.2 MB for a page (the heap stays near 880 KB, 318 KB of ST RAM free: the AERA Orchestrator's rig), and the news test page needed about 1.5 MB at its peak (parsed 450 KB, styled 832 KB: its computed styles 192 KB, the sheet's rules 114 KB; laid out 1.17 MB, the layout's boxes 112 KB more while it works), so it said it hadn't the memory there (0.66 to 1.2). Without NVDI it fitted. Since 11 Nov 2026 the gui rig's 130 KB page shows there at the first try, 405 KB of the heap free after it: the stack taken from GEMDOS (96 KB on such a machine), the CSS engine's buffers taken while used, the text shared with the document, smaller boxes, the source given back. |
 | Downloads | **A download box** (decided 9 Nov 2026: the file's name, the option to cancel, progress by its size) | Every file saved as it comes is in a dialog of its own (`dl_box` in `ui/dialogs.c`, a window under MiNT and MagiC, 3.5): its name, the family's progress bar by its Content-Length (none for a chunked answer: the KB alone), the KB so far and of how many, and Cancel (Esc, Undo, its closer). A file a link opens (EWeb shows it neither as a page nor as a picture, or its server says attachment) is no longer gathered in memory first: the page's fetch stops at its headers and `br_save_url` asks for it again into the file chosen (`browser.stream_files`, `BR_SAVE`), so it can be bigger than the memory, at the cost of a second request (a second handshake on a secure site). A form's answer to save (POST) and a picture EWeb can't decode stay as before (in memory, then saved). For a file opened, where it goes is asked and the box opened before that second request, so the box shows through its connection and handshake, and Esc or Cancel there leaves no file and no connection open. A press on the box off Cancel waits for its release (or the AES keeps the button held); Cancel is taken when let go over it (5.8). The ST edition is as 1.0 has it. Tests: `make itest` (`ewrender -stream`); `make hatarigui` (browse: Cancel on `/trickle` with its size, Esc on `/chunked`, Esc in the second secure handshake with every connection closed, a link clicked after each, `/site/small.zip` with its size); under FreeMiNT + XaAES `tests/hatari/xaaes_dl.sh` with `build/dltest/EWEB.PRG` (`-DEW_TEST_DL`, the box fed with no network: FAKESTNG doesn't reach Hatari's serial line under FreeMiNT), moved by its title bar, its closer and Esc as Cancel. |
-| What follows 1.3 | **The scripts note and inline SVG, then the FireBee edition and full 32-bit drawing; the ST's slower rows on Sunday** (decided 11 Nov 2026) | After 1.3 (the 4 MB + NVDI memory diet): first the two items left from after 1.0, "this page needs its scripts" on the info line with one click to run them, and inline SVG coloured by the page's CSS classes with `width="100%"` sized to its box; then the focus is the FireBee edition (below) and full 32-bit drawing on every high-performance machine (Screens deeper than the Falcon's: a CT60, a SuperVidel, ARAnyM, not the FireBee alone); then the TT-RAM share setting and the TLS handshake. `EWEBST.PRG` under NVDI on the ST was slower than 1.2 in three of the speed rig's rows (3 pages up 1,510 to 1,755 ms, the home page finished 1,679 to 1,770, Settings closed 95 to 120), all within their times: logged, not holding 1.3 back, and looked at again on Sunday 15 Nov 2026. |
+| What follows 1.3 | **The scripts note and inline SVG, then the FireBee edition and full 32-bit drawing; the ST's slower rows on Sunday** (decided 11 Nov 2026) | After 1.3 (the 4 MB + NVDI memory diet): first the two items left from after 1.0, "this page needs its scripts" on the info line with one click to run them, and inline SVG colored by the page's CSS classes with `width="100%"` sized to its box; then the focus is the FireBee edition (below) and full 32-bit drawing on every high-performance machine (Screens deeper than the Falcon's: a CT60, a SuperVidel, ARAnyM, not the FireBee alone); then the TT-RAM share setting and the TLS handshake. `EWEBST.PRG` under NVDI on the ST was slower than 1.2 in three of the speed rig's rows (3 pages up 1,510 to 1,755 ms, the home page finished 1,679 to 1,770, Settings closed 95 to 120), all within their times: logged, not holding 1.3 back, and looked at again on Sunday 15 Nov 2026. |
 | A FireBee edition | **After the family's UI rework and alignment, for EWeb and EPDF** (decided 9 Nov 2026, through the AERA Orchestrator; AERA-Atari's standards/PARKED.md) | A question to the owner: can EWeb be built for the FireBee (ColdFire V4e)? It could be a third edition: the cross-compiler builds for it (`-mcpu=5475`) and QEMU's `cfv4e` could run its tests and counts; it would need C or ColdFire versions of common's assembly (`crt0.S`, `crash.S`, `inflate_fast.S`, `mont030.S`, `sting.S`, `nf.S`), no DSP (the ST edition's paths), scripts built for the ColdFire's FPU (doubles only, not the 68882's), a check of its screen modes, and a tester with a FireBee (Hatari has no ColdFire). Several days. The owner: decide after 1.0. A FireBee owner offered (9 Nov 2026) to test EWeb and the family's other programs built for the ColdFire and report back: most of the family runs on the FireBee as it is (in its 68000 emulation; EFTP "works really well"), and a ColdFire build would be faster and run natively under FireTOS. The AERA Orchestrator plans common/'s part with EWeb when the time comes (ColdFire versions of its assembly, TLS without the DSP); EWeb's own open point is `EWEBJS.OVL` on the ColdFire's doubles-only FPU. It may not delay the UI work or 1.0. **Decided 10 Nov 2026 (the owner, through the AERA Orchestrator; AERA-Atari 6891fc2, PARKED.md, a written exception to guideline 7.4):** the FireBee build ships in the same release as the others, a third file (ColdFire, `-mcpu=5475`; its name EWeb's to choose) beside `EWEB.PRG` and `EWEBST.PRG`; the release workflow builds all three and the zip carries them; each About box says which build it is; a build started on the wrong machine refuses with an alert, so the ColdFire build's first instructions must be ones a 68030 runs too (common's `cpucheck.c`, EWeb first, as it builds that layer); one Makefile target set: `make dist` makes all three, and with no ColdFire compiler still the other two. Starts after 1.0 and the family's UI rework. The FireBee's systems (firebee.org, through the AERA Orchestrator; AERA-Atari 3a822e8): FireTOS (TOS 4.04 for the ColdFire, with a STinG-compatible network and cf68klib, which emulates the 68k instructions the ColdFire lacks: `EWEB.PRG` runs there today, slowly), FireTOS with FreeMiNT, and EmuTOS for the ColdFire (no cf68klib: only a ColdFire build runs there). So the third file is tested under all three, and has no 68k-only instruction anywhere, common's assembly included. **Numbers to beat** (the AERA Orchestrator, 10 Nov 2026): 1.0's zip carries `firebee/` (`NSBENCH.TTP` on the news page with EWeb's CSS, `EWGET.TTP` fetching https://www.example.com/ twice, `README.TXT`) for the FireBee tester to run under FireTOS's cf68klib; each tool's log starts with the machine block (common's `atari/machine.c` and `guard.S` since 1.3; interrupts off while the guard holds the vectors since 1.2, after a FireBee tester's hang) (the cookies, TOS's version and date, MiNT, the CACR), each read guarded so a refusal says "no answer". |
 | The Gateway's name | **Gateway** (decided 7 Nov 2026; the guidelines' 7.3) | The user sees "Gateway", never "Pi" or "Pi gateway": the status line, Settings > Gateway (Secure until 2 Dec 2026), View > Through the Gateway's browser, the alerts, EWeb's own pages, the help guide and the README. "Raspberry Pi" stays where the hardware is meant (setting it up). The INF keys (`GATE=`, `GATEPORT=`) and the code's names stay; this document keeps the old words where it records what was done then. |
 | Work handed to the Gateway | **Three phases on the status line** (decided 7 Nov 2026; the guidelines' 7.3) | While a page comes through the Gateway the status line says "Sending to the Gateway...", "The Gateway is loading the page..." and "Receiving from the Gateway... N KB" (the proposed words), then what EWeb said before. `http.c` calls common's `conn_phase` (send, wait, receive with the answer's length, done) for every request to the Gateway; `ui/main.c` shows them for the page itself only (not its stylesheets or pictures, whose own progress the status line has), a phase drawn when it changed and the last draw was 100 ms ago or more. EWGET prints them (`Gateway: send N, wait, receive N, done`) and `make itest` checks their order. |
@@ -81,11 +81,11 @@ What follows from it:
 - **Memory is not the problem.** The engine's heap stayed under about 3 MB in these tests. 128 MB of
   TT-RAM is generous for a lean browser.
 - **The FPU helps less than you might hope.** All JavaScript numbers are floating point, so it speeds
-  up script maths. Layout and image decoding can use integer arithmetic, so it doesn't change the
+  up script math. Layout and image decoding can use integer arithmetic, so it doesn't change the
   picture.
 - **The DSP is the more useful helper.** `common/` already uses it for RSA in TLS, and since 18 Oct
   2026 for the handshake's elliptic curves too (below). EWeb's candidates
-  to move there are scaling and dithering images and the colour conversion in JPEG decoding, each
+  to move there are scaling and dithering images and the color conversion in JPEG decoding, each
   measured against the 68030 first.
 - **Engine choice.** QuickJS understands modern JavaScript syntax. Duktape, the engine NetSurf uses,
   stops at ES5, so modern code bundles don't even parse. The engines in real browsers rely on
@@ -325,7 +325,7 @@ AddressSanitizer and UBSan.
 
 Profiled function by function on the 68030 (`tools/prof68k.py`, QEMU's hot-block plugin), most of
 the parse was paid per character: in the data state, tag and attribute names and attribute values,
-Hubbub's tokeniser took one character a turn (a call to the state, a peek at the input, a few tests
+Hubbub's tokenizer took one character a turn (a call to the state, a peek at the input, a few tests
 and an append to a buffer). Three changes to NetSurf's code (`third_party/netsurf/patches`):
 
 - **Runs at once:** where a state would only collect a character, it collects the run up to the
@@ -359,12 +359,12 @@ pages in a single-byte charset gain another 29% (median) from the table.
 (`ewrender -d`), and `tests/input` now also feeds nine single-byte charsets in random chunks and
 checks them against their codecs (`make test`, `make hebtest68k`).
 
-**What is left** on `NEWS.HTM`: Hubbub's tokeniser and tree builder 36%, the heap 17% (Hubbub and
+**What is left** on `NEWS.HTM`: Hubbub's tokenizer and tree builder 36%, the heap 17% (Hubbub and
 the document take blocks for tokens, nodes and attributes), EWeb's document 12%, `memcpy` 9%,
 libparserutils 8%, interning names for the CSS engine 6%. Hubbub's tree reaches EWeb's document
 through a callback for each node and attribute, and its tokens are copied twice on the way. By
 the owner's rule (the fastest code; Decisions) a parser written for EWeb's document is next: the
-HTML Standard's tokeniser and tree construction writing straight into EWeb's nodes, out of one
+HTML Standard's tokenizer and tree construction writing straight into EWeb's nodes, out of one
 arena. It replaces Hubbub only if it is faster on the page set and passes at least the tests
 Hubbub passes; `<template>` and the 2026 changes Hubbub lacks would count for it. (Done the same day:
 EWeb's own HTML parser, below.)
@@ -377,7 +377,7 @@ the HTML Standard's parser (13.2, as of October 2026) written for EWeb's documen
 
 - **The page is decoded once**, before the tokenizer, into one buffer: UTF-8 checked as the WHATWG
   decoder does, four bytes of ASCII at a time; single-byte charsets through a table made from
-  libparserutils' codecs; UTF-16. Newlines are normalised on the way, and the buffer ends in a 0
+  libparserutils' codecs; UTF-16. Newlines are normalized on the way, and the buffer ends in a 0
   that every scanning loop stops at, so a loop is a load and a test.
 - **The tokenizer takes runs**: text up to the next character that matters in its state, a tag or
   attribute name, an attribute value. Text goes to the tree as pointers into the page.
@@ -408,7 +408,7 @@ the HTML Standard's parser (13.2, as of October 2026) written for EWeb's documen
 
 The six it fails need a script engine (`scripted_*.dat`: a script that moves nodes as the page is
 parsed). The same as 68030 code. On the page set, each of the 258 pages comes out as the same tree
-as html5lib's (1.1, Python), but for the comments after `</html>` its serialiser leaves out; two
+as html5lib's (1.1, Python), but for the comments after `</html>` its serializer leaves out; two
 pages' display lists change from Hubbub's, both for the better (ZDNet's comment thread, which
 Hubbub dropped; a form field one pixel to the side). `make fuzz` has it (`fuzz_html`: the charset,
 scripting and a fragment's context from the first byte, and a check that the tree holds
@@ -837,7 +837,7 @@ releases.
     below them, a table or a box of its own goes beside them rather than under, and a context holds
     its floats. HTML's `align=left|right` on `<img>` and `<table>` floats them (and `hspace`,
     `vspace`); a floated or `display: block` picture is a block of its own size (`margin: auto`
-    centres it);
+    centers it);
   - **positioning**: `relative` moves a box and keeps its place; `absolute` takes it out of the
     flow, at `left`, `right` and `top` in its nearest positioned ancestor (the page for `fixed`:
     EWeb has no viewport of its own), else where it would have been; text meant for screen readers
@@ -865,8 +865,8 @@ releases.
     `flex-grow` or taken back by `flex-shrink` (weighted by the base), each within its `min-` and
     `max-width` (an automatic minimum is its longest word), frozen and shared again as the
     specification does; `flex-wrap` (and `wrap-reverse`) into lines, `justify-content` (start, end,
-    centre, the three spaces) and auto margins along a line, `align-items` and `align-self`
-    (stretch, start, end, centre, baseline) across, `align-content` across the lines of a container
+    center, the three spaces) and auto margins along a line, `align-items` and `align-self`
+    (stretch, start, end, center, baseline) across, `align-content` across the lines of a container
     of a set height, `row-gap` and `column-gap`, `order`, `row-reverse`; `flex-direction: column` (and
     `column-reverse`) lays its items down, `flex-grow` sharing a set height's room. An element in a
     flex container is an item of its own; its text goes in an anonymous one;
@@ -887,7 +887,7 @@ releases.
   UBSan, no fault.
 - **The display list and the canvas** (`src/gfx`): the layout gives fills and text runs in device
   pixels (a CSS pixel is 0.8 of the Falcon's at the start); the canvas draws them into memory, a
-  byte a pixel for the planar modes or 16-bit for true colour, which the GEM side copies to the
+  byte a pixel for the planar modes or 16-bit for true color, which the GEM side copies to the
   screen through ST-RAM (the screen can't be fed from TT-RAM).
   Since 19 Oct 2026 (your report: text appeared on the screen line by line) the part to draw is
   drawn whole in memory and copied to the screen in one go, nothing seen half drawn (buffers for
@@ -896,11 +896,11 @@ releases.
   scroll brings in, looks only at the items there; the planes are made 8 pixels at a time from
   tables, 16 pixels alike (most of a page is its background) as all-set or all-clear words, written
   in the screen's own interleaved planes (`vr_trnfm` only for screens of another format); glyphs and
-  true colour's fills a row at a time. A page drawn, on the emulated 32 MHz Falcon (the window,
-  `make hatarigui`'s pages): 16 colours 410-455 ms to 310-365 ms (a long page, 850 to 760), 256
-  colours 585-625 to 560-570, true colour 120-140 to 105-130; the TT in 16 colours 440 to 350, its
+  true color's fills a row at a time. A page drawn, on the emulated 32 MHz Falcon (the window,
+  `make hatarigui`'s pages): 16 colors 410-455 ms to 310-365 ms (a long page, 850 to 760), 256
+  colors 585-625 to 560-570, true color 120-140 to 105-130; the TT in 16 colors 440 to 350, its
   1280 x 960 monochrome 2.6-3.6 s to 1.9-2.0 s. Translucent items are mixed with what is under them
-  since 22 Oct 2026 (Translucent colours and opacity, below).
+  since 22 Oct 2026 (Translucent colors and opacity, below).
 - **Browsing** (`src/browse`): what an address typed means (a URL, a file, or words to search for),
   the page and its stylesheets over HTTP and HTTPS or from the disk, a memory cache (4 MB) for Back
   and for a site's stylesheets (a page that came after a redirect under both addresses), 50 pages
@@ -922,7 +922,7 @@ releases.
   It reads HISTORY.TXT at start, which the first page from the network read before; its pictures
   are decoded each time, not looked for in the disk cache (no `data:` picture is), which would
   open it at every start and write it at every quit. On the
-  emulated Falcon in 256 colours it is shown in 2.0 s (the old start page 1.6 s), most of it the
+  emulated Falcon in 256 colors it is shown in 2.0 s (the old start page 1.6 s), most of it the
   first page's work that any page pays: the UA sheet, the fonts; 4.1 M 68030 instructions to style,
   lay out and draw.
 - **The window** (`EWEB.PRG`, `ui/`, after EFTP's): a toolbar of one row (your layout, 21 Oct 2026,
@@ -930,13 +930,13 @@ releases.
   Reload, Home, Search and Stop, each saying its name on the status bar under the mouse; in the
   platinum look since 24 Oct 2026, your choice of three drawn: graphite shading, light at the top
   with a dark edge, Stop alone red; under the mouse an icon wakes, lit in AERA's copper (your idea,
-  the same day), and one that can't be used is greyed. `tools/mktbicons.py` draws them 16 times
-  bigger and reduces them, in three editions: 256 colours and true colour, shaded (each colour the
+  the same day), and one that can't be used is grayed. `tools/mktbicons.py` draws them 16 times
+  bigger and reduces them, in three editions: 256 colors and true color, shaded (each color the
   screen's nearest when first drawn, so EWeb's palette and TOS's both show copper); the 16 system
-  colours, the shading dithered 2 x 2 and lit in gold; black and white, a white fill with a black
-  edge, greyed dotted and lit inverted, as GEM shows a chosen object. Each icon is a picture with
+  colors, the shading dithered 2 x 2 and lit in gold; black and white, a white fill with a black
+  edge, grayed dotted and lit inverted, as GEM shows a chosen object. Each icon is a picture with
   holes, made into the screen's own form with its mask (ST RAM: 29 KB for the 18 in 256
-  colours, 58 KB in true colour, 14 KB in 16 colours, 4 KB in black and white; kept, each made
+  colors, 58 KB in true color, 14 KB in 16 colors, 4 KB in black and white; kept, each made
   once, only where there is TT RAM: on a machine of ST RAM alone, a 4 MB Falcon or an ST, made
   each time it is drawn, so that memory goes to the pages) and drawn as two
   blits, the mask clearing its pixels and the picture ORed in, the same in every mode; the address beside them, typed into in place; the
@@ -944,30 +944,30 @@ releases.
   foot (your choice of 21 Oct 2026, design C of four drawn: a link's address under the mouse, what a
   load is doing, how a secure page came; and along its foot a line two or three pixels high that
   fills from left to right as a load comes: since 3 Nov 2026 the family's progress bar (the
-  guidelines' 5.9, your decision: common's `progbar`), its colours fixed along its width and shown
-  as it fills, blue from dark navy at the left to light sky blue at the right in 256 colours, pens
-  1 to 15 in order in 16 (less the grey's own), black on any other screen; the status bar's words
-  name the phase (it was a colour a phase before). Each phase has its stretch of the line
+  guidelines' 5.9, your decision: common's `progbar`), its colors fixed along its width and shown
+  as it fills, blue from dark navy at the left to light sky blue at the right in 256 colors, pens
+  1 to 15 in order in 16 (less the gray's own), black on any other screen; the status bar's words
+  name the phase (it was a color a phase before). Each phase has its stretch of the line
   (0-8%, 8-41%, 41-55%, 55-64%, 64-100%); within one it goes on with the bytes that come (never to
   the end, as how much will come isn't known) or with the pictures done; once full it goes a moment
   later. GEM's info line takes only text, so the window has none and draws its own), the
   family's menu bar, About box, shortcuts, right-click menus, VA_START and drag and drop, help,
   iconify and crash report. The page is drawn into memory a band of 32 rows at a time and copied
-  to the screen from ST-RAM: in the planar modes each colour is the screen's nearest (EWeb sets no
-  pens), the bytes made planes and `vr_trnfm`'d; on a monochrome screen fills are greys dithered
+  to the screen from ST-RAM: in the planar modes each color is the screen's nearest (EWeb sets no
+  pens), the bytes made planes and `vr_trnfm`'d; on a monochrome screen fills are grays dithered
   from black and white, and text is black or white by the solid box behind it, not by its own
   brightness (`backdrops` in `src/gfx/canvas.c`, 13 Nov 2026: a light blue link, an orange title,
-  a grey caption, anything from about half bright, came out white on a white page and was gone,
+  a gray caption, anything from about half bright, came out white on a white page and was gone,
   forum.atari-home.de's board names among them; text that hardly differs from its box, white on
-  white, stays hidden as a screen of colours shows it; on a picture it keeps its own pen; worked
+  white, stays hidden as a screen of colors shows it; on a picture it keeps its own pen; worked
   out once a page, about 125 ms on the 8 MHz ST for the news page; `tests/layout/contrast.py`);
-  in true colour the canvas is the screen's own pixels. Scrolling moves what
+  in true color the canvas is the screen's own pixels. Scrolling moves what
   is on the screen and draws only the new rows. While a page loads, the network's waits keep the
   window alive, and Esc, Undo or Stop stop the load, the page before staying.
 - **Dialogs** (the guidelines' 5.6, your decision of 24 Oct 2026: the family's look, with a
   setting): where the AES draws 3D objects every dialog and alert is in its 3D look, by common's
   `dlg_3d` (EWeb's own trees in `ui/dialogs.c`'s `d_end`; the About box and alerts in common's
-  code): the box on the 3D grey, buttons raised, fields white. That is TOS 4,
+  code): the box on the 3D gray, buttons raised, fields white. That is TOS 4,
   MagiC, XaAES, and EmuTOS 1.4 too (its AES has TOS 4's 3D objects); TOS 1 to 3 stay flat.
   There is no setting for it any more (the guidelines' 5.6 of 27 Oct 2026: an AES without 3D
   ignores the flags): the 3D dialogs tick and `DIALOGS3D=` went, and an INF that still has the
@@ -975,16 +975,16 @@ releases.
   in and the dialog stays, Undo cancels (3.5 of 27 Oct, GEM's way, in common's `dlg_do`); in
   the address field Esc puts back the page's address, as in every browser. `make hatarigui`'s
   `dialogs` group shows the Settings and Find on TOS 4.04 and EmuTOS (3D) and the ST's TOS 1.04
-  (flat), Esc emptying Find's field and the Settings' text size, Undo cancelling.
+  (flat), Esc emptying Find's field and the Settings' text size, Undo canceling.
 - **The About box's status lines** (the guidelines' 1.3 of 27 Oct 2026, common's `aboutline.c`):
   the connection ("STinG  •  Direct  •  ready": Direct, Gateway or No gateway; online while a
-  page loads), the screen ("640x480, 256 colours (EWeb's)"), the memory ("TT and ST RAM  •  Free:
+  page loads), the screen ("640x480, 256 colors (EWeb's)"), the memory ("TT and ST RAM  •  Free:
   …"). Whether secure sites' arithmetic is the DSP's or the 68030's is in the log only.
 - **Notifications** (the guidelines' 4.5, common's `notify.c`): under MiNT with BGEM.NG a file
   saved while another program's window is in front says so ("Download finished", its name and
   size; Show tops the window it came in). Elsewhere the status line alone says it, as before.
 - **First timings,** on the emulated Falcon (Hatari 2.4.1, EmuTOS 1.4, a 68030 at 32 MHz with
-  TT-RAM, 640x480 in 16 colours; `EWEB.PRG` logs each page's phases), saved pages from the disk
+  TT-RAM, 640x480 in 16 colors; `EWEB.PRG` logs each page's phases), saved pages from the disk
   without their stylesheets:
 
   | Page | Size | Total | Parse | Style | Layout | Drawn |
@@ -993,7 +993,7 @@ releases.
   | WSJ (10,000 px, 260 links) | 186 KB | 9.49 s | 7.08 s | 0.31 s | 1.50 s | 0.48 s |
 
   The parse was Hubbub's, as measured before (4.15 s on the same BBC page before its UTF-8 copy);
-  EWeb's own parser has replaced it since (below). "Drawn" is the first screen in 16 colours.
+  EWeb's own parser has replaced it since (below). "Drawn" is the first screen in 16 colors.
 - **Checked:** every page of the page set (258) laid out and drawn with AddressSanitizer and UBSan,
   with no fault; `tests/layout` keeps the display lists of three pages (`make test`), and the Hebrew
   test page lays out the same in each encoding; `make itest` loads a page and its stylesheet over
@@ -1002,7 +1002,7 @@ releases.
   URL into a PNG as the Falcon would. `make hatarigui` runs `EWEB.PRG` on emulated Falcons and TTs:
   a site over the network through FAKESTNG, a link clicked with the mouse, Undo, an address typed
   with an anchor, a secure page (the TLS handshake on the emulated 68030 and DSP), Esc stopping a
-  download, and a page in 256 colours, true colour, TT medium and TT monochrome.
+  download, and a page in 256 colors, true color, TT medium and TT monochrome.
 - **The disk** (the guidelines' 6.5, the owner's rule of 18 Oct 2026: every open costs real time on his
   disks). Measured with Hatari's GEMDOS trace (`make hatarifiles`, `tests/hatari/disk_files.py`),
   opens (`Fopen` and `Fcreate`) and lookups (`Fsfirst`) per case:
@@ -1073,10 +1073,10 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
 - **Decoding** (`common/src/pic.c`): straight to the size shown, never whole at the file's size
   (but an interlaced PNG and a GIF, four bytes a pixel while they decode): a shrinking picture is
   averaged, each pixel weighted by its alpha, an enlarged one repeats its pixels. Kept as the
-  Falcon's 16-bit colour with an alpha only when it has one; in true colour drawn as it is, alpha
+  Falcon's 16-bit color with an alpha only when it has one; in true color drawn as it is, alpha
   mixed; in the modes with a palette dithered once (Floyd-Steinberg, serpentine) to the screen's
-  own pens, a colour wanted past the cube's edges finding the pen that lies that way (light blue
-  on 16 colours would otherwise come out grey); monochrome the same with black and white.
+  own pens, a color wanted past the cube's edges finding the pen that lies that way (light blue
+  on 16 colors would otherwise come out gray); monochrome the same with black and white.
 - **JPEG: NetSurf's choice, libjpeg-turbo, over EContact's TJpgDec.** Both measured (68030
   instructions under QEMU, `common/tests/pic`; the times at your DFB1's 5.2 million a second):
 
@@ -1097,13 +1097,13 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   scaler as they are. The decoder's own functions on the 480 x 320 photo (`tools/prof68k.py`):
   22.6 M instructions at its size before, 16.7 M after (3.2 s on the DFB1); shown at 192 x 128,
   10.2 M to 8.9 M. Against a decode in floating point the photo is 38.2 dB (39.2 with the exact
-  IDCT; libjpeg's merged upsampling would save more but makes colour fringes, 31.7 dB, so it isn't
+  IDCT; libjpeg's merged upsampling would save more but makes color fringes, 31.7 dB, so it isn't
   used). The DSP's part is below.
 - **JPEG made faster on the ST's 68000 (20 Oct 2026):** TJpgDec's transform is now the same AAN
   transform in 16-bit arithmetic (each product one `muls.w`; the 68000 has no 32-bit multiply,
   and GCC called a routine for each), at 1/2 and 1/4 scale the coefficients are folded into a
   4 x 4 or 2 x 2 block and only that is transformed (the exact average of each square, which the
-  scaler took before), and the colours come from tables, each chroma sample's terms once for the
+  scaler took before), and the colors come from tables, each chroma sample's terms once for the
   pixels sharing it (AERA-Atari's `third_party/tjpgd/README.txt`). The scaler takes RGB rows,
   divides through a table of reciprocals (`mulu.w`) and copies a row shown at its size; black
   and white has a dither of its own. Its error against libjpeg-turbo's exact decode went down
@@ -1124,20 +1124,20 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
 - **JPEG on the DSP (20 Oct 2026; the owner's rules: the DSP takes what it does faster, and it is
   made fast for the stock Falcon, "as I want others to enjoy this", not for his DFB1X):** the
   first version (0.16) had the 68030 unpack the Huffman codes and the DSP transform and make the
-  colours. The owner's `PICBENCH.LOG`s showed it was the 68030's half that a stock Falcon waited on
+  colors. The owner's `PICBENCH.LOG`s showed it was the 68030's half that a stock Falcon waited on
   (8.49 s on the 68030 alone, 2.57 s with the DSP; at 192 x 128, 5.88 s and 3.11 s), and the
   DSP's that a DFB1X did (2.11 s and 1.10 s). So now the DSP (`common/dsp/jpeg.a56`) decodes a
   baseline JPEG itself: `pic.c` lets libjpeg read the headers and sends the scan's bytes as the DSP
   asks for them, two to a 16-bit port write. The DSP unpacks the Huffman codes (for an AC
   coefficient a 9-bit table, made on the DSP, gives its run, value and length at once when the
-  code and value fit, as libjpeg-turbo's fast path does), dequantises, transforms each block
+  code and value fit, as libjpeg-turbo's fast path does), dequantizes, transforms each block
   straight to n/8 of its size (each pixel the mean of the ones it covers; only the rows and
-  columns a block uses, a block of its DC alone filled at once), makes the colours (the chroma
+  columns a block uses, a block of its DC alone filled at once), makes the colors (the chroma
   repeated over the luma it covers; each channel's bits from a table at Y + its term, libjpeg's
   way, the tables made on the DSP for 5-6-5 or R G B) and sends each MCU's pixels from its host
   interrupt while it decodes the next, so the 68030 reads one while the DSP works on the other.
   The 68030 is left copying bytes in and pixels out. A picture shown smaller the DSP shrinks too
-  (21 Oct 2026; the scaler's centre mapping): each source pixel's R, G and B summed into the box of
+  (21 Oct 2026; the scaler's center mapping): each source pixel's R, G and B summed into the box of
   the pixel shown it falls in (one long word a box: X R << 12 + G, Y B), the boxes that go on into
   the next MCU or row of MCUs carried, the rest sent as their means, rounded as the scaler does: the
   same bytes as the DSP's R G B rows through the scaler (the tests compare them), with only the
@@ -1148,12 +1148,12 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   alone. CMYK JPEGs stay with libjpeg. A progressive (or arithmetic-coded) one (21 Oct 2026) has
   libjpeg read its scans into coefficients on the 68030 (`jpeg_read_coefficients`), and the DSP
   does the rest from them, each block's coefficients sent in zigzag order to the last other than
-  0: the transform, colours and upsampling were two thirds of libjpeg's work on it. The photo saved
+  0: the transform, colors and upsampling were two thirds of libjpeg's work on it. The photo saved
   progressive on Hatari's stock Falcon: 6.78 s on the 68030, 4.38 s with the DSP; shown at 192 x
   128, 5.21 s and 4.21 s. What is left is libjpeg reading the scans (its refinement passes most)
   and the coefficients' trip to the DSP; the scans can't go to the DSP, which hasn't the memory for
   a picture's coefficients. Against Pillow: closer
-  than libjpeg's fast transform for 4:4:4 and grey (its transform is exact), a little further for
+  than libjpeg's fast transform for 4:4:4 and gray (its transform is exact), a little further for
   4:2:0 (it repeats the chroma where libjpeg blends it). The scaler sums a JPEG's rows in 16 bits
   (a third of the memory the five longs of a picture with alpha take), the same pixels a third
   sooner. `PICBENCH.TTP` on Hatari, the release's `PHOTO.JPG` (`tests/bench/mkphoto.py`: 480 x
@@ -1172,7 +1172,7 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   some three times its room there (EPlay's finding, 1 Nov 2026); the stock Falcon's columns are the
   ones to go by, and DSP figures are taken on `Falcon-4` only from then on.
   **A PNG on the DSP (12 Dec 2026, common's, EMail's work for every app that shows PNGs):** an
-  8-bit truecolour PNG, not interlaced, with no `tRNS`, up to 2047 wide, has its rows unfiltered
+  8-bit truecolor PNG, not interlaced, with no `tRNS`, up to 2047 wide, has its rows unfiltered
   and scaled by the DSP (`common/dsp/png.a56`, `pic_dsp_png`), checked against the 68030 at its
   first use (any difference: the 68030 for the session); its data unpacked in pieces (`png.c`'s
   `PNG_PIECE`) by the assembly loop (`common/atari/inflate_fast.S`, `INFLATE_ASM`, ColdFire code in
@@ -1188,17 +1188,17 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   two byte reads a word) and the DSP's own work: the Huffman codes, the transform, and shrinking
   (about 135 cycles a pixel shown and 95 a source pixel, in external memory). `PICDSP=0` (Settings > General) leaves it all to the 68030.
 - **PNG** is fresh (`common/src/png.c`, on the family's inflate: NetSurf uses libpng, a library
-  too big for what it adds here): every colour type and depth, interlaced, `tRNS`; an 800 x 600
+  too big for what it adds here): every color type and depth, interlaced, `tRNS`; an 800 x 600
   PNG decoded at its size, 44 M instructions (8.5 s), shown at 604 x 453, 59 M. **GIF** is
   NetSurf's libnsgif, its first frame (a 48 x 48 GIF, 0.2 M).
 - **Dithering** costs 150 to 210 instructions a pixel on the 68030 (a 192 x 128 picture, 1 s; 16
-  and 256 colours alike, the nearest pens found among a few); true colour has none. Black and white
+  and 256 colors alike, the nearest pens found among a few); true color has none. Black and white
   (two pens) has a loop of its own, on the 68030.
 - **Dithering on the DSP (21 Oct 2026; the owner's rule: the DSP takes what it does faster):** for
-  3 pens or more (a Falcon's 4, 16 and 256 colours) `common/dsp/dither.a56` gives the very pens the
+  3 pens or more (a Falcon's 4, 16 and 256 colors) `common/dsp/dither.a56` gives the very pens the
   68030's dither gives, to the bit (`make testdsp` dithers every test picture both ways, 4, 16 and
-  256 colours, 432 times; the first picture checks it on a known one, some of it clear, and a DSP
-  that differs or stops answering is left alone). The colour each pixel wants is made in the
+  256 colors, 432 times; the first picture checks it on a known one, some of it clear, and a DSP
+  that differs or stops answering is left alone). The color each pixel wants is made in the
   accumulator, as (c - 128) x 2^15 and the error's sixteenths below, so that its limiter clamps it to
   -128..383 as the 68030 does; its pen comes from a near table (32 x 32 x 32 cells, three to a word,
   each worked out the first time it is wanted by the 68030's own search, kept while the program and
@@ -1212,8 +1212,8 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
 
   | The photo dithered | 68030 | with the DSP |
   |---|---|---|
-  | at its size (480 x 320), 16 colours | 9.6 s (6.0 s since 1.22) | 1.14 s |
-  | shown at 192 x 128, 256 colours | 1.74 s (1.11 s since 1.22) | 0.23 s |
+  | at its size (480 x 320), 16 colors | 9.6 s (6.0 s since 1.22) | 1.14 s |
+  | shown at 192 x 128, 256 colors | 1.74 s (1.11 s since 1.22) | 0.23 s |
 
   Since 1.22 (common 2b95810, 18 Nov 2026) the 68030's row dither is a loop its instruction cache
   holds, with a table for 3 or 4 pens, its pens byte for byte the old ones (so the Gateway's `aerapens`
@@ -1261,14 +1261,14 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   as JPEG. The ST edition has none of it (TJpgDec only). Through the Gateway each picture
   is asked for with `X-Gateway-Picture: fit=WIDTH` (the page's width, device pixels): webgate
   decodes one wider than that, or of a kind the Atari can't read, with Pillow, upright as its EXIF
-  says, and sends a baseline JPEG no wider (quality 80; a PNG of 256 colours when it has
+  says, and sends a baseline JPEG no wider (quality 80; a PNG of 256 colors when it has
   transparency or was a GIF or palette PNG), its own size written in it, "webgate natural WxH" in
   the JPEG's first comment or under the keyword `webgate` in a PNG's tEXt before its pixels; EWeb
   (`img.c`) lays it out at that size, so the page is the same either way, and the disk cache keeps
   it with the size in it. A JPEG, PNG or GIF the page can show as it is comes as it is.
-  On a true-colour screen (the Falcon's 16 bits, NVDI's true colour too: no palette, `img_pal`
-  NULL) the request adds `deep=1` (decided 8 Nov 2026: a true-colour screen is treated as one by
-  the Gateway): a picture made smaller keeps all its colours, a PNG not cut
+  On a true-color screen (the Falcon's 16 bits, NVDI's true color too: no palette, `img_pal`
+  NULL) the request adds `deep=1` (decided 8 Nov 2026: a true-color screen is treated as one by
+  the Gateway): a picture made smaller keeps all its colors, a PNG not cut
   to 256 and a JPEG of quality 90. Measured against the same picture fetched directly (ewrender,
   a 640 window, RGB565): a picture no wider than the window is the same to the pixel either way;
   a 1200x360 gradient PNG with transparency shown at the window's width differed in 97.9% of its
@@ -1288,14 +1288,14 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   | machine | a | b | c | d |
   |---|---|---|---|---|
   | ST mono (EWEBST) | 113.0 s, 79 KB | 9.6 s, 38 KB | 6.3 s, 33 KB | ~0.2 s, 46 KB |
-  | ST low, 16 colours | 88.0 s, 43 KB | 8.2 s, 39 KB | 7.6 s, 37 KB | ~0.2 s, 91 KB |
-  | ST medium, 4 colours | 211.5 s, 79 KB | 6.3 s, 27 KB | 5.1 s, 25 KB | ~0.2 s, 46 KB |
-  | stock Falcon, 16 colours (DSP) | 6.6 s, 79 KB | 4.1 s, 75 KB | 3.9 s, 73 KB | ~0.2 s, 186 KB |
-  | stock Falcon, 256 colours (DSP) | 6.7 s, 79 KB | 7.7 s, 147 KB | 7.7 s, 147 KB | ~0.2 s, 372 KB |
+  | ST low, 16 colors | 88.0 s, 43 KB | 8.2 s, 39 KB | 7.6 s, 37 KB | ~0.2 s, 91 KB |
+  | ST medium, 4 colors | 211.5 s, 79 KB | 6.3 s, 27 KB | 5.1 s, 25 KB | ~0.2 s, 46 KB |
+  | stock Falcon, 16 colors (DSP) | 6.6 s, 79 KB | 4.1 s, 75 KB | 3.9 s, 73 KB | ~0.2 s, 186 KB |
+  | stock Falcon, 256 colors (DSP) | 6.7 s, 79 KB | 7.7 s, 147 KB | 7.7 s, 147 KB | ~0.2 s, 372 KB |
 
   With the transfer at 20, 65 and 160 KB/s, d is the fastest on an ST at any speed above 7 KB/s
   (2.5 s in place of 117 s for the four at 20 KB/s in mono); on the stock Falcon d above 30 KB/s at
-  16 colours (c below) and above 45 KB/s at 256 (a below). Inflating on the Atari is what makes b
+  16 colors (c below) and above 45 KB/s at 256 (a below). Inflating on the Atari is what makes b
   and c slow: about 5 KB of deflate a second on the 8 MHz ST, 20 on the 16 MHz 68030. The DSP's
   dither of a PNG was timed on the 68030 by picbench (its DSP check was a JPEG's) until this
   measurement: 0.6 s, not 5.7, as EWEB.PRG does it.
@@ -1314,16 +1314,16 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   Fuzzed with libFuzzer, ASan and UBSan (`make fuzzpens` there), which found a GIF whose frames
   make its canvas far bigger than its header: pic.c now caps it (on the Atari w x h x 4 could
   wrap). EWeb's side (`src/browse`):
-  - **When:** always through the gateway, but in true colour (your decision, 21 Oct 2026, after
+  - **When:** always through the gateway, but in true color (your decision, 21 Oct 2026, after
     0.24 on the DFB1: the Falcon decoding the Gateway's JPEGs took seconds a picture and slowed
     everything; `PENS=1`, as EWeb starts). `PENS=-1` is the measured choice: the ST edition and a
-    68030 without the DSP always, with the DSP when answers come at 30 KB/s or more (16 colours or
+    68030 without the DSP always, with the DSP when answers come at 30 KB/s or more (16 colors or
     fewer) or 45 KB/s (256), from the last answer of 8 KB or more (`browser.rate`); `PENS=0` never
     (`pens_wanted`; ewrender `-Q`).
   - **The request:** `X-Gateway-Picture: fit=W; size=WxH; pens=N; pal=CRC; ed=lj|tj`, `size=` the
     size it is shown when the layout knows it (its width and height given), else the Gateway makes it
     no wider than the page and a picture shown at another size is asked for again at that size
-    (`img_refetch`). `pal=` is the CRC-32 of the screen's colours: webgate keeps the last 16 sent
+    (`img_refetch`). `pal=` is the CRC-32 of the screen's colors: webgate keeps the last 16 sent
     to `http://webgate/palette` (POST, 2 to 256 of R G B), and answers 409 with
     `X-Gateway-Palette: need` for others before it fetches anything; EWeb sends them and asks
     again. Pens are never asked for wider than the page (your decision, 29 Oct 2026): a picture
@@ -1331,21 +1331,21 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
     The page's pictures are named to webgate ahead of time except webgate's own (live view's
     screen).
   - **The answer:** `application/x-aera-pens`, `EWPN`: 1, the bits a pen, flags (1: a mask), N - 1;
-    width, height, the picture's own width and height; the colours' CRC; the pens a row at a time,
+    width, height, the picture's own width and height; the colors' CRC; the pens a row at a time,
     packed, high bits first; then a bit a pixel where it is shown (alpha 128 or more, where the
     canvas draws a pen). Its length is checked against its head before anything is made of it.
     `img.c` only unpacks it (`pentest`). A WebP, AVIF or a photo its EXIF says is turned is made
     a PNG on the Gateway first (upright, nothing lost), then pens.
   - **The cache:** the answer is kept in the disk cache under its address and the pens asked for
     (`#pens=N,CRC,WxH`), so another screen's or size's pens are never taken for these; a mode
-    change (other colours) asks the Gateway again, as does a window of another width. The text size
+    change (other colors) asks the Gateway again, as does a window of another width. The text size
     changes nothing.
   - **Without aerapens** on the Gateway, webgate answers as before (JPEG or PNG), and EWeb takes
     either: nothing breaks while the Gateway hasn't it. `make itest` checks the pens through webgate are
     the pens decoded here, to the pixel, and the cache by the pens asked for (aerapens behind a
     socket as on the Gateway: `tests/net/penssock.py`); `make hatarigui`'s ST case takes them through
     the gateway on the emulated ST.
-- **The text size** (Larger text, Smaller text, ^+ ^- ^0; `ZOOM=`, per cent) changes the text
+- **The text size** (Larger text, Smaller text, ^+ ^- ^0; `ZOOM=`, percent) changes the text
   alone since 21 Oct 2026 (before, the whole page): fonts and line heights (`LAYOUT_OPT.text`), not
   lengths or pictures, so the pictures keep their size and the pixels decoded for it, the page its
   width in CSS pixels (the same `srcset` choices and media queries), and nothing is fetched or
@@ -1363,7 +1363,7 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   layers (the top one is drawn: CSS gradients, below), `background-attachment: fixed` (drawn as
   `scroll`), `background-origin`, `space` and `round` (drawn as `repeat`), pictures in inline boxes'
   backgrounds, `list-style-image`. `background-clip` stops the picture at the box it names since 22
-  Oct 2026, as it stops the colour.
+  Oct 2026, as it stops the color.
 - **Off on a slow line:** View > Show pictures (`PICTURES=` in `EWEB.INF`): pages show their
   pictures' alt text instead.
 - **Checked:** `common/tests/pic` (PngSuite, libjpeg-turbo's and libnsgif's test pictures and more
@@ -1371,7 +1371,7 @@ EContact: `common/src/pic.c` and its decoders, which EContact's photos can move 
   AddressSanitizer and UBSan, and the same bytes from the 68030 builds); `make itest` (a page of
   pictures over HTTP: sizes, the page laid out again, a missing one, a picture on its own); `make
   hatarigui` (the page of pictures over the network, scrolled while they come, and from the disk in
-  256 colours, true colour, TT medium and TT monochrome). The rig found a fault in the family's
+  256 colors, true color, TT medium and TT monochrome). The rig found a fault in the family's
   FAKESTNG: a connection's number used again at once (a page stopped with Esc, then the next) got
   the last of the old connection's data; fixed in AERA-Atari.
 
@@ -1552,7 +1552,7 @@ its own to the protocol. The host is the Gateway setting (`opt.gate`; no new fie
 `library_open` before the dialog only where 300 KB stay free beside it, given back when the dialog
 closes, and loaded again for the store, so the memory a download needs is what it was. A file for
 the Library is written to `lib\SAVE.TMP` as for the disk and stored from there (`library_finish`),
-then deleted. On the stock 4 MB Falcon in 256 colours the page kept off the screen (`win_pic_drop`)
+then deleted. On the stock 4 MB Falcon in 256 colors the page kept off the screen (`win_pic_drop`)
 is given back for the store when the overlay would not fit beside it (503 KB free at the dialog,
 under the floor after it; made again at rest). Not in the ST edition (frozen).
 
@@ -1666,8 +1666,8 @@ holds pictures ready to show.
   server.
 - **Pictures as the screen shows them.** Decoding is what takes the time on the Atari (a 480×320
   JPEG 3.1 s on the emulated Falcon, 800×600 PNG 15.4 s), so the pixels made for the screen are
-  kept too: at each size a page shows a picture at, for each palette (the 256-colour pens, 16, mono,
-  true colour), under a key made of two sums of the file, its length, the size and the palette, so
+  kept too: at each size a page shows a picture at, for each palette (the 256-color pens, 16, mono,
+  true color), under a key made of two sums of the file, its length, the size and the palette, so
   the same picture from another address, or from the disk, finds them. Only for 64×64 and over (a
   smaller one decodes in about the time it takes to read). They are EWeb's own data in the pack,
   fresh for a year, until the ring comes round to them. The picture is fetched as before
@@ -1679,11 +1679,11 @@ holds pictures ready to show.
   (`dc_stub`; img.c's `record_save`: "EWFS", its kind, size, the file's two sums and length, 24
   bytes), its address, dates and validators as they were: fresh, it is shown from the record
   and the pixels kept; stale, it is asked about with its validator, a 304 the record again.
-  A size or a palette not kept (another window width, 16 colours after 256) asks for the file
+  A size or a palette not kept (another window width, 16 colors after 256) asks for the file
   whole (`img_refetch`, `fetch_whole`), decoded and kept again. Only a picture's fetch takes a
   record from the cache: a page or a file saved from that address is fetched. A picture
   decoded each time (shown smaller than 64×64) keeps its file, and pens from the Gateway are kept
-  once as before. Measured the same way, three pages of 24 photos (5 MB of JPEGs, 256 colours):
+  once as before. Measured the same way, three pages of 24 photos (5 MB of JPEGs, 256 colors):
   written in the first run 7.5 MB before, 1.5 MB now; read back in the next run, page by page,
   2.1 to 2.2 MB before, 0.45 to 0.48 MB now. `make itest` (`freshpics.html`, its pictures kept an
   hour): four records in the pack and none of the decoded files, the GIF's file kept; the next
@@ -1707,7 +1707,7 @@ holds pictures ready to show.
   more than that, so its first pictures were gone by its last, and gone again on the next visit),
   2 MB on a machine without TT RAM.
 
-**Measured** on the emulated Falcon in 256 colours (`make hatarigui`, `PICS.HTM` from the disk,
+**Measured** on the emulated Falcon in 256 colors (`make hatarigui`, `PICS.HTM` from the disk,
 then the next run on the same disk): the five pictures took 20.7 s to decode and dither, and 0.25 s
 from the cache (the small animated GIF, decoded each time, 0.16 s of it): the 800×600 PNG 15.4 s
 against 0.07 s.
@@ -1786,10 +1786,10 @@ as a picture's are (the HTML Standard, 15.4.3; `hints` in `src/doc/doc.c`,
 `tests/layout/pictures.html`), so live view's picture is asked for once, at the size it is shown;
 without them EWeb guessed, and asked again at the right size: a second shot of the Gateway's screen.
 **Fully decoded** (decided 30 Oct 2026: no decoding time on the ST): the picture comes as the
-screen's pens, like every picture through the Gateway, when webgate honours `X-Gateway-Picture` on
+screen's pens, like every picture through the Gateway, when webgate honors `X-Gateway-Picture` on
 `/live/shot.jpg` (AERA-Gateway 1.17: tested with a stand-in, the pens made at 792×1680, the same
 as EWeb's own decode to the bit, 3 ms to show; `make itest` checks them). Pens are bigger than the JPEG: a byte a
-pixel at 256 colours (1.3 MB for 792×1680), half that at 16, an eighth in mono, against
+pixel at 256 colors (1.3 MB for 792×1680), half that at 16, an eighth in mono, against
 140–260 KB of JPEG that the Falcon's DSP would decode in seconds and an ST in minutes.
 
 ## Presses in a snapshot (7 Dec 2026)
@@ -1932,13 +1932,13 @@ slowly (never brighter than the A's shadow side, so they don't take the eye). It
 page or its pictures come, a frame each 110 ms from the network's waits and the decoders' polls;
 at rest it is the A alone.
 
-`tools/mkthrobber.py` draws it at 8 times the size and puts it on the Falcon's own colours, written
+`tools/mkthrobber.py` draws it at 8 times the size and puts it on the Falcon's own colors, written
 as `ui/throbber.h`: 16 frames of 30 x 30, the toolbar's height (30 x 15 on the 200-line screens;
 40 x 40 until the toolbar became one row, 21 Oct 2026, when black and white lost its dither and
 its star field, which left no A at that size) in three editions,
-TOS 4.04's 256-colour palette for 256 colours and true colour (gold, bronze and copper from its hue
-wheel, an ordered dither so the still A doesn't shimmer as the star moves), its 16 system colours,
-and black and white (monochrome and 4 colours). An edition's frames are deflated together (210
+TOS 4.04's 256-color palette for 256 colors and true color (gold, bronze and copper from its hue
+wheel, an ordered dither so the still A doesn't shimmer as the star moves), its 16 system colors,
+and black and white (monochrome and 4 colors). An edition's frames are deflated together (210
 to 1080 bytes), and so are the toolbar's icons (`tools/mktbicons.py`): each deflated on its own,
 an 8 MHz ST built a Huffman table for each, 70 ms a frame (53,000 instructions to unpack 85
 bytes), 1.1 s of the home page's 10.5 while the throbber first went round; together, 0.2 s once
@@ -1946,15 +1946,15 @@ bytes), 1.1 s of the home page's 10.5 while the throbber first went round; toget
 and kept until all are made; a frame is made into the screen's own form in ST
 RAM (`scr_rgb_dev`, `ui/screen.c`) the first time it is shown, then copied from there (`vro_cpyfm`): making one took 150 ms
 on an 8 MHz ST, longer than a frame lasts, and slowed a picture's decoding by as much. The 16
-frames take 3.8 KB in monochrome, 30 KB in 256 colours; without the memory, each frame is drawn
+frames take 3.8 KB in monochrome, 30 KB in 256 colors; without the memory, each frame is drawn
 as it comes, as the page is (`scr_rgb`). The
-editions are 17 KB of `EWEB.PRG` and 5.5 KB of `EWEBST.PRG` (no 256-colour or 480-line 16-colour
+editions are 17 KB of `EWEB.PRG` and 5.5 KB of `EWEBST.PRG` (no 256-color or 480-line 16-color
 one there; with its code, the ST edition grew by 7 KB).
 
 **The 1 MB ST** had 188 KB free at the start with the picture cache, and showed the pictures page
 blank (190.9 KB was enough before it): it is at the edge, and each addition counts. The cookie
 file's buffers for encrypting and decrypting values (12 KB) are now taken only while they are read
-or written, and the planes table for 256 colours (8 KB) only on such a screen: 203.6 KB free
+or written, and the planes table for 256 colors (8 KB) only on such a screen: 203.6 KB free
 without the throbber, about 197 KB with it, and the pictures page shows again.
 
 **On the 4 MB ST since 23 Oct 2026** (the 1 MB ST dropped, Decisions): what the 1 MB ST couldn't
@@ -2032,18 +2032,18 @@ the DOM grows past "lean".
 - **`<noscript>`** is shown when scripts don't run: the HTML Standard hides it only with scripting.
   EWeb's UA sheet hid it always, so pages lost their no-script versions; now a page whose scripts
   run parses it as text and hides it, and every other page shows it.
-- **Only with an FPU** (a change to the design's "a build without the FPU runs JavaScript's maths in
+- **Only with an FPU** (a change to the design's "a build without the FPU runs JavaScript's math in
   software"): QuickJS is built with `-m68881`, as every JavaScript number is a double and libgcc's
   soft-float routines for the 68000 family are position-independent code that EWeb's freestanding
   link can't take. `EWEB.PRG` runs scripts when the `_FPU` cookie says there is one (the DFB1's
   68882, a TT's, a Falcon with an FPU card), and has no FPU instruction outside `src/js`, QuickJS and
-  its maths, so it runs as before on a Falcon without one. A soft-float build (EWeb's own double
-  routines) is possible later if Falcons without an FPU should have scripts. The maths are musl's
+  its math, so it runs as before on a Falcon without one. A soft-float build (EWeb's own double
+  routines) is possible later if Falcons without an FPU should have scripts. The math are musl's
   (common's `third_party/libm`), the C library calls QuickJS needs beyond common's `atari/js_libc.c`.
   The ST edition has none of it (`js_none.c`; 1.8 KB more than before, for the layout's and forms'
   shared changes).
 - **Size:** 874 KB of `EWEB.PRG`'s 1.62 MB of code: QuickJS 764 KB (the engine 667, Unicode's
-  tables 55, regular expressions 26, number formatting 11, the rest 4), musl's maths 41 KB, the DOM
+  tables 55, regular expressions 26, number formatting 11, the rest 4), musl's math 41 KB, the DOM
   and the rest of `src/js` 69 KB (the design's estimate for QuickJS was about 800 KB).
 
 Tested by `make test` (`tests/js/run.py`: pages whose scripts check themselves and whose results
@@ -2109,7 +2109,7 @@ real public share (the sites `gdrive-sample`, `gdrive-folder`, `dropbox-folder`,
   to Box's file); sizes past 2 GB in GB or TB (a 68030's `long` holds no more). Box's Download all is
   a zip made through its API by its scripts, so there is none. Tried on the USDA's NAIP folder
   (`nrcs.app.box.com/v/naip`: the sites `box-folder`, `box-files`).
-Laid out from 320 pixels wide, read in 16 colours.
+Laid out from 320 pixels wide, read in 16 colors.
 
 **Tailwind's utilities made by EWeb (26 Nov 2026).** Without the compiler such a page had none of
 Tailwind's styles (atariuptodate.de's header and menus came as plain lists). EWeb now writes the
@@ -2119,12 +2119,12 @@ page whose head loads `cdn.tailwindcss.com`, from its elements' classes and the 
 `sm:` to `2xl:`, `dark:`, `hover:` and the other states, `group-hover:`, `rtl:`; `!`; arbitrary
 values) and given Tailwind's own rule: the data is Tailwind 3.4.17's (MIT), kept in
 `src/css/tw.txt` by `tools/mktw.py --from-tailwind` (node and Tailwind, once, never at build time)
-as what EWeb's CSS engine reads: its base sheet, the palette and 16 colour families, 114 families of
+as what EWeb's CSS engine reads: its base sheet, the palette and 16 color families, 114 families of
 the theme's scales, 315 single rules; `build/gen/tw_data.h` is made from it, packed (raw DEFLATE:
 42.6 KB of tables in 9.7 KB of `EWEB.PRG`), and `tw_load` unpacks it on the first such page and keeps it.
 On the Atari Tailwind's part is `EWEBTW.OVL`, a file of its own beside `EWEB.PRG` (decided 27 Nov 2026):
 in the program it took 41 KB of 1.27's growth's place in a stock 4 MB Falcon's ST RAM, and with 41 KB
-less free under NVDI in 256 colours EWeb kept one page fewer, so Back, the About box and Settings
+less free under NVDI in 256 colors EWeb kept one page fewer, so Back, the About box and Settings
 closed and a page scrolled were 10 to 25 ms slower than 1.26 (the paired speed run; without the
 Tailwind code they were 1.26's). The overlay is made as `EWEBJS.OVL` is (common's `tools/mkovl.py --tag EWTI --list tw_imports`,
 `atari/tw_ovl.c`'s loader): 68020 to 68060 code, so one file serves `EWEB.PRG` and `EWEB60.PRG`,
@@ -2161,7 +2161,7 @@ What EWeb does now:
   (`-fcallgraph-info=su`): 1.5 KB under the layout, and 5 KB under it for a picture's address. Every
   walk that follows a page's depth checks it (`EC_DEEP()`): the layout (blocks, tables, flex, grid,
   floats, inline content, measuring, the box fix-up), the parser's clone, the forms' text, the
-  scripts' serialising, cloning and text, the stylesheet's nested `:is()` and `@supports`. What is
+  scripts' serializing, cloning and text, the stylesheet's nested `:is()` and `@supports`. What is
   deeper is left out; the log says `deep`, the status line "Part of this page is nested too deeply to
   show." The cascade stops 14 KB above the floor, as more goes under each element it styles (12.5 KB:
   `cascade_style`, a `var()` or `grid-template-areas` value) while its own recursion takes 176 bytes
@@ -2274,7 +2274,7 @@ Now `doc_sheets` (`src/doc/doc.c`) does as the HTML Standard says (4.2.4, 4.2.6)
 "add a CSS style sheet":
 - **Media:** the attribute "matches the environment" by the CSS engine's own media queries
   (`ec_media_ok`, Media Queries 4: types, `not` and `only`, features, ranges, three-valued logic),
-  against the very screen `@media` blocks see (the window's width in CSS pixels, 16-bit colour,
+  against the very screen `@media` blocks see (the window's width in CSS pixels, 16-bit color,
   and so on); none, empty or white space is all. `screen`, `all` and `print`, nine in ten of the
   page set's 673 media attributes, are told without the engine's tokens.
 - **Type:** a `<style>`'s none, empty or `text/css` in any case; a `<link>`'s none, empty (as
@@ -2350,7 +2350,7 @@ otherwise). With the sheets' memory an arena of their own, measured again in one
 before, 1,575.8 M after (+0.04%, the median page +2.7 K, every page within 55 K); the media
 attribute's text test, in that run, 1,575.9 M (so -0.01% in all). `make test` has
 `tests/layout/media.html` (print, a wide and a narrow screen, `em`, `SCREEN`, `not screen`,
-`small`, an empty media, a list, orientation and colour, alternate (of another set, of the
+`small`, an empty media, a list, orientation and color, alternate (of another set, of the
 preferred one named after it, untitled), disabled, types, two sets, one linked in the body),
 `tests/layout/resize.html` (built at 760 CSS px, the window made 500, 760 and 500: the list as a
 page built at 500 has it), `tests/css/cases.txt`'s widths (`@span`, `@width`) and memory (`@again`:
@@ -2366,7 +2366,7 @@ pictures page with the tables page still shown.
 ## Encodings: pages that name none, and a choice by hand (22 Oct 2026)
 
 A page that named no encoding (no BOM, no charset in Content-Type, no `<meta>` in its first 1,024
-bytes) was read as Windows-1252, so an unlabelled UTF-8 page showed `Ã©` for `é` and Hebrew as
+bytes) was read as Windows-1252, so an unlabeled UTF-8 page showed `Ã©` for `é` and Hebrew as
 Latin letters, and so did a text file; a text file on the disk was read as a page (its `<` a tag);
 nothing let the user say better; and a link's query was sent in UTF-8 whatever the page's encoding.
 Now EWeb does as the HTML Standard and the URL Standard say:
@@ -2381,7 +2381,7 @@ Now EWeb does as the HTML Standard and the URL Standard say:
   HTTP answer's, then the prescan (all certain but the prescan's, as before); then, when nothing
   named one, UTF-8 if the bytes are (step 8, whose note singles UTF-8 out), else the locale's
   default (step 9), both tentative, so a `<meta>` further on still says. The detection is the UTF-8
-  decoder itself: an unlabelled page is read as UTF-8, and the first byte UTF-8 can't have stops
+  decoder itself: an unlabeled page is read as UTF-8, and the first byte UTF-8 can't have stops
   it and the page is read again in the default (in a Windows-1255 or -1252 page mostly its first
   letter beyond ASCII, so little is read twice). A page that is ASCII throughout is the same text in
   either and takes the default's name, which its forms and links use. A sequence cut short at the
@@ -2469,8 +2469,8 @@ Windows-1252 and ISO-8859-2, Hebrew's queries, U+FFFD and bytes that aren't UTF-
 against a plain validator on 20,000 random pages), `tests/forms/cases.txt` (`accept-charset`, its
 labels, U+FFFD, U+05BA and a C1 control in Windows-1255), `tests/layout/run.py` (the Hebrew page the
 same in six encodings, two with no label: UTF-8 found, Windows-1255 chosen by hand; visual Hebrew
-drawn as the same text in logical order; a text file); `make itest` `/site/enc/` (UTF-8 unlabelled;
-Windows-1255 unlabelled as `localhost`, as `hebrew.il` through `EW_HOSTS`, the host build's name
+drawn as the same text in logical order; a text file); `make itest` `/site/enc/` (UTF-8 unlabeled;
+Windows-1255 unlabeled as `localhost`, as `hebrew.il` through `EW_HOSTS`, the host build's name
 table, and chosen by hand, kept for Back; its link's query and its form in Windows-1255; a text
 file; the queries a page's pictures (one with 0xCA and 0x81), sheet, CSS `url()`s, `fetch()` and
 XMLHttpRequest send, as the server got them); `make hatarigui`'s `browse` View > Encoding... on the
@@ -2523,7 +2523,7 @@ unpacked and saved as a tar under its `.GZ` name. Now:
   are in and its body not yet (`HTTPREQ.head`, called by the HTTP client for a 2xx answer). The
   connection waits meanwhile (STinG holds what comes, and the server waits for its window), and
   the file is made only then: an answer that is an error leaves no empty file behind (until now
-  the file was made first, and removed), and Cancel ends the request (`BRS_CANCELLED`, nothing
+  the file was made first, and removed), and Cancel ends the request (`BRS_CANCELED`, nothing
   said). A server waits only so long: nginx's `send_timeout` and Apache's `Timeout` end a
   connection that takes nothing for 60 s, so a file bigger than STinG's window was lost when the
   selector stayed up longer (choosing a folder, a floppy). So when the connection is lost once the
@@ -2591,42 +2591,42 @@ page that says `inline` kept by the disk cache, a file named by `inline` not; a 
 after the file selector outlasted its server); `make hatarigui`'s `browse` (the file selector
 offering the server's name, and an `<a download>` clicked, on the emulated Falcon).
 
-## Translucent colours and opacity (22 Oct 2026)
+## Translucent colors and opacity (22 Oct 2026)
 
-The CSS engine kept every colour's alpha (`rgba()`, `hsla()`, `#rrggbbaa`, `#rgba`, `transparent`)
+The CSS engine kept every color's alpha (`rgba()`, `hsla()`, `#rrggbbaa`, `#rgba`, `transparent`)
 and computed `opacity`, but the layout threw both away: a translucent background or border was
 painted solid (Bootstrap's card caps, `rgba(0,0,0,.03)`, and Pico's table stripes came out dark),
 `color: transparent` text was drawn black, a translucent overlay hid what was under it, and
 `opacity: 0` content (fading menus, hidden overlays, inputs laid invisibly over a styled button)
 showed. Now, after CSS Color 4:
 
-- **Alpha** is kept from the computed colour to the screen: the display list's colour is
+- **Alpha** is kept from the computed color to the screen: the display list's color is
   `0xAARRGGBB`, for backgrounds, the four borders, text and its decorations, form controls' text and
   frames, list markers and pictures. Alpha 0 draws nothing. Two inline backgrounds one in another
-  make one colour at layout time (source-over, Compositing and Blending 1), so a run is still one
+  make one color at layout time (source-over, Compositing and Blending 1), so a run is still one
   fill; a translucent canvas background is shown on white, as browsers do, and painted once (the
-  root's or the body's box, whichever gave the canvas its colour, doesn't paint it again: CSS
-  Backgrounds 3, The Canvas Background). A block's background colour stops at the box
+  root's or the body's box, whichever gave the canvas its color, doesn't paint it again: CSS
+  Backgrounds 3, The Canvas Background). A block's background color stops at the box
   `background-clip` names (border, padding or content box), which shows with translucent borders
   (Bootstrap's modals and menus: `padding-box`).
-- **Text of a transparent colour that the page shows another way**, with a paint EWeb doesn't draw,
-  is drawn in that paint's colour rather than not at all (browsers show it; before translucency
+- **Text of a transparent color that the page shows another way**, with a paint EWeb doesn't draw,
+  is drawn in that paint's color rather than not at all (browsers show it; before translucency
   EWeb drew it black), the first it has of: a background through the text (`background-clip: text`,
-  Tailwind's gradient headings: the gradient's first colour that shows, or the background colour;
-  a picture, or a gradient EWeb can't compute: the text's own colour, solid), its outline
-  (`-webkit-text-stroke`) and its shadow (`text-shadow`, the first one's colour: recoloured text,
+  Tailwind's gradient headings: the gradient's first color that shows, or the background color;
+  a picture, or a gradient EWeb can't compute: the text's own color, solid), its outline
+  (`-webkit-text-stroke`) and its shadow (`text-shadow`, the first one's color: recolored text,
   an input's hidden caret). The background and the outline are what the glyphs show; a shadow is
   under them, offset, blurred, often faint, and inherited, so taken first it drew gradient headings
-  with a soft shadow at its 10% black (in 16 colours not at all). `background-clip: text` never
+  with a soft shadow at its 10% black (in 16 colors not at all). `background-clip: text` never
   leaves the text undrawn: pages don't hide text so, and its gradient often fails to compute here
   (Tailwind 4 makes it of custom properties that only `@property`, which EWeb doesn't read, starts:
   its `var()` is invalid at computed-value time and the image `none`). For this the CSS engine now
   computes `background-clip` (and `-webkit-background-clip`, and the `background` shorthand's box),
-  `text-shadow` (the first shadow's colour), `-webkit-text-stroke-width` and `-color`, and keeps a
-  gradient's first colour; none of them is drawn otherwise. Text a picture replaces (`color:
-  transparent` over a `url()` background) stays undrawn. A legacy colour attribute of `transparent`
+  `text-shadow` (the first shadow's color), `-webkit-text-stroke-width` and `-color`, and keeps a
+  gradient's first color; none of them is drawn otherwise. Text a picture replaces (`color:
+  transparent` over a `url()` background) stays undrawn. A legacy color attribute of `transparent`
   (`<font color>`, `<body text>`) is turned down, as the HTML Standard's rules for parsing a legacy
-  colour value say, so the text keeps the colour it inherits.
+  color value say, so the text keeps the color it inherits.
 - **Opacity** (Transparency: the opacity property) isn't inherited, but applies to the element and
   everything in it as a group, clamped to 0..1. EWeb multiplies it into each item the group draws
   rather than drawing the group off screen and mixing it in. Your rules decide it (the fastest code,
@@ -2667,104 +2667,104 @@ showed. Now, after CSS Color 4:
   the most common way opacity removes content, and EWeb's default is scripts off: the markers above
   are the common ones, kept short so as not to show what pages really hide.
 - **Form controls**: a control's text (its value, a button's label, a list's choice, the caret,
-  whose `caret-color` is the text's) is drawn at its colour's alpha; the rest of it (its frame, a
+  whose `caret-color` is the text's) is drawn at its color's alpha; the rest of it (its frame, a
   box's tick and a button's dot, a placeholder, the keyboard's frame) at the control's opacity, as
-  browsers draw those in colours of their own, so `color: transparent` on a control or an ancestor
+  browsers draw those in colors of their own, so `color: transparent` on a control or an ancestor
   doesn't hide a checkbox's state or a radio button.
 - **Drawing** (`src/gfx/canvas.c`): an item less than solid is mixed with what is already drawn
-  under it, in every mode, rather than with the colour the layout knows is behind it (the cheaper
+  under it, in every mode, rather than with the color the layout knows is behind it (the cheaper
   way the audit offered): only reading back shows what is under a translucent cover, text and
   pictures included, and it is nearly as quick.
-  - True colour: each pixel read back and mixed in 32nds (the 5-6-5 parts spread out in a long, one
+  - True color: each pixel read back and mixed in 32nds (the 5-6-5 parts spread out in a long, one
     multiply), two pixels a long, a long as the last one taking the last one's result (what is under
-    is mostly one colour), a pixel as the last one likewise.
-  - 4, 16 and 256 colours: a pen's colour comes from the screen's own palette (`ui/screen.c` reads
+    is mostly one color), a pixel as the last one likewise.
+  - 4, 16 and 256 colors: a pen's color comes from the screen's own palette (`ui/screen.c` reads
     it from the VDI already), mixed, and the screen's nearest pen taken, once per pen for each
-    colour and alpha; then a pixel is a look-up in a table of 256 (`mix_to[]`, an array the 68030's
+    color and alpha; then a pixel is a look-up in a table of 256 (`mix_to[]`, an array the 68030's
     code indexes in one instruction, not through a pointer), four pixels a long where they are
-    alike. What each colour's pens became is kept for the last four colours (two in the ST
-    edition): a change of colour takes out of the table only the pens the last one put in and puts
-    back those the next one had, so runs in a few translucent colours one after another (Material's
+    alike. What each color's pens became is kept for the last four colors (two in the ST
+    edition): a change of color takes out of the table only the pens the last one put in and puts
+    back those the next one had, so runs in a few translucent colors one after another (Material's
     `.87` titles beside `.54` text, muted text beside links) neither empty the whole table nor work
-    the pens out again (the review's 3,000 runs alternating two translucent colours, 16 colours:
-    22.46 M instructions of drawing to 20.90 M, one colour 21.48 M to 20.79 M).
-  - Monochrome: a translucent fill's mix is patterned as solid fills are (the greys of black and
+    the pens out again (the review's 3,000 runs alternating two translucent colors, 16 colors:
+    22.46 M instructions of drawing to 20.90 M, one color 21.48 M to 20.79 M).
+  - Monochrome: a translucent fill's mix is patterned as solid fills are (the grays of black and
     white, fixed to the page); text takes the nearest of black and white.
-  - Pictures at an opacity: mixed per pixel in true colour; with a palette, an ordered pattern (4 x
+  - Pictures at an opacity: mixed per pixel in true color; with a palette, an ordered pattern (4 x
     4, fixed to the page) draws the share of their pixels the opacity says, as mixing two pens has
     no cheap table (65,536 pairs).
-  - The ST edition draws the same way; it keeps 16 pens for each of two colours (its screens have
+  - The ST edition draws the same way; it keeps 16 pens for each of two colors (its screens have
     no more; with more, what isn't kept is worked out again), 0.6 KB in all (the Falcon's 2.6 KB).
   - Each depth has its own loops for a cover (8 bits a look-up a pixel, 16 bits a mix), and a
     glyph's mixing loop takes its depth once a glyph: the dearest case below, a translucent cover
-    over a whole page, 16 colours 36.7 M to 31.1 M instructions, true colour 65.1 M to 56.9 M.
-- **Limits:** a mix is the screen's nearest pen, so on a screen of few colours a tint of a few per
-  cent vanishes (as near as makes no difference), TOS's 256 colours have no pale pink for half red
-  on light grey (a grey is nearest), and with 4 colours half black on white is black. Group opacity
+    over a whole page, 16 colors 36.7 M to 31.1 M instructions, true color 65.1 M to 56.9 M.
+- **Limits:** a mix is the screen's nearest pen, so on a screen of few colors a tint of a few per
+  cent vanishes (as near as makes no difference), TOS's 256 colors have no pale pink for half red
+  on light gray (a gray is nearest), and with 4 colors half black on white is black. Group opacity
   is approximate where a group's items overlap (above). Text at a low alpha may vanish on a
   monochrome screen.
 - **Measured** with `build/m68k/drawbench` (new, `tests/bench/drawbench.c`: a page laid out and
-  drawn as `EWEB.PRG` does, 400 rows at a time, at 8 bits in 16 colours or at 16, counted with
+  drawn as `EWEB.PRG` does, 400 rows at a time, at 8 bits in 16 colors or at 16, counted with
   `tools/count68k.sh`), before and after, on 29 pages of the page set alone and with each of its two
   sheets (87): the layout 0.34% fewer instructions (the CSS engine, the same code in both, differed
   by up to 1% a page between the two builds: no more than the noise), the drawing 0.04% fewer in 16
-  colours and 0.02% fewer in true colour (pages with translucent items up to 1.3% and 2.5% more, one
+  colors and 0.02% fewer in true color (pages with translucent items up to 1.3% and 2.5% more, one
   8.6% fewer as what has no alpha isn't drawn now); solid text's glyph loops are kept apart from the
   mixing ones, so they cost what they did. The dearest case, a translucent cover over a whole page
-  (the news page without its sheet, 608 x 8,000): 16 colours 21.0 M to 36.7 M instructions (3.2 more
-  a pixel), true colour 44.9 M to 65.1 M (4.2 more), so a screenful (608 x 400) of cover costs 0.8 M
+  (the news page without its sheet, 608 x 8,000): 16 colors 21.0 M to 36.7 M instructions (3.2 more
+  a pixel), true color 44.9 M to 65.1 M (4.2 more), so a screenful (608 x 400) of cover costs 0.8 M
   and 1.0 M more, 0.15 to 0.2 s on the DFB1; since each depth has its own loops, 31.1 M and 56.9 M
   (2.1 and 2.5 more a pixel, a screenful 0.5 M and 0.6 M). All
-  its text at alpha .75: 19.3 M to 21.3 M (16 colours), 33.1 M to 35.5 M (true colour); everything in
+  its text at alpha .75: 19.3 M to 21.3 M (16 colors), 33.1 M to 35.5 M (true color); everything in
   it at opacity .5: 21.5 M and 35.6 M (19.3 M and 33.1 M solid). The review's fixes (what shows
-  text of a transparent colour, `pointer-events`, what lifts an opacity of 0, the new properties),
+  text of a transparent color, `pointer-events`, what lifts an opacity of 0, the new properties),
   on 12 page-set pages alone and with Bootstrap (24 runs): the styling 0.20% more instructions (six
   properties more, Bootstrap's `pointer-events`, `text-shadow`, `animation` and `background-clip`
   now read and cascaded, a style 30 bytes larger), the layout 0.40% more, the drawing the same
   (+0.002%). In all, `EWEB.PRG`'s code grew 8.3 KB and its memory 2.6 KB (the mixing tables), the ST
   edition's 6.0 KB and 0.6 KB: on the 1 MB ST the pictures page now needs the tables page given
   back first (above, It runs on a 1 MB ST).
-- **Tested:** `tests/css/cases.txt` (the colours' alpha, `transparent`, opacity's clamping, a
+- **Tested:** `tests/css/cases.txt` (the colors' alpha, `transparent`, opacity's clamping, a
   percentage, `calc()`, inheritance; `background-clip` and its shorthands, a gradient's first
-  colour, `text-shadow`, `-webkit-text-stroke`, `pointer-events` and its inheritance,
+  color, `text-shadow`, `-webkit-text-stroke`, `pointer-events` and its inheritance,
   `animation-name` and `animation`); `tests/layout/alpha.html`'s display list (ewrender `-d` shows
-  a colour less than solid as `#rrggbbaa`, a picture's and a control's opacity as `alpha`, and
+  a color less than solid as `#rrggbbaa`, a picture's and a control's opacity as `alpha`, and
   "nohit"; the page has gradient, shadow and outlined text (and both under a faint shadow, and a
-  gradient that doesn't compute), a replaced one, a legacy colour of
+  gradient that doesn't compute), a replaced one, a legacy color of
   `transparent`, an animated and an AOS paragraph, a lazy picture, a custom checkbox, a veil a click
   goes through and `background-clip: padding-box`); `tests/layout/alpha.py` (`make test`) reads
-  back the pixels ewrender draws in true colour and in 2, 4, 16 and 256 colours (its new `-p`):
+  back the pixels ewrender draws in true color and in 2, 4, 16 and 256 colors (its new `-p`):
   opacity 0 draws nothing, fills, text and text under a cover come out half way, a picture at
-  opacity .5 is half way to white (or half its pixels), text of a transparent colour is drawn in its
-  gradient's, shadow's or outline's colour (the gradient's or the outline's over a faint shadow's,
-  one EWeb can't compute in the text's own colour) and not where a picture replaces it, a
-  checkbox's tick shows in a transparent colour and at its own opacity 0 but not in a group of
-  opacity 0, a translucent root background is one colour down the window, a click (`-J -K`) on a
+  opacity .5 is half way to white (or half its pixels), text of a transparent color is drawn in its
+  gradient's, shadow's or outline's color (the gradient's or the outline's over a faint shadow's,
+  one EWeb can't compute in the text's own color) and not where a picture replaces it, a
+  checkbox's tick shows in a transparent color and at its own opacity 0 but not in a group of
+  opacity 0, a translucent root background is one color down the window, a click (`-J -K`) on a
   link under a veil of `pointer-events: none` follows it, and the page drawn in bands at 8 and 16
-  bits under AddressSanitizer; `make hatarigui`'s screens group shows the page on the Falcon in 256 colours
-  and true colour and on the TT in 16 colours and monochrome, and its st group in `EWEBST.PRG` on
+  bits under AddressSanitizer; `make hatarigui`'s screens group shows the page on the Falcon in 256 colors
+  and true color and on the TT in 16 colors and monochrome, and its st group in `EWEBST.PRG` on
   the 1040 ST in monochrome and medium resolution.
 
 ## CSS gradients (22 Oct 2026)
 
-The CSS engine took gradients as valid and kept their first colour alone, and the layout drew
+The CSS engine took gradients as valid and kept their first color alone, and the layout drew
 nothing for them: a header or a button with white text on a dark gradient came out white on white
-(and as the `background` shorthand resets the colour, a fallback colour written before the gradient
+(and as the `background` shorthand resets the color, a fallback color written before the gradient
 was gone too). Now, after CSS Images 3 and 4:
 
 - **Kept whole** (the CSS engine, `ec_grad` in `ecss.h`): `linear-gradient()`, `radial-gradient()`,
   `conic-gradient()` and their `repeating-` forms, in `background-image` and the `background`
   shorthand: a linear one's direction (an angle in `deg`, `grad`, `rad` or `turn`, a unitless 0, or
   `to` a side or a corner), a radial one's shape (`circle`, `ellipse`), size (the four extent
-  keywords, one length, two lengths or percentages) and centre (`at` any position), a conic one's
-  `from` and centre, and the colour stops with up to two positions each (lengths and percentages,
+  keywords, one length, two lengths or percentages) and center (`at` any position), a conic one's
+  `from` and center, and the color stops with up to two positions each (lengths and percentages,
   `calc()` of the two; a conic one's angles and percentages) and the hints between them. Lengths in
   `em`, `rem`, `vw` and the like are computed with the style, as other lengths are; `currentcolor`
-  becomes the element's colour in the layout. An interpolation method (`in oklab`, `in hsl longer
+  becomes the element's color in the layout. An interpolation method (`in oklab`, `in hsl longer
   hue`: Tailwind 4 writes one) is read, and the gradient drawn in sRGB, as browsers draw one between
-  sRGB colours with none named; EWeb's colours are all sRGB, so only a named Oklab or polar method
+  sRGB colors with none named; EWeb's colors are all sRGB, so only a named Oklab or polar method
   comes out a little different. A gradient that isn't valid (a hint first, last or two in a row,
-  three positions, a circle's size in per cent, an unknown method) makes its declaration invalid, so
+  three positions, a circle's size in percent, an unknown method) makes its declaration invalid, so
   a fallback before it stays; one stop alone is valid (CSS Images 4). `tests/css/cases.txt` prints
   each as CSS writes it.
 - **Math functions** (CSS Values 4, 10, which allows them wherever an angle or a length goes):
@@ -2773,16 +2773,16 @@ was gone too). Now, after CSS Images 3 and 4:
   position or a radius `min()`, `max()` or `clamp()` of one unit is worked out (`min(10px, 20px)`,
   `max(1em, 2em)`), and so is one inside `calc()` (`calc(100% - min(10px, 20px))`). One of px and
   % together (`min(10%, 5px)`) can't be until the gradient line's length is known: such a gradient
-  is valid all the same, kept as its colours alone (`approx`) and drawn as their average, never as
-  nothing (and the `background` shorthand's colour stays with it); so is one of more stops than
+  is valid all the same, kept as its colors alone (`approx`) and drawn as their average, never as
+  nothing (and the `background` shorthand's color stays with it); so is one of more stops than
   EWeb keeps (64, 32 in the ST edition: their first ones' average) or of more relative lengths.
   Before (the review of 22 Oct 2026), each of these made its declaration invalid. An angle is kept
   within a turn (`10000turn` is `0deg`), so neither the parser's arithmetic nor the canvas's can
   overflow, and so is a length in `vw`, `vh`, `vmin` or `vmax` within the fixed point (`1e9vw` is
   the most a length can be, 2,097,152px; before the second review its product overflowed, as
-  `width: 1e9vw`'s did before gradients: undefined behaviour, and a stop in the wrong place). The
+  `width: 1e9vw`'s did before gradients: undefined behavior, and a stop in the wrong place). The
   ST edition, short of memory, works no `min()` out, inside `calc()` or not: such a gradient is its
-  average, the shorthand's colour kept with it (850 bytes less; before the second review one inside
+  average, the shorthand's color kept with it (850 bytes less; before the second review one inside
   `calc()` made the declaration invalid there, and white text meant for a dark gradient came out
   on white).
 - **`-webkit-` forms** (the Compatibility Standard): `-webkit-linear-gradient()` and
@@ -2800,7 +2800,7 @@ was gone too). Now, after CSS Images 3 and 4:
   of the six background longhands (four hidden properties more, a style 20 bytes larger) and the
   layout's table and flex stretching to take several items for a box's background: not cheap. So a
   gradient over a picture (often a translucent darkening for a hero picture's white text) shows the
-  gradient over the background colour, and a picture over a gradient the picture.
+  gradient over the background color, and a picture over a gradient the picture.
 - **Laid out** as a background picture is: one item (`DL_GRAD`, the gradient with its lengths in
   device px) and a tile. A gradient has no size of its own, so its tile is the positioning area's
   size (the padding box) or `background-size`'s, placed by `background-position` and repeated by
@@ -2809,49 +2809,49 @@ was gone too). Now, after CSS Images 3 and 4:
   than the window (CSS Backgrounds 3, 2.11.2; the canvas draws that item, `page.cbg`, down to the
   window's foot). A box laid out with no height and stretched afterwards (a table row's
   cell, a flex line's item) takes its gradient's height with it. `background-clip` now stops
-  pictures and gradients, not only the colour, at the box it names. An inline's gradient (a
-  `<span>`'s) is its stops' average over its colour, a run being one fill; an inline-block's is
+  pictures and gradients, not only the color, at the box it names. An inline's gradient (a
+  `<span>`'s) is its stops' average over its color, a run being one fill; an inline-block's is
   its own box's, as a block's (Inline blocks, below). Text painted with a gradient (`background-clip: text`) keeps the
-  gradient's first colour that shows (Translucent colours, above): an average with a transparent
+  gradient's first color that shows (Translucent colors, above): an average with a transparent
   stop would be too faint to read.
 - **Drawn** (`src/gfx/canvas.c`): each pixel's place along the gradient line (linear: from the
   angle, or at right angles to the diagonal for a corner), the ray (radial: the ellipse's distance)
-  or the turn (conic) picks an entry of a ramp: the gradient's colours, mixed premultiplied (CSS
+  or the turn (conic) picks an entry of a ramp: the gradient's colors, mixed premultiplied (CSS
   Images 4, 3.5: red to `transparent` stays red), at 256 points at most, no more than one a pixel
-  and no more than its colours need (two levels of 255 an entry where they change most; a sharp edge
-  or a hint all there can be), and the colours before and after the stops as entries of their own,
+  and no more than its colors need (two levels of 255 an entry where they change most; a sharp edge
+  or a hint all there can be), and the colors before and after the stops as entries of their own,
   so that a sharp edge at either end falls where it is; a hint bends the mix by its power curve
   (fixed-point log and exponent tables). The stops are fixed up as CSS Images 3, 3.4.3 says
-  (unplaced ones spread evenly, none before the one before it). An entry is its colour made for the
+  (unplaced ones spread evenly, none before the one before it). An entry is its color made for the
   screen as a 4 x 4 pattern on the canvas's own ordered thresholds, fixed to the page as the fills'
-  greys are:
+  grays are:
   - **Palette modes: an ordered dither, not the pictures' Floyd-Steinberg.** Floyd-Steinberg
     (`common/src/pic.c` and the DSP's) carries each pixel's error to the next: drawn a band at a
     time, as the window is (32 rows when memory is short), or scrolled, a gradient would show seams
     between bands, and keeping its pens as a picture's are kept would take a megabyte for a body's
     gradient. So the thresholds are the canvas's own, those monochrome fills and pictures at an
     opacity use already, and what is new is how an entry's 16 pens are chosen, so that together they
-    make its colour (Knoll's pattern dither, 30 lines: each the screen's nearest, `ui/screen.c`'s
-    cached `pen()`, to the colour plus the error the pens before it left, sorted by brightness, so
+    make its color (Knoll's pattern dither, 30 lines: each the screen's nearest, `ui/screen.c`'s
+    cached `pen()`, to the color plus the error the pens before it left, sorted by brightness, so
     light and dark spread evenly over the thresholds); on a monochrome screen they are the fills'
-    grey pattern. **Since 8 Nov 2026 (the owner's photos of yaary.music in 256 colours: its button and
+    gray pattern. **Since 8 Nov 2026 (the owner's photos of yaary.music in 256 colors: its button and
     cards dotted, and the text on them) an entry is the screen's nearest pen, solid**: a gradient
-    in steps (smoothed where the page's colours are in the palette: Decisions, Colours in 16 and
-    256 colours). A row of one entry that is partly transparent (`grad_run`: the cards' 92% alpha)
+    in steps (smoothed where the page's colors are in the palette: Decisions, Colors in 16 and
+    256 colors). A row of one entry that is partly transparent (`grad_run`: the cards' 92% alpha)
     is mixed with the pen under it and the nearest pen taken, as `grad_row` mixes the others; it
     was drawn where its alpha was above the thresholds, which let the page through in dots.
-  - **True colour** has 16 5-6-5 values for each entry a step apart, so that a gentle gradient
+  - **True color** has 16 5-6-5 values for each entry a step apart, so that a gentle gradient
     (`#fff` to `#eee`, two 5-bit steps) isn't drawn in bands.
   - **Fast where it can be:** a linear gradient at right angles is drawn a row at a time (one entry:
     a long of its four pens at a time, four longs a turn of a loop counted down) or a column at a
     time (the first four rows worked out, the others copied from four rows up); any other a pixel at
     a time, an entry index stepped along each row (a shift, a mask and a look-up: runs of one entry,
     each written a long at a time, measured a quarter slower for entries 15 px wide), the pixels
-    before and after its span as runs of the first and last colours; a radial one from each pixel's
+    before and after its span as runs of the first and last colors; a radial one from each pixel's
     square distance (a 16-bit multiply) against the squares of the entry's thresholds, the next
     pixel's entry the same or one either side, the pixels past its last stop as runs; a conic one
     from each pixel's offsets by a division and an eighth of a turn of atan's table (to a quarter of
-    an entry), each row in two spans, either side of the centre. Each depth has its own loops, four
+    an entry), each row in two spans, either side of the center. Each depth has its own loops, four
     pixels a turn.
   - **Tiles** (a pattern of dots or checks, `0 0 / 16px 16px`): a solid gradient's are drawn only as
     far as its tiles and the 4 x 4 pattern come round together (across and down: 52 px for tiles of
@@ -2867,58 +2867,58 @@ was gone too). Now, after CSS Images 3 and 4:
     ones takes their result); one across has its row's entries worked out once for all its rows; a
     row of entries is drawn in runs of one entry at 16 bits, its transparent ones passed over, each
     entry's last pixel under it and what that became kept from run to run (what is under is mostly
-    one colour, so an entry is mixed once, not at each of its runs a few pixels wide); and one
+    one color, so an entry is mixed once, not at each of its runs a few pixels wide); and one
     across keeps that for each column (`mix_cols16`: its rows are alike, so a pixel is a load, a
     compare and a store, as a hero picture's scrim `linear-gradient(to right, rgba(0,0,0,.7),
     transparent)` is drawn). Before, each pixel was mixed on its own, 22 to 29 instructions a pixel;
-    after the first review a fade across was still 25 a pixel in true colour (each run of an entry,
+    after the first review a fade across was still 25 a pixel in true color (each run of an entry,
     a few pixels, mixed again), now 10.9.
   - **A ramp is kept** for the last four gradients drawn, with the screen it was made for, so a band
     of the window, a scroll or a page of like buttons doesn't work it out again (up to 10 KB each).
     Making one is most of a small gradient's cost (an entry's 16 pens are 16 of `pen()`'s look-ups,
-    some 2,000 instructions an entry): so its entries are as many as its colours need, not one a
+    some 2,000 instructions an entry): so its entries are as many as its colors need, not one a
     pixel, and a header from `#2c3e50` to `#4ca1af` 600 px wide is 50 of them, not 256. On a page of
     typical gradients (a header, a hero at 135deg, three buttons, two cards with a sheen) that took
-    the drawing from 4.54 M to 3.20 M instructions in 16 colours and from 4.83 M to 4.50 M in true
-    colour (with two solid stops' mix worked out without a division). In 256 colours `pen()` costs
-    more the first time a colour is met (`ui/screen.c` looks through all 256 pens, then keeps the
-    answer for its 12-bit colour): the dithers' colours wander, so the first gradients drawn after
+    the drawing from 4.54 M to 3.20 M instructions in 16 colors and from 4.83 M to 4.50 M in true
+    color (with two solid stops' mix worked out without a division). In 256 colors `pen()` costs
+    more the first time a color is met (`ui/screen.c` looks through all 256 pens, then keeps the
+    answer for its 12-bit color): the dithers' colors wander, so the first gradients drawn after
     the start fill much of that cache, up to 11 M instructions once (the test page of 22 gradients:
     17.6 M to draw, 11.3 M of them `pen()`; the page above 5.2 M; in Hatari's Falcon the test page
     took 3.5 s the first time). A faster nearest pen there (for later) would save that.
-  - **Translucent** stops or a box's opacity: true colour mixes each pixel with what is under it (in
+  - **Translucent** stops or a box's opacity: true color mixes each pixel with what is under it (in
     32nds, as translucent fills are); with a palette too, since 27 Oct 2026: each pixel's pen and
-    the entry's colour mixed at its alpha, and the screen's nearest pen taken (each entry keeps what
-    its last pixel under became, so a background of one colour costs a look-up a pixel), as
+    the entry's color mixed at its alpha, and the screen's nearest pen taken (each entry keeps what
+    its last pixel under became, so a background of one color costs a look-up a pixel), as
     translucent fills are. Until then an entry was drawn where its alpha was above the transposed
     thresholds, as pictures at an opacity are, and a faint glow (atarimania.com's 8% teal over its
-    navy, in 256 colours on the reference Falcon) came out as a grid of bright dots, one pixel in 16 the
-    glow's own nearest pen. On a monochrome screen it is still drawn so, the fills' grey patterns.
+    navy, in 256 colors on the reference Falcon) came out as a grid of bright dots, one pixel in 16 the
+    glow's own nearest pen. On a monochrome screen it is still drawn so, the fills' gray patterns.
   - **Where it can't be drawn**, its stops' average (premultiplied), never nothing: a repeating
     gradient of no length (CSS Images 3, 3.6 says so), one whose stops can't be placed (`approx`,
     above), a ramp's memory not there, a radial gradient thousands of entries off its tile.
   - **A radial gradient of no size** is drawn as CSS Images 3, 3.2.3 says: a circle of no radius as
     one a 256th of a px round (its stops' percentages all 0, those in px where they are), an ellipse
     of no width as one a 256th of a px wide and as tall as can be (a linear gradient across,
-    mirrored at its centre), one of no height its last colour (a repeating one's average). Before,
-    any of them was its last colour, so `radial-gradient(circle closest-side at 0 0, red 20px, blue
+    mirrored at its center), one of no height its last color (a repeating one's average). Before,
+    any of them was its last color, so `radial-gradient(circle closest-side at 0 0, red 20px, blue
     40px)` was all blue.
-- **The ST edition draws a linear gradient at right angles, and any other in its colours' average.**
+- **The ST edition draws a linear gradient at right angles, and any other in its colors' average.**
   The Falcon's drawing is about 11 KB of 68000 code (linear ones alone 7 KB). The 1 MB ST had
   190,090 bytes free at the start before this change, and its tables page needs between 177,886 and
   181,758 (it failed with the first and showed with the second: builds padded for the purpose, in
   Hatari); with all the Falcon's drawing it had 177,886, and the tables page no longer showed. So
   the ST edition has a drawing of its own, 2 KB: a gradient to a side, or at an angle a multiple of
-  90deg (most of the web's: a header's, a button's), a row or a column at a time, each row's colour
-  from the same stops as the Falcon's (`grad_place`, `stop_colour`) and drawn as a fill is (the grey
-  pattern in monochrome, so a gradient is a ramp of 17 greys; the nearest pen in 4 and 16 colours,
-  so it is a few bands); rows the screen shows alike are one fill (a solid colour's grey level in
-  monochrome, its 5-6-5 value in true colour, else its 12-bit colour, as `pen()` keeps them), in a
-  colour of that alone (the grey's or the 5-6-5 value's own colour, or the 12-bit colour with each
-  nibble twice, so black and white stay so), and the colour between two stops is worked out in 32
+  90deg (most of the web's: a header's, a button's), a row or a column at a time, each row's color
+  from the same stops as the Falcon's (`grad_place`, `stop_colour`) and drawn as a fill is (the gray
+  pattern in monochrome, so a gradient is a ramp of 17 grays; the nearest pen in 4 and 16 colors,
+  so it is a few bands); rows the screen shows alike are one fill (a solid color's gray level in
+  monochrome, its 5-6-5 value in true color, else its 12-bit color, as `pen()` keeps them), in a
+  color of that alone (the gray's or the 5-6-5 value's own color, or the 12-bit color with each
+  nibble twice, so black and white stay so), and the color between two stops is worked out in 32
   bits (a 64-bit division is a loop of 64 turns on the 68000). Before the second review (22 Oct
-  2026) a run of rows was drawn in its first row's colour; a run starts where a band of the window
-  or a scroll's new rows start, so in monochrome a gentle gradient's greys changed with them (the 1
+  2026) a run of rows was drawn in its first row's color; a run starts where a band of the window
+  or a scroll's new rows start, so in monochrome a gentle gradient's grays changed with them (the 1
   MB ST draws in bands of 32 rows): seams, now gone (`tests/layout/gradients.py` draws tall gentle
   gradients in bands from anywhere). A hint mixes its stops evenly (its power curve would be 700
   bytes more). Any other gradient is its stops' average, drawn as a fill. On the 1040 ST in
@@ -2937,8 +2937,8 @@ was gone too). Now, after CSS Images 3 and 4:
   **the owner's call**.
 - **Limits:** one layer; `background-origin` (the padding box always) and `background-attachment:
   fixed` (a body's fixed gradient is spread over the whole page, not the window); a position or a
-  radius `min()` of px and % together (its average, above); colours in `oklch()`, `lab()`,
-  `color-mix()` and the like, which EWeb's colours don't read anywhere (such a stop makes the
+  radius `min()` of px and % together (its average, above); colors in `oklch()`, `lab()`,
+  `color-mix()` and the like, which EWeb's colors don't read anywhere (such a stop makes the
   gradient invalid, as it makes `background-color` invalid, so a fallback before it stays); sRGB
   interpolation; a sharp edge inside a gradient longer than 256 px within half an entry of its place
   (on a 600 px one, a pixel); a conic gradient's angles to a quarter of an entry; `list-style-image`
@@ -2946,19 +2946,19 @@ was gone too). Now, after CSS Images 3 and 4:
   68030's (the DSP could take the distances and the angles: for later).
 - **Measured** (`build/m68k/drawbench`, the whole page drawn 400 rows at a time, counted with
   `tools/count68k.sh`), a page of one 608 x 3,200 px gradient, instructions a pixel at 8 bits (16
-  colours) and in true colour, against a solid fill's 0.88 and 6.04: to bottom 1.51 and 4.24, to
+  colors) and in true color, against a solid fill's 0.88 and 6.04: to bottom 1.51 and 4.24, to
   right 1.47 and 4.16, 45deg 10.2 and 12.4, repeating stripes at -45deg 9.4 and 12.0, radial 27.5
-  and 29.7, conic 35.7 and 36.0, a translucent fade over a colour (to bottom) 22.9 and 34.7. So a
+  and 29.7, conic 35.7 and 36.0, a translucent fade over a color (to bottom) 22.9 and 34.7. So a
   screenful (608 x 400) of radial gradient is 6.7 M instructions, about 1.3 s on the DFB1 at the
   rate measured for translucency above; a vertical one 0.4 M. The first versions took 39 and 55
   instructions a pixel for radial and conic, 18 for 45deg and 2.04 for to bottom: each row's entries
   were worked out into a buffer, then drawn; now the pens go straight in, the radial and conic rows
-  are functions of their own (their variables in registers), a conic row is split at its centre, a
-  run of longs is a loop counted down, four a turn, and a ramp has the entries its colours need
+  are functions of their own (their variables in registers), a conic row is split at its center, a
+  run of longs is a loop counted down, four a turn, and a ramp has the entries its colors need
   (above). On the page set, before and after, the same 29 pages as for translucency, alone and with
   each sheet (87 runs; its pages and sheets hold only six different gradients, two of them the old
   `linear-gradient(top, ...)` that isn't valid): the styling 0.05% more instructions, the layout
-  0.04% more, the drawing 0.01% more in 16 colours and the same in true colour.
+  0.04% more, the drawing 0.01% more in 16 colors and the same in true color.
   `tests/bench/measure.py -E ewcss` on all 258 pages: the CSS parse 0.05% more with either sheet,
   the selection 0.2% more with Bootstrap (a `background-image` of two layers through `var()`, as its
   `.form-select` has, is read now where the first comma made it invalid before) and the same with
@@ -2977,10 +2977,10 @@ was gone too). Now, after CSS Images 3 and 4:
   `value.c`: 2.2% more), the sample page with Bootstrap 0.05%. `EWEB.PRG`'s code grew 6.8 KB more.
   Its memory: up to 64 KB more while translucent tiles are drawn (a tile's entries). After the
   second review (22 Oct 2026) the translucent fade across is 8.4 and 14.2 a pixel (9.1 and 28.5
-  before it), on the 608 x 960 box 10.9 a pixel more than the page alone in true colour (25.1
+  before it), on the 608 x 960 box 10.9 a pixel more than the page alone in true color (25.1
   before); at 16 bits a translucent radial gradient 46.2 (49.0), a conic one 49.8 (52.5), one at
   45deg 31.3 (34.2), the dots on `transparent` 12.6 as before; each drawn as before to the pixel
-  (263 random pages of translucent gradients over colours, gradients and stripes, in every mode and
+  (263 random pages of translucent gradients over colors, gradients and stripes, in every mode and
   three slices); `EWEB.PRG`'s code 1 KB more, its memory 6 bytes an entry of each ramp and 6 a
   column of a fade across. The CSS engine's arithmetic kept within 32 bits costs nothing
   measurable (the news page styled 0.002% fewer instructions, the sample page 0.002% more).
@@ -2992,18 +2992,18 @@ was gone too). Now, after CSS Images 3 and 4:
   `vw` and the like, kept within the fixed point);
   `tests/layout/gradients.html` and its list (ewrender `-d` shows a gradient item, its tile and the
   gradient as the display list has it, `averaged` for one kept as its average);
-  `tests/layout/gradients.py` in `make test` (318 checks of pixels read back in true colour and 2,
-  4, 16 and 256 colours: ends and middles, angles, sides and corners, sharp edges at their pixel, a
-  hint's bend, radial centres, corners, circles and ones of no size, repeating periods and one of no
+  `tests/layout/gradients.py` in `make test` (318 checks of pixels read back in true color and 2,
+  4, 16 and 256 colors: ends and middles, angles, sides and corners, sharp edges at their pixel, a
+  hint's bend, radial centers, corners, circles and ones of no size, repeating periods and one of no
   length, conic quarters, translucency and opacity, background-size, -position, -repeat and -clip,
   stretched boxes, the root's gradient and on below a short page, an inline's average, averages of
   stops that can't be placed, calc() angles, `-webkit-` forms, small tiles each alike, translucent
   fades, and every page drawn in slices of 13 rows the same as whole; the test page in bands at 8
-  and 16 bits under AddressSanitizer; in 4 colours brightness, as in 2: before the review its checks
-  there were counted and not made; huge lengths drawn with no undefined behaviour, as UBSan's report
+  and 16 bits under AddressSanitizer; in 4 colors brightness, as in 2: before the review its checks
+  there were counted and not made; huge lengths drawn with no undefined behavior, as UBSan's report
   stops it); and since the review 239 more of the ST edition's drawing, through
   `build/asanst/ewrender` (ewrender built `-DEW_ST`, now in the Makefile and `make test`: rows and
-  columns each one colour, ramps each way, stripes, averages, one with `min()` inside `calc()`,
+  columns each one color, ramps each way, stripes, averages, one with `min()` inside `calc()`,
   slices, and since the second review tall gentle gradients in bands of 32 rows from anywhere the
   same as whole, which the drawing before it failed in three of the four modes). While it was made:
   7,000 random pages of gradients (valid and not) drawn under AddressSanitizer and UBSan at every
@@ -3017,16 +3017,16 @@ was gone too). Now, after CSS Images 3 and 4:
   `fuzz_html` 150 s (1,045,378 pages); `make csscmp` (no new difference without a reason, and none
   at all from the second review's changes; the page set's
   `-webkit-` gradients, valid now, are 20 and 25 values under "gradients as images", as LibCSS has
-  none); `make hatarigui`'s screens group shows the page on the Falcon in 256 colours and true
-  colour and on the TT in 16 colours and monochrome, its st group on the 1 MB ST and the 1040 ST;
+  none); `make hatarigui`'s screens group shows the page on the Falcon in 256 colors and true
+  color and on the TT in 16 colors and monochrome, its st group on the 1 MB ST and the 1040 ST;
   `make itest` (background pictures, which `background-clip` now stops too, and the canvas's now
   drawn on down the window).
 
 ## Legacy centring and HTML's `align` (22 Oct 2026)
 
-Old pages, and many forums and banks, centre with `<center>` and `align`, and EWeb centred only
+Old pages, and many forums and banks, center with `<center>` and `align`, and EWeb centered only
 their lines: `<center><table width=600>`, `<td align=center><table>` and `<div align=center>`
-round a box of a set width came out at the left, the text in them centred. Now, after the HTML
+round a box of a set width came out at the left, the text in them centered. Now, after the HTML
 Standard's rendering section (15.3.3 flow content, 15.3.8 tables, 15.3.11 hr, 15.4.3 pictures)
 and as Gecko and Blink do it:
 
@@ -3038,26 +3038,26 @@ and as Gecko and Blink do it:
   `thead`, `tbody`, `tfoot`, `tr`, `td` and `th` is a hint of the legacy value; `justify` stays
   plain `justify`, as in both engines (the standard aligns the blocks to the left); on headings and
   other elements `align` is plain `text-align`, as Blink has it. A sheet's own
-  `text-align: -webkit-center`, which some sites use to centre boxes, works the same.
+  `text-align: -webkit-center`, which some sites use to center boxes, works the same.
 - **Where a block goes** (`room_left` in `src/layout`): the room a block in the flow leaves beside
   it (one with a width, a table shrunk to its columns, a picture as a block) goes by CSS 2.1,
   10.3.3: its auto margins share it (one auto margin alone now moves a table too, where before
-  only both centred one); with none, the end margin takes it by the container's
+  only both centered one); with none, the end margin takes it by the container's
   direction, so in a right-to-left container (Hebrew pages) a narrower block now sits at the right;
-  unless the container's `text-align` is one of the legacy values, which centre it or put it left
+  unless the container's `text-align` is one of the legacy values, which center it or put it left
   or right. The nearest such container wins, as `text-align` inherits; a block's own `text-align`
-  doesn't move it (`<center><div style="width:300px; text-align:left">`: the box centred, its text
+  doesn't move it (`<center><div style="width:300px; text-align:left">`: the box centered, its text
   at the left); floats and positioned boxes aren't moved. As in both engines, a block with an
   `align` of its own is still placed by its container's (the standard leaves it alone).
-- **`th`** is centred only where its parent's `text-align` is still the initial one (15.3.8): the
+- **`th`** is centered only where its parent's `text-align` is still the initial one (15.3.8): the
   UA sheet's `-ec-center-or-inherit`, computed to `center` or to the parent's value, so
   `<tr align=right>` puts its `th`s at the right and `<tr align=left>` at the left.
 - **Quirks mode** (no DOCTYPE, or an old one): a table starts its `text-align` afresh (15.3.8's
   quirks rule), a small UA sheet `doc_add_ua` adds for such a page, so in `<center><table>` the
-  table is centred and the text in it starts at the left, as browsers show such pages. The rule's
+  table is centered and the text in it starts at the left, as browsers show such pages. The rule's
   font, `line-height` and `white-space` parts (a table not inheriting its page's font size there)
   are left out: they would change many old pages' text and are a decision of their own.
-- **Tables, rules and pictures:** `<table align=left|right>` floats and `align=center` centres by
+- **Tables, rules and pictures:** `<table align=left|right>` floats and `align=center` centers by
   its margins (as before); `<hr align>` left, right or center by its margins (new); on `img` and
   an image button `align=left|right` floats (an `img` as before; an image button now too: it, and
   any form control a page floats, has a block of its own round it, as a floated picture has, the
@@ -3097,7 +3097,7 @@ and as Gecko and Blink do it:
   between two builds). `EWEB.PRG` grew 4.5 KB, `EWEBST.PRG` 3.0 KB (2.1 KB and 1.4 KB of it the
   first version's).
   29 pages of the page set lay out differently. Seven for the alignment: the tables and boxes in a
-  `<div align=center>` centred (CNN, three of eWeek's, the Daily Bulletin, the Salt Lake Tribune's
+  `<div align=center>` centered (CNN, three of eWeek's, the Daily Bulletin, the Salt Lake Tribune's
   weather), and Ynet's side menu (quirks mode) with its pictures' alt text at the left of their
   cells, as browsers have it. 22 for the floats in the text, each looked at before and after:
   Wired's "View all", TIME's comments' likes, share buttons (JPL, NECN) and NECN's poll question on
@@ -3119,7 +3119,7 @@ and as Gecko and Blink do it:
   tables, image buttons and form controls floated); `fuzz_html` 180 s (1,142,385 pages); `make
   h5test` (EWeb's parser 1,868 passed, the six scripted ones failed, here and on the 68030); `make
   itest`; `make hatarigui`'s browse group (its forms page among them) and st group (`EWEBST.PRG` on
-  the 1 MB ST and the 1040 ST, the tables page with its centred table among them), on the real TOS
+  the 1 MB ST and the 1040 ST, the tables page with its centered table among them), on the real TOS
   (4.04 on the Falcon, 1.04 on the STs).
 
 ## Details and summary (22 Oct 2026)
@@ -3154,7 +3154,7 @@ Standard (4.11 the elements, 15.5.4 their rendering) and as browsers show them:
   A `list-style-type` that is a string is now that string, inside or outside, where EWeb drew a
   bullet.
 - **A click on the summary** opens or closes its details (4.11.2, the summary's activation
-  behaviour): `ui/win.c` asks the page what is under the pointer after a form control and a link,
+  behavior): `ui/win.c` asks the page what is under the pointer after a form control and a link,
   as browsers do (a link in a summary is followed, not toggled), then `page_summary_at`, an
   invisible display-list item (`DL_SUM`) the size of the summary's box, so it moves with the box
   when a cell, a flex line or `position: relative` moves it, in both editions. A summary a page
@@ -3234,7 +3234,7 @@ Standard (4.11 the elements, 15.5.4 their rendering) and as browsers show them:
   `tests/layout/details.py` (make test: summaries clicked through ewrender `-K`, which now clicks
   a summary in both editions: opened, closed again to the very same list, a group, the ST edition
   the same as `EWEB.PRG`); `tests/js/details.html` (the toggle events, their order, coalescing, a
-  group, `click()` on a summary's child, a cancelled click, a summary clicked as a user does);
+  group, `click()` on a summary's child, a canceled click, a summary clicked as a user does);
   after the review (same day): the summary first in an open one, `inline-block` and `inline`
   summaries clicked, a details in a summary, a group with one in a template, an address and a
   link to a place in a closed details (`tests/layout/details.py`), the toggle events of details
@@ -3264,7 +3264,7 @@ and data:
 
 | Part | Size |
 |---|---|
-| JavaScript: QuickJS, musl's maths, the lean DOM | 897 KB |
+| JavaScript: QuickJS, musl's math, the lean DOM | 897 KB |
 | GEM side: the window, menus, dialogs, `common/`'s building blocks | 144 KB |
 | Pictures (`common/src/pic.c`: libjpeg-turbo, PNG, libnsgif, the dither) | 138 KB |
 | The HTML parser and the document | 130 KB |
@@ -3280,7 +3280,7 @@ stack taken from GEMDOS and the buffers taken while used). `EWEBST.PRG` is 518 K
 (703 KB with its BSS): no JavaScript, no TLS.
 
 **Speed has gone the other way.** The two pages of the first timings (above), from the disk on the
-emulated Falcon (Hatari, a 68030 at 32 MHz with TT-RAM, TOS 4.04, 640x480 in 16 colours), each the
+emulated Falcon (Hatari, a 68030 at 32 MHz with TT-RAM, TOS 4.04, 640x480 in 16 colors), each the
 second time (the first time after a start adds about a second, the fonts unpacked):
 
 | Page | 18 Oct 2026 | 23 Oct 2026 | Parse | Style | Layout | Drawn |
@@ -3306,7 +3306,7 @@ these forms, and `EWEBST.PRG` starts with 319 KB free. The rigs had never run `E
 The owner's decision (Decisions): the stock 4 MB Falcon is a target of `EWEB.PRG`'s, with the same
 program as his DFB1's. What it took:
 
-- **JavaScript in a file of its own, `EWEBJS.OVL`** (`atari/js_ovl.h`): QuickJS, musl's maths and
+- **JavaScript in a file of its own, `EWEBJS.OVL`** (`atari/js_ovl.h`): QuickJS, musl's math and
   `src/js/js.c`, 919 KB, next to `EWEB.PRG`, loaded the first time a page with scripts (a `<script>`
   or an `on...` attribute: `doc_has_scripts`) is opened on a site whose scripts are on, and only with
   an FPU (a stock Falcon never loads it), into the heap (TT RAM first), and kept for the rest of the
@@ -3326,13 +3326,13 @@ program as his DFB1's. What it took:
   `EWEB.PRG` is now 947 KB (1,856 before), 1.50 MB with its BSS (2.40), and has no FPU
   instruction at all.
 - **Drawing in bands when memory is short:** the window's buffers for the screen's height (460 KB
-  in 16 colours at 640x480) only when 2 MB is left beside them for the pages; else 32 rows at a
+  in 16 colors at 640x480) only when 2 MB is left beside them for the pages; else 32 rows at a
   time, as on the ST (the drawing took as long).
 - **A page that doesn't fit when it is read** (a page loaded again beside the one shown) gives back
   the pages kept for Back and the one shown and is read once more, as a page that doesn't fit when
   it is laid out already did; a form sent isn't sent again.
 
-On the emulated stock Falcon (16 MHz, no FPU, 4 MB, TOS 4.04, 640x480 in 16 colours) 1,829 KB is
+On the emulated stock Falcon (16 MHz, no FPU, 4 MB, TOS 4.04, 640x480 in 16 colors) 1,829 KB is
 free at the start (803 KB before), and the pages of the first timings show from the disk: BBC News
 (100 KB) in 8.4 s, the WSJ page (186 KB) in 10.7 s, a 176 KB WSJ page that didn't fit at all in
 13.6 s, each loaded again too. `make hatarigui`'s `falcon4` group shows a page of long paragraphs
@@ -3341,7 +3341,7 @@ pictures' page, with no scripts (no FPU, `EWEBJS.OVL` never loaded); its `script
 from `EWEBJS.OVL` and shows a page without it. Such a page of 151 KB took 31 s, 26 of them its
 layout: 73 million 68030 instructions, half of them measuring its text a glyph at a time, the next
 thing to make faster. A page takes about 11 times its size in memory (2 MB for the 176 KB page;
-about 1 KB an element), and that varies by a few per cent from one build to the next, as the
+about 1 KB an element), and that varies by a few percent from one build to the next, as the
 cascade's cache of styles is keyed by addresses in the heap: the 151 KB page loaded again in one
 build and not in the next (128 KB more for its styles), so 150 KB is where a 4 MB Falcon's pages
 end, and the rig's is smaller. Loaded again under NVDI, the rig's page wants its display list in
@@ -3358,46 +3358,46 @@ three accessories loaded, a 4 MB Falcon has about 1.1 MB left for a program, and
 1.5 MB to load: there it takes 14 MB or TT RAM (or `EWEBST.PRG`).
 
 
-## EWeb's own 256 colours (23 Oct 2026)
+## EWeb's own 256 colors (23 Oct 2026)
 
-The owner's decision (Decisions): in 256 colours EWeb sets colours of its own while it runs
-(`ui/screen.c`, `PALETTE=1`, Settings > General > EWeb's own colours in 256 colours). The pixel
+The owner's decision (Decisions): in 256 colors EWeb sets colors of its own while it runs
+(`ui/screen.c`, `PALETTE=1`, Settings > General > EWeb's own colors in 256 colors). The pixel
 values TOS's sixteen pens don't draw with (16 to 254: VDI pens 16 to 254, as `vq_scrninfo` or TOS's
-order says) get a 6x6x6 cube (each part 0, 51, 102, 153, 204 or 255) and 23 greys between the cube's,
+order says) get a 6x6x6 cube (each part 0, 51, 102, 153, 204 or 255) and 23 grays between the cube's,
 more of them light (212 to 253, for pages' backgrounds); the sixteen stay, so the window, menus,
-dialogs and icons keep TOS's colours. The colours set are read back as every mode's are, so the rest
-follows by itself: the canvas's nearest colours, the pictures' dither (the 68030's and the DSP's, as
+dialogs and icons keep TOS's colors. The colors set are read back as every mode's are, so the rest
+follows by itself: the canvas's nearest colors, the pictures' dither (the 68030's and the DSP's, as
 pic.c's pens), the decoded pictures (`img_pal_changed`; those kept on the disk are tied to the
-palette's CRC, so others are decoded again) and the Gateway's pens (`send_colours` sends the colours,
-webgate keeps them by their CRC: no change to the protocol). TOS's colours are given back at the end
+palette's CRC, so others are decoded again) and the Gateway's pens (`send_colours` sends the colors,
+webgate keeps them by their CRC: no change to the protocol). TOS's colors are given back at the end
 (and on each way out after the start, a crash too); turning the setting off or on gives them back or
-sets EWeb's at once, and the page is drawn again. With `PALETTE=0` the screen's colours are left as
+sets EWeb's at once, and the page is drawn again. With `PALETTE=0` the screen's colors are left as
 they are, for another program's pictures beside EWeb's.
 
-On the emulated Falcon in 256 colours the page of translucent colours (`tests/layout/alpha.html`)
-shows its pale yellow background and a pink red, where TOS's colours drew both grey, and the
+On the emulated Falcon in 256 colors the page of translucent colors (`tests/layout/alpha.html`)
+shows its pale yellow background and a pink red, where TOS's colors drew both gray, and the
 gradients' page and the pictures are smooth. `make hatarigui`'s `screens` group checks that the
-Falcon in 256 colours starts in EWeb's colours and gives TOS's back at the end, and runs it with
+Falcon in 256 colors starts in EWeb's colors and gives TOS's back at the end, and runs it with
 `PALETTE=0`, its screenshots side by side.
 
 **The progress bar's blues (24 Nov 2026).** The family's progress bar (common's `progbar`) picks,
 for each of its 16 steps from navy to sky blue, the nearest blue pen. EWeb's palette had six of
 those blues (in its cube), so EWeb's bars (the page's load at the window's foot, the quit's box,
 the download's) showed six steps where the family's other programs show sixteen. The fixed
-colours now end with the fourteen of the bar's blues the cube lacks (`src/gfx/pagecol.c`,
-`EW_BLUES`), taken from the page's own colours (36 to 22, `EW_PAGE`): the pictures keep all their
-colours and gain those blues, the greys and the toolbar's icons stay as they were.
+colors now end with the fourteen of the bar's blues the cube lacks (`src/gfx/pagecol.c`,
+`EW_BLUES`), taken from the page's own colors (36 to 22, `EW_PAGE`): the pictures keep all their
+colors and gain those blues, the grays and the toolbar's icons stay as they were.
 
 **Given back while another program's window is on top (24 Nov 2026; the guidelines' 5.2).** The
-owner's choice of three (the AERA Orchestrator's options): EWeb gives the pens it set back to the colours they
+owner's choice of three (the AERA Orchestrator's options): EWeb gives the pens it set back to the colors they
 had while another program's window is on top, and sets its own again when one of EWeb's windows
 is (`scr_top` in `ui/screen.c`). The main loop looks at the top window after each message, click or
-mouse event, and twice a second while EWeb's colours are on (`LEND_POLL`: an accessory's window
-opened from EWeb's Desk menu sends EWeb nothing); a page's own colours set meanwhile wait for the
-top. Nothing is decoded or laid out again: EWeb's window shows its page in the other's colours
-until it is on top. What colours the other program left are the ones given back the next time.
+mouse event, and twice a second while EWeb's colors are on (`LEND_POLL`: an accessory's window
+opened from EWeb's Desk menu sends EWeb nothing); a page's own colors set meanwhile wait for the
+top. Nothing is decoded or laid out again: EWeb's window shows its page in the other's colors
+until it is on top. What colors the other program left are the ones given back the next time.
 Moving EWeb's pens into 192-255 (the rest of 5.2) is a later phase. `make hatarigui`'s screens
-group checks it on the Falcon in 256 colours with `TOPACC.ACC` (`tests/hatari/topacc.c`, a test
+group checks it on the Falcon in 256 colors with `TOPACC.ACC` (`tests/hatari/topacc.c`, a test
 accessory, not a program of the family), its screenshots 08 and 09.
 
 **Nothing drawn over another program's window (13 Dec 2026; the guidelines' 5.2; the AERA
@@ -3485,7 +3485,7 @@ left), `tests/layout/details.txt` (an inline-block summary now has its border an
 `tests/layout/inline.py` on `inline_cases.html` (the review's cases, same day: a click on the
 text of an inline-block, block and inline label; a hidden one; one in a translucent span; a box
 positioned in one; the baselines of an inline table, an inline flex, one with a float after its
-last line and one with a centred flex in it; an address's `#name` in one; and the second
+last line and one with a centered flex in it; an address's `#name` in one; and the second
 round's: text after one holding a dropdown drawn once and in its place, a fixed box in a
 positioned box in one, an inline-block whose line is only another, a label's positioned box),
 and the page set
@@ -3508,10 +3508,10 @@ given the keyboard is brought into view sideways too. A new page starts at its l
 out again keeps its place, within its new width. The canvas's picture (the root's or the body's
 background), placed in the window's width, is painted on to the page's right where its tiles go
 (CSS Backgrounds 3, 2.11.2; `index_items`): until 1.26 it stopped at the window's first width,
-so forum.atari-home.de's wrapper of 925 CSS pixels showed its last column on the plain colour
+so forum.atari-home.de's wrapper of 925 CSS pixels showed its last column on the plain color
 (decided 22 Nov 2026; `tests/layout/widecanvas.html`).
 
-Tested by `make hatarigui`'s `wide` group (the Falcon in 16 colours, TOS 4.04): a table 1400
+Tested by `make hatarigui`'s `wide` group (the Falcon in 16 colors, TOS 4.04): a table 1400
 pixels wide; Right moves it sideways (the log's `sideways LEFT of MAX`), Shift+Right to its end,
 and a link that was off to the right, clicked where it is then, is followed.
 
@@ -3646,7 +3646,7 @@ the box is scrolled to it, then followed; a box scrolled kept so when the page i
 again; a box in a box moved with the outer one; every box scrolled to its end and drawn, in
 bands too, in both editions under the sanitizers), `tests/layout/overflow.py` (the code block
 with a `max-height` scrolls in its box, the paragraph after it below), `make hatarigui`'s
-`boxes` group (the Falcon in 16 colours, TOS 4.04, panebar's bars as wide as the log's `box
+`boxes` group (the Falcon in 16 colors, TOS 4.04, panebar's bars as wide as the log's `box
 bars` says: the down arrow a line, clicks on the track below the slider take the box to its
 end, the link brought into view clicked and followed, Back, the slider dragged to the top
 scrolls it back; a box scrolling both ways, its right arrow and its track across to the far
@@ -3700,12 +3700,12 @@ Stage 2's second part (`src/layout/layout.c`).
   cells are laid out (per column, the bottom of the cell above and the right of the cell
   beside, through cells over several rows and columns); a place with no cell still has the
   line under the cell above it and the table's border beside it, and a hidden cell
-  (`visibility: hidden`) shows none of its own but leaves its neighbours' (`collapse_gaps`, once
+  (`visibility: hidden`) shows none of its own but leaves its neighbors' (`collapse_gaps`, once
   the row's height is known). A table collapses only when it has rows of its own (in it or in
   its row groups): one without keeps its border (normalize.css and Bootstrap set
   `border-collapse: collapse` on every table, and it is inherited by a `display: table` box in
   one). A cell's widest counts the right border of the cell before it, which may be the wider
-  of the two on their shared edge. Colours as drawn: every style draws solid, as before.
+  of the two on their shared edge. Colors as drawn: every style draws solid, as before.
 - **Rows and their groups** have no borders, padding or margins in either model (CSS 2.1, 17.6.1
   and 8.3-8.4); EWeb drew a row's border in the separate model.
 - **Cells over several columns** gave no width to their columns, so `colspan="2"` text was
@@ -3785,10 +3785,10 @@ Backspace's code), and Options > Forget history forgets them, the file at quit.
 the history (`src/browse/visited.c`, `EC_NODE_VISITED`, part of the style cache's key), and `:visited`
 and `:link` match as they say. As in the other browsers, what a page can learn from it is held back:
 
-- a `:visited` rule sets colours only (`color`, `background-color`, the borders' colours,
+- a `:visited` rule sets colors only (`color`, `background-color`, the borders' colors,
   `-webkit-text-stroke-color`); its other declarations aren't taken;
 - `:link` matches every link, as if none were visited; on a visited link (the element's own, or
-  the one it is in) its colours aren't taken, which are `:visited`'s. So `a:link` with a background
+  the one it is in) its colors aren't taken, which are `:visited`'s. So `a:link` with a background
   picture or `display: none` does the same to every link, and no request or layout tells;
 - inside `:is()`, `:not()` and the like, `:visited` matches nothing and `:link` is `:any-link`, so
   `:not(:visited)` can't tell either;
@@ -3800,7 +3800,7 @@ An address is kept with its `#fragment`, as the other browsers key theirs, so a 
 contents stays unvisited until a link in it is followed (and that jump is kept too). A page goes
 into the history before it is styled, so its links to itself are visited at once. When the history
 changes, a page kept for Back is styled again when it comes back, once the window is idle, so Back
-stays immediate; only colours change, so nothing on it moves. EWeb's own pages aren't kept for
+stays immediate; only colors change, so nothing on it moves. EWeb's own pages aren't kept for
 Back but made again, so `about:history` is as the history is. An address with a control character
 in it (a tab or a line's end would forge lines of the file) or a user's name and password isn't
 kept, and the history keeps to 256 KB of addresses and titles on the Falcon, 96 KB on the ST,
@@ -3827,13 +3827,13 @@ site is in it, the most it costs. A page without links, or with an empty history
 sheet's and a page's, is tried on every link: styling takes 0.71% more on the page set with no
 history at all, 0.19% of the page drawn.
 
-In 16 colours a visited link's `#551a8b` is as near the dark blue pen as the dark magenta one and
-takes the first, dark blue, beside the bright blue of a link not visited; in 256 colours and more
+In 16 colors a visited link's `#551a8b` is as near the dark blue pen as the dark magenta one and
+takes the first, dark blue, beside the bright blue of a link not visited; in 256 colors and more
 it is the standard's purple.
 
 Tests: `tests/browse/hgtest.c` (the history: the newest 1000, a place on a page another address,
 origins, the file written and read again, one written by hand), `fuzz_history` (HISTORY.TXT read,
-written and read back the same), the CSS cases (`:visited` colours only, `:is()` and `:not()`, the
+written and read back the same), the CSS cases (`:visited` colors only, `:is()` and `:not()`, the
 style cache, a style attribute after a visited link, `:link` on a visited link and what is in
 it), `tests/layout/visited.py` (in both editions: to a page and Back with `:link` and `:visited`
 rules that would move things, laid out word for word the same; a link to the page itself, the
@@ -3878,7 +3878,7 @@ run beside it: the bold "Ata" and "ri"; on a link a double click opens it, as be
 takes the selection on to there, Edit > Select all (^A) selects all the text (the address keeps ^A
 while it has the keyboard), and a click elsewhere lets it go. ^C copies the selection, else the
 page's text as before; Find's words are the selection, marked yellow (a selection made by the
-mouse light blue, `#99ccff`: grey in 16 colours, a light pattern in monochrome), so ^C copies
+mouse light blue, `#99ccff`: gray in 16 colors, a light pattern in monochrome), so ^C copies
 them and ^G goes on from it, as in other browsers.
 
 `src/layout/find.c` has it all on the page's runs in the display list's order, which is the order
@@ -4001,7 +4001,7 @@ AddressSanitizer.
 ## Hebrew with numbers and Latin (24 Oct 2026)
 
 Stage 4's second part. Hebrew words were put right to left within a line and a neutral took its
-neighbours' direction, but a word was drawn in one direction: "ב-2026" came out with its number
+neighbors' direction, but a word was drawn in one direction: "ב-2026" came out with its number
 backwards ("6202-ב"), brackets in Hebrew pointed the wrong way, and a full stop after a number or
 an English word at the end of a Hebrew sentence stayed on the wrong side. Now the line is ordered
 by UAX #9 with its words for characters (`visual_order`): each word left to right (Latin), right to
@@ -4144,16 +4144,16 @@ Stage 5's first part. NetSurf's part first, as the owner's rule says: **libsvgti
 (`third_party/netsurf/libsvgtiny`, 23 Oct 2026) reads an SVG into paths of lines and curves with
 their fill and stroke, on NetSurf's libdom; ported onto EWeb's own document with a small libdom of
 EWeb's (`tests/svg/dom.c`: a node a dnode, a file parsed by EWeb's HTML parser), its paths drawn by
-the rasteriser below. Measured against librsvg (`rsvg-convert`) on 3,467 icons and logos (the
+the rasterizer below. Measured against librsvg (`rsvg-convert`) on 3,467 icons and logos (the
 simple-icons set, CC0, commit `90646e4b`, not kept here), each at 48 x 48:
 
 - **It drew 3,038 of them**: 429 failed on arcs whose flags are written without a space
-  (`a2 2 0 11-.002 4.686`, which SVG allows and icon optimisers write), and a smooth curve
+  (`a2 2 0 11-.002 4.686`, which SVG allows and icon optimizers write), and a smooth curve
   repeated without its letter (`s1 2 3 4 5 6 7 8`) took the wrong control point, so a few hundred
   more came out garbled. It has no fill rule (even-odd), no opacity, no rounded rectangles, no
   `<style>`, no radial gradients; floats throughout, which `EWEB.PRG` has in software only.
 - **EWeb's own reader** (`src/svg/svgread.c`, fresh, in whole numbers: `fixmath.c`) drew all
-  3,467, on average 0.41 of 255 from librsvg's grey over white (libsvgtiny's: 1.29 on those it
+  3,467, on average 0.41 of 255 from librsvg's gray over white (libsvgtiny's: 1.29 on those it
   drew); 23 more than 2 apart, the worst 16.7 (fine lines' anti-aliasing). On the 68030 in soft
   float, as `EWEB.PRG` runs, on the icons both drew (`build/m68k/svgrender`, less an empty
   picture): **0.40 of libsvgtiny's instructions** at 48 x 48 (median 188 K against 435 K, 291
@@ -4163,17 +4163,17 @@ simple-icons set, CC0, commit `90646e4b`, not kept here), each at 48 x 48:
   the yardstick (`svgrender -T`).
 
 What it reads: the shapes (path, rect with rounded corners, circle, ellipse, line, polyline,
-polygon), every path command (arcs by their centre, a flat one, its radius over 32 times its
-chord's half, from its chord and how far it bows, since 16.16 can't place a far centre), groups,
+polygon), every path command (arcs by their center, a flat one, its radius over 32 times its
+chord's half, from its chord and how far it bows, since 16.16 can't place a far center), groups,
 nested `<svg>`, `<use>` of an element or a `<symbol>`, the viewBox with preserveAspectRatio, the
-transform attribute; fill and stroke as colours (CSS's: `ec_color_text`), `currentColor`, linear
+transform attribute; fill and stroke as colors (CSS's: `ec_color_text`), `currentColor`, linear
 and radial gradients (objectBoundingBox and user units, their `href` chain, spread, transform),
 the opacities, the fill rule, stroke widths, caps, joins and the miter limit; presentation
 attributes, the style attribute and the picture's own `<style>` (simple selectors). Not: text,
 clipping paths, masks, filters, patterns, markers, dashes, animation. User units go to 8192 either
 way (16.16 with room to add a few).
 
-**The rasteriser** (`src/svg/raster.c`, fresh: NetSurf's front ends draw paths with the system's
+**The rasterizer** (`src/svg/raster.c`, fresh: NetSurf's front ends draw paths with the system's
 calls) is FreeType's way in whole numbers: a point in 256ths of a pixel, each cell an edge passes
 through keeping its cover and area, a row read from the left giving each pixel the exact area the
 path covers in it (nonzero and even-odd), a band of 16 rows at a time so a big picture needs
@@ -4203,7 +4203,7 @@ holds; the least specific first; its own style attribute after them). Only SVG's
 meant for its box (`display`, `width`) stays the box's. `tests/layout/svgcss.py` checks them.
 
 `EWEB.PRG` grew 55 KB, `EWEBST.PRG` 36 KB (both editions draw SVG). `make test` runs
-`tests/svg/run.py` (18 cases, one a feature, against librsvg's pictures kept as greys in
+`tests/svg/run.py` (18 cases, one a feature, against librsvg's pictures kept as grays in
 `tests/svg/expect.txt`, at most 3 of 255 apart on average; the cases are 0.06 to 1.79 apart),
 `tests/layout/svg.html`'s display list, and `fuzz_svg`'s seeds and finds (four, each fixed: a
 `<style>` read past its end, and sums of numbers near 32 bits).
@@ -4237,8 +4237,8 @@ its layout's boxes that scroll:
   CSS) say otherwise, each its own; `2px inset #767676` (`frameborder=0`: none); `srcdoc`;
   `scrolling=no`. **A frameset** fills the window (`LAYOUT_OPT.height`, laid out again when the
   window's height changes). Its rows and cols follow the HTML Standard's rules for a list of
-  dimensions: the absolute first, then per cent, then the relative share what is left. Between
-  its frames is a grey 3D border of 4 CSS px unless `border`, `framespacing` or `frameborder` say
+  dimensions: the absolute first, then percent, then the relative share what is left. Between
+  its frames is a gray 3D border of 4 CSS px unless `border`, `framespacing` or `frameborder` say
   otherwise; framesets nest.
 - **Where a link goes:** a frame's links are made absolute by its own address
   (`page_set_link`) and know their frame (`page.lfr`). A link's `target` (else its document's
@@ -4368,7 +4368,7 @@ in under 3 s and "made ahead"; with one that doesn't, all 8 as before); webgate'
     only a size or padding, it keeps the control's own ground, and a sized or padded one its
     frame round the padding; a styled button has the page's padding in place of its own;
   - an auto-width item's % or calc() margins count in its width (`cell_pref`: radio buttons
-    in a centred flex column broke at every letter);
+    in a centered flex column broke at every letter);
   - scripts: `input.type` can be set (the control becomes its new kind, `form_retype`), and
     `document.implementation.createHTMLDocument` gives a document of detached nodes (jQuery
     asks for both as it starts). The site's pages bring 290-680 KB of script (jQuery,
@@ -4427,10 +4427,10 @@ with Chromium, after your decision to leave known trackers out:
   button) is laid out with its own content in its box, as browsers do, with the page's border and
   padding; anywhere in it is the button (its items carry the control). As a block of width auto
   it is as wide as its content, its auto margins centring it (`center-block`).
-- **A control's own ground and text colour**: the UA sheet gives controls a ground of a value of
+- **A control's own ground and text color**: the UA sheet gives controls a ground of a value of
   its own (`UA_CTL_BG`, never drawn as it is), so the layout tells EWeb's ground from a page's
-  colour and from a page's `transparent` (a field made transparent with a border showed EWeb's
-  white), and their own text colour, black, as browsers' FieldText and ButtonText (a dark page's
+  color and from a page's `transparent` (a field made transparent with a border showed EWeb's
+  white), and their own text color, black, as browsers' FieldText and ButtonText (a dark page's
   light text made its fields unreadable).
 - **Border-box min and max sizes**: under `box-sizing: border-box`, min-height, max-height and
   min-width are the border box's (Click Buttons' buttons of min-height 52px were 75 CSS px high);
@@ -4450,7 +4450,7 @@ with Chromium, after your decision to leave known trackers out:
   face (`tools/mkfont.py`; a block the same in several faces is stored once): 165 KB more in
   `EWEB.FNT`, nothing more for a page without them (a block is read when a page first needs one
   of its characters). `layout.c` keeps a Font Awesome character the font has (`font_has`) and
-  draws it in the text's colour and size, as a browser does; the ST edition maps them as before.
+  draws it in the text's color and size, as a browser does; the ST edition maps them as before.
 
 Left as they are: emoji (three on the front page, no glyphs in `EWEB.FNT`: '?'), rounded corners
 and shadows, a shadow root's content (not drawn), and two scripts the site serves as HTML (its
@@ -4463,16 +4463,16 @@ Tests: `tests/layout/buttons.html` and `tests/layout/icons.html` (looked at agai
 **webdriveruniversity.com, the third round (4 Nov 2026).** The 18 challenges side by side with
 Chromium at 640 pixels (`ewrender -W` through a webgate, scripts on), then their clicks:
 
-- **Emoji** `EWEB.FNT` hasn't got are drawn as nothing, with what joins and colours them, not as
+- **Emoji** `EWEB.FNT` hasn't got are drawn as nothing, with what joins and colors them, not as
   '?' (the front page's rocket, alarm clock and fire); a symbol it has (a star, a tick, a heart)
   is drawn (`zero_width` in `src/gfx/font.c`).
 - **Heights in percent** (CSS 2.1, 10.5) are of the containing block's height when that is set,
   within its max-height, through anonymous blocks (`L.defh`); they were auto but for positioned
   boxes (Actions' double-click box, 86% of a frame of 300px, was as tall as its words). A set
   height is kept within max-height whatever the overflow.
-- **A button the page styles** is laid out by its own content when its words aren't centred or
+- **A button the page styles** is laid out by its own content when its words aren't centered or
   it has a `::before` or `::after` (the accordion's titles on the left, its '+' floated right);
-  the UA sheet centres a button's words, as browsers' do. A float from a `::before` or an
+  the UA sheet centers a button's words, as browsers' do. A float from a `::before` or an
   `::after` is a float in the text, on its line.
 - **A box placed by top and bottom** in a block of no set height (Bootstrap 3's carousel
   controls) is stretched once that height is known, and what in it is placed by a share of its
@@ -4483,7 +4483,7 @@ Chromium at 640 pixels (`ewrender -W` through a webgate, scripts on), then their
   narrowest, as its padding and borders (CSS Sizing 3, compressible).
 - **A table of text or blocks alone** (7 Nov 2026, a tester's photo of pouet.net's prod page):
   a `display: table` with no row or cell in it, its heading and paragraph, now goes in an
-  anonymous row and cell too (17.2.1), and is as wide as they need: pouet.net's boxes, centred
+  anonymous row and cell too (17.2.1), and is as wide as they need: pouet.net's boxes, centered
   with `margin: auto`, were 1px wide, a letter a line, and the page 8,340 px tall (now 1,052, as
   Chromium lays it out). White space alone and rows in a wrapper stay as they were, and such a
   table keeps its own borders where they collapse (`real_row`). Test: `tests/layout/anontable.html`.
@@ -4510,7 +4510,7 @@ fade and a text that comes later are started by the click; `-u ID=TEXT` typing a
   wait, its dialog after the click), Accordion (each item opens; "LOADING COMPLETE." and the
   panel's text after its timer, 10 s whatever the page says).
 - **Key events** (a key typed into a field: keydown, a character's keypress, keyup, with key,
-  keyCode, charCode and which; a keydown or keypress cancelled keeps its character out): there
+  keyCode, charCode and which; a keydown or keypress canceled keeps its character out): there
   were none, so the To-Do List's Return (jQuery's `keypress`, `event.which === 13`) added
   nothing; now its item is added and the field emptied. `js_key` (`src/js/js.c`, in
   `EWEBJS.OVL`'s table), `br_js_key`, `ctl_keyev` and win.c's `ctl_key`; `tests/js/keys.html`.
@@ -4594,7 +4594,7 @@ The owner chose (Decisions, The mouse over a page): scripts hear the mouse, a cl
   pageX and clientX alike (scripts see the page unscrolled, scrollY 0), in CSS px as the page's
   boxes are (Scrolling's last box, `e.pageY - this.offsetTop`, was below its top), button,
   buttons, which, detail, relatedTarget; mouseenter and mouseleave neither bubble nor can be
-  cancelled.
+  canceled.
 - **A press** (`win.c`'s click on the page): mousedown at the press, before anything else of it;
   the release mouseup, then click, and on a double click's second press dblclick (`br_js_click`'s
   `detail`, `down`). A press whose mousedown a script cancels (jQuery UI's draggable, a slider)
@@ -4611,7 +4611,7 @@ The owner chose (Decisions, The mouse over a page): scripts hear the mouse, a cl
   `EC_NODE_HOVER` (kept through a refresh) until the next click. In the CSS engine `:hover` is a
   selector of its own (`S_HOVER`) where it is left of the subject (`.dropdown:hover
   .dropdown-content`, `li:hover > ul`: `ec_hover_reveal`); of the subject alone (`a:hover`'s
-  colour) it matches nothing, as before, and in `:not()`, `:is()` and csscmp's LibCSS mode none.
+  color) it matches nothing, as before, and in `:not()`, `:is()` and csscmp's LibCSS mode none.
   The page is laid out again only when the hover leaves or comes to an element such a compound
   names (`ec_hover_may`: the compound's other selectors, the first 128 kept): a click on the menu
   opens it, on its item keeps it, beside it closes it, on a paragraph of a page with no such menu
@@ -4644,9 +4644,9 @@ machine's only way out is an HTTPS proxy (a 502 here; on the Gateway it comes). 
   element of `draggable="true"` (or in one; `draggable="false"` stops the search) whose
   mousedown the page doesn't cancel is, once the mouse moves 3 px, a drag for the page's
   scripts and selects no text (`html_drag` in `ui/win.c`, `br_js_draggable` in `src/browse`):
-  dragstart at the element (cancelled: no drag), dragover where the mouse is at each move, with
+  dragstart at the element (canceled: no drag), dragover where the mouse is at each move, with
   dragenter and dragleave as the element under it changes, at the release a drop there if the
-  last dragover was cancelled (the page takes it), then dragend at the element. Each is a
+  last dragover was canceled (the page takes it), then dragend at the element. Each is a
   MouseEvent with the drag's one `dataTransfer` (the prelude's `DataTransfer`: `setData`,
   `getData`, `types`, `effectAllowed`, `dropEffect`; made at dragstart by `js_mouse`, so no new
   entry in `EWEBJS.OVL`'s table). The board's cards go to In Progress and it says so, Direct and
@@ -4668,7 +4668,7 @@ middle), `tests/js/shadow.html`.
 **The family's UI rules of 9 Nov 2026** (the owner's 54 decisions; AERA-Atari's `standards/ui`,
 DECISIONS-2026-11-09.md). EWeb's part, the first round:
 
-- The page's menu greys Back and Forward when they can't be used (`~`, popup.h's); it put a tick
+- The page's menu grays Back and Forward when they can't be used (`~`, popup.h's); it put a tick
   there (MD22, a fault).
 - Every copy says so on the status line in the family's words: "Copied to the clipboard." or
   "Couldn't write the clipboard." (D50; `clip_said` in `ui/win.c`), the address field's and a
@@ -4679,7 +4679,7 @@ DECISIONS-2026-11-09.md). EWeb's part, the first round:
   grows, the new part only.
 - Settings refuses a number out of its range with an alert that says what to type, the dialog
   open and the cursor in that field, nothing changed silently (D30; the alerts' words as approved, 9 Nov 2026:
-  "The text size is a number from 50 to 200 (per cent).", "The Gateway's port is a number from
+  "The text size is a number from 50 to 200 (percent).", "The Gateway's port is a number from
   1 to 65535.", "The disk cache can be at most 512 MB: type 512 or less."; `settings_bad` in
   `ui/dialogs.c`). The ST edition has it too: it is a fault the rule names, not a feature.
 
@@ -4793,10 +4793,10 @@ Where the time went, and what changed:
   they come back interleaved, as the Atari's own screens have them, EWeb makes them so itself, with
   running pointers and a run of 16 pixels alike (most of a page) taken from the last such run's
   words. On the Falcon a window's conversion went from about 900 to 310 ms.
-- **The shades.** On a screen of few colours a colour it hasn't got is a pattern (`cv_fill`'s
+- **The shades.** On a screen of few colors a color it hasn't got is a pattern (`cv_fill`'s
   shade), and it was written a pixel at a time: on the ST in monochrome most of a page's drawing, 36
   million cycles (4.5 s) of a start that showed the sample page. It is now a long (four pixels) at a
-  time (`fill_pattern`, `src/gfx/canvas.c`): the same pixels in 2, 4 and 16 colours, a page drawn in
+  time (`fill_pattern`, `src/gfx/canvas.c`): the same pixels in 2, 4 and 16 colors, a page drawn in
   2.6 s on the ST rather than 7.5.
 - **The start.** The window opened and showed the desktop inside it until the home page was
   made, then was drawn white a band at a time, then the page (on the reference Falcon, the video of
@@ -4805,7 +4805,7 @@ Where the time went, and what changed:
 - **The toolbar.** Its pictures were kept only beside TT RAM, so on a stock Falcon each draw
   unpacked and converted every icon again, and a button under the mouse showed each step: cleared,
   framed, a hole, then the icon (the owner's second video). Each button is now made whole in memory,
-  for each of its looks (as it is, greyed, raised and lit, sunk: `scr_button_dev`), kept (4 to 30
+  for each of its looks (as it is, grayed, raised and lit, sunk: `scr_button_dev`), kept (4 to 30
   KB of ST RAM) and put on the screen in one copy; the toolbar's ground is filled around the
   buttons, not under them.
 - **The menus.** `menu_update` runs after every key and click and set each of its 45 entries
@@ -4816,7 +4816,7 @@ Where the time went, and what changed:
   (`wind_x8`), and the address's and the status line's text start on a byte (text off one costs
   TOS 1.04 seven times as much); dialogs, popups and the About box put back what they covered
   (common's `dlg_under`), with no redraw of the page under them, and what a dialog changes
-  (Settings: text size, pictures, colours) EWeb draws again itself, as before; the four longest
+  (Settings: text size, pictures, colors) EWeb draws again itself, as before; the four longest
   stretches go to the log at quit (`aes_slowest`, "the slowest: ..."). EWeb's own lists
   (bookmarks, the history) are pages, not GEM rows, so the rule of a row's state by a mark and
   blue is for their CSS, which has no bold rows.
@@ -4995,15 +4995,15 @@ found with the rig's parts (`AESPART`, taken down to 5 ms while looking) and giv
   slice put the stock Falcon's news page and line over), and a scroll's rows are never drawn
   whole (`due_scroll`). the reference DFB1 drew the home
   page a band at a time for seconds and a typed letter's field in bands, its letters a part at a
-  time (his clips of 2 Nov 2026): in Hatari's Falcon in 256 colours the home page's window was 12
+  time (his clips of 2 Nov 2026): in Hatari's Falcon in 256 colors the home page's window was 12
   slices of 25 to 35 rows (the copy to the screen most of each), now 5 of 50 to 100.
 - **The page kept off the screen (2 Nov 2026).** Still, on the reference DFB1 the rows a Page Down
   brought in came down the window band by band for a second (his clip of 0.61 on iamexpat.de):
   each slice was made off the screen but put on it as soon as it was made. Now the page around
   the window is kept in the screen's own form (`pic` in `ui/win.c`, `scr_store` in
   `ui/screen.c`; only where a row of the screen is a row of memory: the Atari's interleaved planes,
-  packed bytes, true colour): a ring of bands for the window's rows, a window below and a window
-  above (about 700 KB for a 640 x 480 screen in 256 colours, 1.3 MB in true colour). They are made
+  packed bytes, true color): a ring of bands for the window's rows, a window below and a window
+  above (about 700 KB for a 640 x 480 screen in 256 colors, 1.3 MB in true color). They are made
   while EWeb waits (`win_ahead`, `win_draw_ahead` from the main loop: 30 ms slices, the window's
   own first, then below, then above), and a scroll whose rows are kept is one copy to the screen.
   A part to draw is made into the bands and put on the screen in one go when all of it is made, so
@@ -5013,8 +5013,8 @@ found with the rig's parts (`AESPART`, taken down to 5 ms while looking) and giv
   or window size forget them.
   - With TT or Fast RAM (`fast_machine`: the DFB1, a TT with it) the bands are 16 rows, in ST RAM
     of their own (a megabyte left free), made in 55 ms slices. In Hatari's Falcon with TT RAM in
-    256 colours on the news page a Page Down was on the screen in 0.2 s (1.0 to 1.1 s before, 8 to
-    12 screenshots of it half drawn), a line in 0.2 s (0.3); on the TT in 16 colours 0.2 s (0.7 to
+    256 colors on the news page a Page Down was on the screen in 0.2 s (1.0 to 1.1 s before, 8 to
+    12 screenshots of it half drawn), a line in 0.2 s (0.3); on the TT in 16 colors 0.2 s (0.7 to
     0.9) and 0.2 s (0.4); never a half-drawn screenshot, every picture the same pixels as 0.61's,
     and pressed quickly the same as slowly.
   - Without (a stock Falcon, a TT without it) the heap is ST RAM, and on a 4 MB Falcon holds
@@ -5027,17 +5027,17 @@ found with the rig's parts (`AESPART`, taken down to 5 ms while looking) and giv
     a page doesn't fit (`br_shed`), and taken at a turn of their own (105 ms of the speed rig's 100
     with the drawing). A step within the window is the copy on the screen as before, the rows it
     brings in put there from the bands at once after (the window's copy from them is 35 of a line's
-    50 ms). Falcon-4 in 16 colours: Page Down on the screen in 0.2 s (1.7 to 2.4 s before, drawn a
+    50 ms). Falcon-4 in 16 colors: Page Down on the screen in 0.2 s (1.7 to 2.4 s before, drawn a
     band at a time), a line in 0.2 s (0.5); Page Up, with no window above kept, the window as it
     was for 1.3 s and then the new one whole; the speed rig all within its times.
   - A scroll while the last one's rows were still due drew them at the new place before the copy
     moved them (the top or bottom rows a step out of place, every machine): now from where they
     were.
 - **The progress bar** is common's `progbar` (the guidelines' 5.9, 3 Nov 2026): `bar_pens` in
-  `ui/draw.c` finds its pens at the start and after EWeb's 256 colours change (its blues are read
+  `ui/draw.c` finds its pens at the start and after EWeb's 256 colors change (its blues are read
   from the palette as it is), and `win_progress` draws only what it gained since the last turn
-  (`redraw_ribbon`, `rib_drawn`), the ground beyond it in the status bar's grey. The phases' own
-  colours went (on 2 Nov TOS's pale ones had come out the status bar's grey: `rib_nearest`, gone).
+  (`redraw_ribbon`, `rib_drawn`), the ground beyond it in the status bar's gray. The phases' own
+  colors went (on 2 Nov TOS's pale ones had come out the status bar's gray: `rib_nearest`, gone).
 - **Pictures**: a picture's pens are dithered on the DSP with a turn every 4 rows and after its
   program is loaded (a 192 by 128 photo was 0.2 s in one), and the DSP's first check, whose 68030
   half looks every pen up for the first time (95 ms), takes turns but can't be stopped
@@ -5113,7 +5113,7 @@ The Hebrew page's heap laid out went from 1.95 MB to 1.18 MB and its peak from 3
 (`drawbench -m`), as the English page's (1.13 and 1.47): a Hebrew page now fits a stock 4 MB
 Falcon as an English one does. The page set's layout (43 of its pages) is 1.0% less, none more;
 every page draws as before, pixel for pixel (210 pictures of the test pages, the Hebrew pages and
-the page set, in true colour and 16 colours), but for a tab in `pre` (below). What a Hebrew page's layout still costs over an
+the page set, in true color and 16 colors), but for a tab in `pre` (below). What a Hebrew page's layout still costs over an
 English one is mostly its mixed lines (numbers and Latin) through UAX #9 in full.
 
 **Common's fast paths in EWeb's own drawing (1 Nov 2026; the guidelines' Speed, the AERA Orchestrator's audit).**
@@ -5197,7 +5197,7 @@ in a page's fields, the address and the scripts' key events. It starts off, F10 
 switches it (decided 8 Nov 2026, the guidelines' 5.3: no Settings > Start with the Hebrew
 keyboard, no `HEBREW=` in `EWEB.INF`, as it was from 5 to 8 Nov). `EWEB.PRG` only (the ST edition is frozen). The dialogs type
 Hebrew through common's `dlg_do` and `key_char`. Its badge ("עב", common's `hebrew_badge_right`:
-3 pixels in from the right, centred up and down) is at the right end of the main window's info
+3 pixels in from the right, centered up and down) is at the right end of the main window's info
 line, in place of the words "Hebrew keyboard (F10)" (decided 6 Nov 2026: in every app), and of a
 dialog's title band; F10 draws each window's line again (`win_hebrew_changed`) and an open
 dialog's band. `make hatarigui`'s browse group types shin into the search field with F10 on,
@@ -5351,16 +5351,16 @@ A window of the news page still took 5.7 s to draw on the ST. Two windows of it,
 - text 3.7 s: 2,400 glyphs at 10,000 cycles each, GCC's loop keeping its pointer on the stack;
 - fills 3.0 s: 10,500 rows, each a call of `memcpy` (the build is freestanding) and its
   pattern worked out again;
-- the planes 2.4 s: 16 table look-ups for every 16 pixels, and a grey's pattern never taken for
-  one colour.
+- the planes 2.4 s: 16 table look-ups for every 16 pixels, and a gray's pattern never taken for
+  one color.
 
 In the ST edition now:
 - a glyph's byte is shifted out in a loop of six instructions (`bits8`);
 - a row is filled 32 bytes a `movem.l` (`fill_longs`), with the pattern's four rows worked out
   once a fill;
 - a monochrome screen's word is each pixel's low bit shifted in with `addx`;
-- in every edition, a run of 16 pixels that is one long four times over (a grey's pattern as
-  well as a colour) takes the last such run's planes.
+- in every edition, a run of 16 pixels that is one long four times over (a gray's pattern as
+  well as a color) takes the last such run's planes.
 
 The `movem.l` fill made the stock Falcon slower (drawn 1.19 to 1.45 s) and stays the 68000's.
 The news page on the ST 58.6 to 56.1 s, drawn 6.1 to 3.7 s; the home page shown 2.9 to 2.0 s.
@@ -5477,7 +5477,7 @@ large as all before it (common's `libc.c`), so that peak took a 64 MB block and 
   page's pictures: 23 places between 15 % and 90 %).
 
 **transform** (CSS Transforms 1 and 2): ynet.co.il drew its news drawer over the page; it is
-kept off it by `transform: translateX(-103%)`, as many sites hide menus and drawers, and centre
+kept off it by `transform: translateX(-103%)`, as many sites hide menus and drawers, and center
 boxes with `translate(-50%, -50%)`. The engine reads `transform`'s translations
 (`translate()`, `translateX()`/`Y()`, `translate3d()`, a `matrix()` that only moves) and
 `translate` into `-ec-translate-x` and `-y`; rotations, scales, skews and perspective are read
@@ -5499,7 +5499,7 @@ ynet's front page was 135 px high and its parts over each other because of two m
   px, its third line below it, as in Chromium). Where EWeb's fonts are taller than a page's, its
   text now runs out of a box of fixed height as it would in other browsers.
 
-**Stop** is lit while what Esc stops is coming, the page's pictures too (the owner: it went grey
+**Stop** is lit while what Esc stops is coming, the page's pictures too (the owner: it went gray
 while they were decoded): `ewin.stopper`, set with the throbber, its button alone redrawn when it
 changes; pressed while pictures come it stops them as Esc does (`make hatarigui`'s browse group,
 `/site/lazy.html`).
@@ -5539,7 +5539,7 @@ the family's translation service was approved for EWeb whole (8 Nov 2026; AERA-A
   `make test`'s `tests/browse/xlate.py` (ewrender `--translate HOST:PORT:TO` against
   `tests/browse/fakexl.py`, a stand-in translategate: the screen first, pieces of 2 KB, links
   kept, the same language, a refusal, no Gateway) and `make hatarigui`'s translate group (EWEB.PRG
-  on the Falcon in 256 colours, the stand-in on the host). Until webgate takes
+  on the Falcon in 256 colors, the stand-in on the host). Until webgate takes
   `X-Gateway-Translate`, a page through the Gateway is translated this way too. Not in the ST
   edition (`EW_ST`: stubs).
 - **Translate... on the words chosen** (the owner, 13 Dec 2026: "I want a translate menu item for selected
@@ -5562,12 +5562,12 @@ the family's translation service was approved for EWeb whole (8 Nov 2026; AERA-A
   A page that came from the cache without asking, or through an older webgate, is translated
   Direct. Tests: `tests/browse/xlate.py` runs webgate (`tests/browse/xlgate.py` puts the stand-in on
   translategate's local socket): translated, Off asks nothing, a refusal; `make hatarigui`'s translate
-  group runs EWEB.PRG through it on the Falcon in 256 colours.
+  group runs EWEB.PRG through it on the Falcon in 256 colors.
 - **Settings > Translate** (EWEB.PRG): the switch, Translate into (a popup of the languages the
   Gateway has, `GET /languages`, asked only when the button is pressed) and Languages..., common's
   `langs.c` dialog, whose install job `main.c` follows on the status line (`langs_job_step`, a look
   each second). The rig's translate group opens it in a window on TOS 4.04: Hebrew chosen from the
-  popup, Languages... opened with the stand-in's list and cancelled with Esc (nothing sent), OK keeps
+  popup, Languages... opened with the stand-in's list and canceled with Esc (nothing sent), OK keeps
   `TRANSLATETO=`.
 - **Memory only:** translations are never written to the Atari's disk; Back translates again when the
   kept copy is gone. A refusal (422/503/504) leaves the original on screen, the reason on the status
@@ -5639,12 +5639,12 @@ the most of on each processor, and QuickJS-ng measured against it before any cha
   after (`atari/js_fpu.h`, `js_ovl_head.c`: nothing else that runs is changed), and its C is built
   as for sums in doubles (the Makefile's `TOSJS_FPU`, `-D__FLT_EVAL_METHOD__=0`: musl's `floor`
   adds 2^52, not the 80-bit build's 2^63, which at double precision was wrong); the same page
-  then gives the host's 814125819, and `make cftest` checks musl's maths and the sums so built
+  then gives the host's 814125819, and `make cftest` checks musl's math and the sums so built
   under `qemu-m68k -cpu m68030` against the host (every answer alike; without the change they
   differ). The 68060's overlay needs none of it (GCC's `fdadd` and `fdmul` round to doubles),
   nor the FireBee's (doubles only). As for speed: on the page set's scripts (258 pages,
-  `jsbench` with musl's maths, QEMU's hotblocks) the FPU's instructions were 1.9 million of 4,640
-  million (0.04%), the maths functions all but absent: the scripts' time is the compiler's and
+  `jsbench` with musl's math, QEMU's hotblocks) the FPU's instructions were 1.9 million of 4,640
+  million (0.04%), the math functions all but absent: the scripts' time is the compiler's and
   the properties', in whole numbers, so the 68881's own `fsqrt`, `fint` or `fsin` in musl's place
   would save nothing to measure. `EWEB.PRG` does no floating point (no soft-float call at all;
   64-bit division 0.02% of the news page's layout and drawing), nor does `TLS.OVL`: an FPU speeds
@@ -5655,13 +5655,13 @@ the most of on each processor, and QuickJS-ng measured against it before any cha
 ## The TT RAM left for others (12 Nov 2026)
 
 decided 4 Nov 2026 (Decisions, TT-RAM), made: `mem_limits` in `ui/main.c` takes the TT
-RAM free as `EWEB.PRG` starts (the program is already in it), leaves `TTLEAVE=` per cent of it for
+RAM free as `EWEB.PRG` starts (the program is already in it), leaves `TTLEAVE=` percent of it for
 other programs (Settings > General > TT RAM left for others, 0 to 90, 50 as it starts; the line is
 shown only with TT RAM), and gives half the rest to the pages kept for Back and Forward
 (`br_keep_max`, shared by the windows) and a quarter to the pictures' files and decoded pixels
-(`img_max`); the last quarter is the page being made. At 50 per cent that is a quarter and an
+(`img_max`); the last quarter is the page being made. At 50 percent that is a quarter and an
 eighth of the TT RAM, as before, without the 24 MB and 16 MB ceilings: on the reference DFB1 (128 MB,
-about 125 free as EWeb starts) about 31 and 16 MB where they were 24 and 16; at 10 per cent, 56
+about 125 free as EWeb starts) about 31 and 16 MB where they were 24 and 16; at 10 percent, 56
 and 28 MB.
 What is kept past a smaller setting goes as the next page is kept (the oldest first), as it
 always has. A machine without TT RAM keeps its eighth and sixteenth of the ST RAM, and
@@ -5726,13 +5726,13 @@ dropped from 1.6: it confused testers, and `EWEBFB.PRG` is the FireBee's now (de
   builds for a ColdFire. 1.29 MB (`EWEB.PRG` 1.21). Its About box says "for the FireBee".
 - **Scripts (12 Nov 2026):** `EWEBJSFB.OVL`, the scripts' overlay as ColdFire code, made by
   `mkfirebee.py` from `EWEBJS.OVL`'s own rules in the same output (`-m68881` becomes
-  `-mcpu=5475`: the MCF5474's FPU, doubles only, is QuickJS's numbers and musl's maths), packed
+  `-mcpu=5475`: the MCF5474's FPU, doubles only, is QuickJS's numbers and musl's math), packed
   by `tools/mkovl.py`, and `EWEBFB.PRG`'s `js_imports` made from it; 945 KB (`EWEBJS.OVL` 932).
   `EWEBFB.PRG` loads it as `EWEB.PRG` loads its own (`ewebjsfb.ovl` beside it; the caches
   pushed with `cpushl`; no `_FPU` check, the FPU being always there), and gives it, beyond
   `ll64.c`, `atari/cfmath.c`: 64-bit integers to and from doubles and `__clzdi2`, from the
   double's bits (`tests/host/cfmathtest.c`: 3 million against the host's in `make test`).
-  `tests/coldfire/run.sh` (`make cftest`) runs musl's maths and cfmath.c as ColdFire code under
+  `tests/coldfire/run.sh` (`make cftest`) runs musl's math and cfmath.c as ColdFire code under
   `qemu-m68k -cpu cfv4e` against the host's build of the same sources: 700,000 answers, every
   bit alike. QuickJS itself on a ColdFire, and the FPU's handling of denormals (the V4e FPU
   traps on them for software to finish: FireTOS's and MiNT's handlers), are the tester's
@@ -5760,28 +5760,28 @@ dropped from 1.6: it confused testers, and `EWEBFB.PRG` is the FireBee's now (de
 
 ## Screens deeper than the Falcon's (11 Nov 2026)
 
-Up to 1.0 EWeb drew on 2 to 256 colours and the Falcon's 16-bit true colour only, and any other
+Up to 1.0 EWeb drew on 2 to 256 colors and the Falcon's 16-bit true color only, and any other
 screen got "EWeb can't draw pages on this screen". A graphics card's (a CT60's or CTPCI's Radeon,
 a SuperVidel, a Nova or ET4000 on a TT or Mega STE), a FireBee's and ARAnyM's with fVDI are 15,
 24 or 32 bits a pixel. decided 11 Nov 2026: **first EWeb works on those screens**,
 drawing in 16 bits and widening each pixel as it goes to the screen; **drawing in true 32 bits**
-(pictures and gradients at 8 bits a colour, no banding) comes with the FireBee work, and is for
+(pictures and gradients at 8 bits a color, no banding) comes with the FireBee work, and is for
 the fast machines without a FireBee too (a CT60, ARAnyM), not for the FireBee alone: done on
 12 Nov 2026 (True 32 bits, below).
 
 - **How.** The canvas stays 5-6-5, the Falcon's own (`src/gfx`, unchanged). On a screen of
   another form its rows are drawn into rows of their own (`tc_buf`, in the heap: TT RAM where
   there is some) and each row is widened as it is made the screen's (`make` in `ui/screen.c`,
-  `tc_row` in `ui/tcpix.c` (common's since 1.40): three tables, a colour's 5 or 6 bits to where the screen keeps its
+  `tc_row` in `ui/tcpix.c` (common's since 1.40): three tables, a color's 5 or 6 bits to where the screen keeps its
   8, ORed), into the ST RAM rows `vro_cpyfm` copies from, and into the kept page. On the Falcon's
   own 5-6-5 (TOS's VDI, NVDI's) nothing changes: no table, no copy, the same code as 1.0.
-- **The screen's form.** NVDI's and fVDI's `vq_scrninfo` say where each colour's bits go (taken
+- **The screen's form.** NVDI's and fVDI's `vq_scrninfo` say where each color's bits go (taken
   sorted: the lowest place the least significant bit, whichever way a VDI lists them; bit 7 of
   word 14 the bytes the other way round). It isn't enough: fVDI's in 24 bits names red's bits
   where blue's are (ARAnyM: red read back as `0000ff`), and the page came out with red and blue
   swapped. So on any screen but the Falcon's 5-6-5 EWeb draws pure red, green and blue with the
   VDI in the screen's top left pixel and reads each back (`seen_form`; fVDI's own notes ask
-  programs to do so), puts the pixel back, and takes each colour's run of bits from what it read,
+  programs to do so), puts the pixel back, and takes each color's run of bits from what it read,
   in the bytes' order or the other (`tc_seen`); `vq_scrninfo`, else the usual form for the
   depth, only where that fails. Both are in the log (`screen:` lines).
 - **Memory.** The rows to the screen are 2, 3 or 4 bytes a pixel, and so is the kept page: a
@@ -5793,32 +5793,32 @@ the fast machines without a FireBee too (a CT60, ARAnyM), not for the FireBee al
   B G R; 32 bits ARGB, BGRA, RGBA and with no `vq_scrninfo`; an answer that makes no sense; and
   each form seen as the VDI shows it made the same form again). `tests/aranym/deep.py` runs
   `EWEB.PRG` in ARAnyM with fVDI's ARAnyM driver at 32, 24 and 16 bits under FreeMiNT 1.17 and
-  XaAES, on a page of swatches: each the colour EWeb draws (at 24 and 32 bits exactly), before
+  XaAES, on a page of swatches: each the color EWeb draws (at 24 and 32 bits exactly), before
   and after Edit > Find's dialog over the page. fVDI's ARAnyM driver has no 15-bit mode, so 15
   bits are `tctest`'s only; NVDI on a card, MagiC and a real card are not run here. The About
   box's drawing off the screen (common's `aboutbox.c`) checks that the VDI drew where it thinks
   the screen is and draws on the screen when not; in ARAnyM the menus could not be clicked
   (its mouse moves by steps from where it is), so the About box itself is not yet seen there.
-- **True 32 bits (12 Nov 2026).** On a screen of 8 bits a colour (24 or 32: a card's, the
+- **True 32 bits (12 Nov 2026).** On a screen of 8 bits a color (24 or 32: a card's, the
   FireBee's, ARAnyM's) the page is drawn at 32 bits a pixel, the bytes 0, red, green, blue
   (`bpp` 32 in `src/gfx/canvas.c`, the same on either end of the machine), and each row's bytes
   only placed where the screen keeps them as it is made the screen's (`tc_row32` in
-  `ui/tcpix.c`: a table for each colour's 8 bits, ORed; `TC_FORM.deep`). Each of the canvas's
+  `ui/tcpix.c`: a table for each color's 8 bits, ORed; `TC_FORM.deep`). Each of the canvas's
   ways of drawing has its loop at 32 bits: fills, a glyph's pixels solid and mixed, translucency
-  at 8-bit alpha (`mix_rgb` on the pixel under it, as the 256-colour screen mixes through its
+  at 8-bit alpha (`mix_rgb` on the pixel under it, as the 256-color screen mixes through its
   palette, without the pen after), pictures (still 5-6-5 as decoded, each part widened as it is
   drawn, `31` to `255`, mixed at their alpha and opacity) and gradients (a ramp's entry is its
-  colour and alpha, `spread`, and no pattern: an entry a level, twice the 16-bit screen's, where
+  color and alpha, `spread`, and no pattern: an entry a level, twice the 16-bit screen's, where
   a gradient's span has the pixels; every row through `grad_row`'s 32-bit loop). A gradient
   black to white across 256 px is 254 levels, each pixel within 2 of its place on the line
-  (5-6-5: 32 levels of grey, patterned). 15-bit screens and the Falcon's 5-6-5 are drawn as
+  (5-6-5: 32 levels of gray, patterned). 15-bit screens and the Falcon's 5-6-5 are drawn as
   before; `EWEBST.PRG` has none of it (the same bytes as 1.3's: `DEEP(c)` is 0 there, frozen).
   `tc_buf` is then 4 bytes a pixel: 1,875 KB at 800 x 600, in TT RAM where there is some.
-- **Tested (32 bits).** `make test` has `tests/layout/deep32.py` (ewrender `--deep`: the grey and
+- **Tested (32 bits).** `make test` has `tests/layout/deep32.py` (ewrender `--deep`: the gray and
   alpha gradients level by level, white at 50% on black, opacity; the test pages at 32 bits
   within the 16-bit screen's steps of the 16-bit drawing; every band of the window at 8, 16 and
   32 bits under AddressSanitizer and UBSan) and `tctest`'s 99 checks (each form's pixel made at
-  32 bits the same as from 5-6-5 where the colour is one of 5-6-5's, a row of 24 bits and a row
+  32 bits the same as from 5-6-5 where the color is one of 5-6-5's, a row of 24 bits and a row
   of Intel ARGB from 32). Not yet: pictures decoded at 8-8-8 (`common/src/pic.c` and the
   Gateway's pens at that depth: their banding in a smooth photo is the 16-bit screen's), and the
   ARAnyM rig at 24 and 32 bits on this build.
@@ -5854,7 +5854,7 @@ only while it works), the display list 135 KB, the source 131 KB, CSS 81 KB; and
   page's cost (`cost()`, 9 x its source and 64 KB) is more than all the ST RAM free at the start (8 x
   `br_keep_max` where there is no TT RAM), or on the second try after a page didn't fit; and the room
   made (the page shown, the kept pages, the pictures) before the first try where the page won't fit
-  beside the one shown. Save page as and Encoding are then greyed for that page, as for any page
+  beside the one shown. Save page as and Encoding are then grayed for that page, as for any page
   without its source. The ST edition (frozen) has none of this.
 
 `drawbench -m` on the page: peak 1,495 KB to 1,282 KB (with the source's 131 KB, which EWEB.PRG now
@@ -5874,7 +5874,7 @@ Falcon under NVDI after the page is made (218 KB free in the heap, 16 KB from GE
 pieces and as many rows as fit (146 KB kept) made a page scrolled slower, 970 ms against 845, and
 were not kept. The lever is the page's stylesheet rules, 345 KB: given back after styling
 (option A), the copy would fit, but each restyle (a window sized, a font changed, a script's
-change) would read the sheets again, about 3.5 s. The owner kept 1.3's behaviour; not to be asked
+change) would read the sheets again, about 3.5 s. The owner kept 1.3's behavior; not to be asked
 again unless the memory picture changes. Under NVDI 1.2 couldn't load the rig's news page
 (its "can't show" page in 365 ms, nothing to scroll), so its rows there aren't a comparison. On
 `ST:mono` under NVDI the three rows of What follows 1.3 (above), and an arrow held down 2,160 to
@@ -5906,7 +5906,7 @@ five stages of merges between registers (`t = ((a >> s) ^ b) & m`, seven instruc
 pairs a stage for 8 planes, one pair for 4 and 2 after packing two pixels a byte), the stages found
 by a search over the bits' places; the planes' words come out two to a long and are stored as they
 come. The register transposes and the words cut out of them one at a time through a copy on the
-stack (1.13's) are gone, and so is the 8 KB table for 256 colours. `tests/screen/c2ptest.c`
+stack (1.13's) are gone, and so is the 8 KB table for 256 colors. `tests/screen/c2ptest.c`
 checks both against the words made a bit at a time (6,024,576 checks, host and qemu-m68k). The ST
 edition keeps its tables and its monochrome loop.
 
@@ -5928,7 +5928,7 @@ No row slower beyond a tick (the one `Falcon-4:16` row 6 ms over, a page scrolle
 picture, was 44 and 50 in 1.13's own two runs).
 
 **A correction (15 Nov 2026):** the `Falcon-4:256 --nvdi` rows on the news page and the scrolls on
-it above are no measure. On the stock 4 MB Falcon under NVDI at 256 colours the news page doesn't fit
+it above are no measure. On the stock 4 MB Falcon under NVDI at 256 colors the news page doesn't fit
 whole: 1.13's run showed it with its sheet short (17,601 pixels high), and this one, by a few hundred
 bytes less, with its sheet short and a face of `EWEB.FNT` left without glyphs, its menu's text not
 drawn (14,577 high). Its right height is 9,829 (ewrender, `Falcon-4:16`, `ST:mono`). The `Falcon-4:16`
@@ -5939,7 +5939,7 @@ rig's three keys, a third of a second apart, land in the ST's draw in pieces.
 ## A big page on the 4 MB Falcon (15 Nov 2026)
 
 The speed rig's news page (`tests/bench/mkpage.py`: 72 KB of HTML and an 82 KB sheet) needs about
-1.1 MB at its peak laid out whole (drawbench `-m`, the Atari's allocator). Under NVDI at 256 colours a
+1.1 MB at its peak laid out whole (drawbench `-m`, the Atari's allocator). Under NVDI at 256 colors a
 stock 4 MB Falcon has about 818 KB free at EWeb's start, so it has never been shown whole there.
 EWEB.PRG's heap at each step (an experiment logging `heap_use` at each `MARK`), its first try and
 build()'s second, after `make_room`:
@@ -6095,8 +6095,8 @@ ways, the same bits (the host's ewrender and the ST's, `-DEW_ST`, under ASan and
 glyphs, `font_ascii`), libgcc's 32-bit multiply for a row's place (GCC 13 makes even a 16 by 16
 multiply a call of `__mulsi3`: `mulu16`, the 68000's `mulu.w`, for the canvas's rows) and `glyph1`'s
 setup for any clipping (`letter1`: a letter whole across and up to 16 pixels wide, most of them, a row
-one shift and one long or'ed in, its operation once a run). The screen's shade for a colour (nine long
-multiplies and a divide each fill) is kept for the last few colours, and a fill of a shade with no
+one shift and one long or'ed in, its operation once a run). The screen's shade for a color (nine long
+multiplies and a divide each fill) is kept for the last few colors, and a fill of a shade with no
 pattern (all dark or all light) is a plain fill.
 
 **A sheet's scan for SVG's properties** (`svg_block` in `src/css/sheet.c`) looked at each byte through
@@ -6140,7 +6140,7 @@ only the font's ASCII table and the styling's and layout's copies reach it) ever
 faster but three: an arrow held up 930 → 965 ms (its longest stretch 825 → 905; a second run gave
 980 and 920, the row's noise) and a page scrolled's longest 50 → 55. The pixels are 1.6's:
 ewrender's of every test page, the sample and the news page, host and ST builds, in 2, 4, 16 and 256
-colours (400 pictures, the same bytes), and the rigs' screenshots. The cost is memory: the `-O2`
+colors (400 pictures, the same bytes), and the rigs' screenshots. The cost is memory: the `-O2`
 files are about 100 KB more code (text 716,516 to 821,184 bytes), so the About box in the rig's
 `ST:mono` shows 665 KB free where 1.6's showed 774 KB.
 
@@ -6148,11 +6148,11 @@ files are about 100 KB more code (text 716,516 to 821,184 bytes), so the About b
 14.0 s (4.9 ms a row, the byte a pixel's `to_planes` not counted in either); parsed 6.6 s, styled
 16.3 s to 13.9 s, laid out 16.4 s to 15.8 s. The styling and the layout were to be next; the performance work stopped there (decided 13 Nov 2026).
 
-## Softer picture colours (22 Nov 2026)
+## Softer picture colors (22 Nov 2026)
 
 decided 22 Nov 2026: pictures dithered softer, common's `pic_pal_soft` (EContact's
 photos, 21 Nov): each pixel passes on 12 sixteenths of its error on 16 pens or fewer, 8 on more
-(`IMG_SOFT` in `src/browse/img.h`), so a colour the screen has no near pen for is a little off
+(`IMG_SOFT` in `src/browse/img.h`), so a color the screen has no near pen for is a little off
 instead of grainy. Where (his second answer, the same day): where the Falcon's DSP dithers, and
 on the CPUs fast enough (the FireBee, a 68040, 68060 or 68080: `_CPU` 40 or more), by
 `pictures_dsp_init` in `ui/main.c` (`pictures_soft`); not on a 68030 alone (a TT, a Falcon with
@@ -6160,9 +6160,9 @@ on the CPUs fast enough (the FireBee, a 68040, 68060 or 68080: `_CPU` 40 or more
 (`--soft N` for another share, 0 the whole dither).
 
 **Measured** (`PICBENCH.TTP` on the stock Falcon, `Falcon-4:256`; the photo, `tests/bench/mkphoto.py`,
-480 x 320 in 16 colours and 192 x 128 in 256; its new SOFT argument, 16 the whole dither):
+480 x 320 in 16 colors and 192 x 128 in 256; its new SOFT argument, 16 the whole dither):
 
-| | 16 colours, whole | 16, soft 12 | 256 colours, whole | 256, soft 8 |
+| | 16 colors, whole | 16, soft 12 | 256 colors, whole | 256, soft 8 |
 |---|---|---|---|---|
 | the DSP's dither | 1,135 ms | 1,100 ms | 225 ms | 215 ms |
 | the 68030's dither | 5,345 ms | 9,960 ms | 820 ms | 1,555 ms |
@@ -6225,7 +6225,7 @@ bytes free beside two small probes, 1,122,928 with it.
   INF's lines it needs, the heap; nothing else until the first AC_OPEN, which reads the settings, the
   font, the bookmarks and opens the window.
 - **No menu bar** (3.1): a ≡ button before Back opens the menu bar's titles, About EWeb... at their
-  head; a title opens its items in the same place, with the bar's words, keys, ticks and greyed items
+  head; a title opens its items in the same place, with the bar's words, keys, ticks and grayed items
   (decided 27 Nov 2026: titles, then items, as EWeb's menu bar has about 60 commands, more than one
   list fits down a 480-line screen). Quit is left out: Close window (^U) closes the window, and ^Q
   closes them all; the accessory stays.
@@ -6240,7 +6240,7 @@ bytes free beside two small probes, 1,122,928 with it.
   `acc_core`, the accessory's own on plain TOS, so a program that ends doesn't take them with it
   (`tests/hatari/acc.py`'s `vastart`: VASEND.PRG hands the accessory an address, ends, and the
   accessory opens again from the Desk menu).
-- **The ST RAM pool** is four times the screen and 256 KB (1.45 MB at 640x480 in 256 colours), a
+- **The ST RAM pool** is four times the screen and 256 KB (1.45 MB at 640x480 in 256 colors), a
   quarter of the free ST RAM at most: the screen's height of bands, the toolbar's pictures, the disk's
   bounce buffer and a window's page kept off the screen. Measured on the Falcon with 14 MB of ST RAM
   (TOS 4.04, NVDI): with 1 MB the second opening had room for the bands and not the kept page (672 KB).
@@ -6327,7 +6327,7 @@ leaving out what EWeb never needs.
 4. **Replace** NetSurf's part with fresh code only when the fresh code is faster on the page set and at
    least as compliant. When the two are close, NetSurf's stays: it is already written and tested.
 
-| Part | NetSurf's version | Licence |
+| Part | NetSurf's version | License |
 |---|---|---|
 | HTML5 parser | Hubbub, with libparserutils (replaced: EWeb's own, 19 Oct 2026) | MIT |
 | CSS engine | LibCSS, with libwapcaplet (replaced: EWeb's own, 17 Oct 2026) | MIT |
@@ -6335,7 +6335,7 @@ leaving out what EWeb never needs.
 | GIF and BMP decoders | libnsgif, libnsbmp | MIT |
 | Layout and page handling | NetSurf's own core | GPL-2.0-only |
 
-The MIT parts fit EWeb's GPL-2.0-or-later licence. NetSurf's core is GPL version 2 only: if any of it
+The MIT parts fit EWeb's GPL-2.0-or-later license. NetSurf's core is GPL version 2 only: if any of it
 is used, EWeb as a whole program becomes GPL-2.0-only, while EWeb's own files keep "or later". NetSurf
 also has an Atari front end, under the same terms; EWeb's front end is ours, built on `common/` to the
 AERA guidelines.
@@ -6382,7 +6382,7 @@ lives in the other parts:
   come: the levels `dir` on an inline element, `<bdi>` and `<bdo>` set.
   `common/bidi.c` (from ClaudeST) handles one line of Atari-charset text, so EWeb needs the fuller
   algorithm, which can move to `common/` for every app.
-- **Visual Hebrew:** a page labelled plain ISO-8859-8 (or "visual") is already in display order, so
+- **Visual Hebrew:** a page labeled plain ISO-8859-8 (or "visual") is already in display order, so
   layout shows it as it is: its lines aren't reordered and its Hebrew words aren't drawn right to
   left (the HTML Standard's rendering rules for an ISO-8859-8 document, `unicode-bidi:
   isolate-override`, which browsers apply to the whole page; whatever the line's direction, which
@@ -6397,7 +6397,7 @@ lives in the other parts:
 
 ### 2. A little JavaScript on the Falcon
 
-- QuickJS (MIT licence), carried in the repo the way `common/` carries BearSSL. Its code is about
+- QuickJS (MIT license), carried in the repo the way `common/` carries BearSSL. Its code is about
   800 KB for the 68030 at `-O2`. *Done (20 Oct 2026, above).*
 - Off by default; switched on per site.
 - A lean DOM: selectors, events, classes, `innerHTML`, timers and `fetch`.
@@ -6457,14 +6457,14 @@ The Falcon becomes the screen, mouse and keyboard of the gateway's real browser 
 check. A real browser with a person at it is exactly what a CAPTCHA is designed to let through, so this
 doesn't rely on tricking anything.
 
-1. **Spotting a check.** The gateway recognises Cloudflare's check pages, which carry a
+1. **Spotting a check.** The gateway recognizes Cloudflare's check pages, which carry a
    `cf-mitigated: challenge` header, and frames from reCAPTCHA, hCaptcha, Turnstile, Arkose and AWS WAF.
    For anything it misses, a key in EWeb opens live view by hand.
 2. **Live view.** EWeb opens a window showing that part of the Gateway's screen as a picture. Only the parts
-   that change are sent. In 256-colour modes they are dithered to a fixed palette, so the desktop's
-   colours stay as they are. Your mouse movement, clicks, drags, press-and-holds and keys go back as they
+   that change are sent. In 256-color modes they are dithered to a fixed palette, so the desktop's
+   colors stay as they are. Your mouse movement, clicks, drags, press-and-holds and keys go back as they
    happen, as with a remote desktop. A zoom key enlarges one image tile.
-3. **Audio option.** When an image puzzle is hard to read in 256 colours, the audio challenge plays
+3. **Audio option.** When an image puzzle is hard to read in 256 colors, the audio challenge plays
    through the Falcon's DMA sound and you type what you hear. A 10-second clip at 8-bit, 12.5 kHz is
    about 125 KB.
 4. **Afterwards.** The page goes back to normal snapshot view, and the site stays on the gateway's
@@ -6543,7 +6543,7 @@ These break site terms, sites actively fight them, and this design doesn't need 
   and push notifications.
 - Passkeys.
 - Pixel-perfect modern CSS: Grid (maybe later), animations, transitions, transforms, filters, web and
-  icon fonts, colour emoji, and scripts that need glyph shaping such as Arabic. Hebrew is fine.
+  icon fonts, color emoji, and scripts that need glyph shaping such as Arabic. Hebrew is fine.
 - TLS 1.3 on the Falcon (BearSSL stops at 1.2; the gateway covers it), and smooth scrolling.
 
 ## Other Atari browsers
@@ -6562,10 +6562,10 @@ FireBee, without GDOS. Read from its source (17 Oct 2026; not yet measured):
   with rules times elements: light on old pages, heavy on a framework's sheet such as Bootstrap's.
 - **No Hebrew** (no Windows-1255 or ISO-8859-8, no bidirectional text), **no JavaScript**, and
   **https only through a proxy** that ends TLS for it.
-- **Licence:** GPL-3.0-or-later since 0.4.6; code from before the change is also under its old
-  zlib-style licence. EWeb is GPL-2.0-or-later, so it could take from the old code only.
+- **License:** GPL-3.0-or-later since 0.4.6; code from before the change is also under its old
+  zlib-style license. EWeb is GPL-2.0-or-later, so it could take from the old code only.
 
-Worth taking as ideas: dithering through a table of the screen's own colours, decoding a JPEG
+Worth taking as ideas: dithering through a table of the screen's own colors, decoding a JPEG
 straight at a half, quarter or eighth when it is shown that small, and laying out once per burst
 of arriving images.
 
@@ -6580,7 +6580,7 @@ its media queries' conditions). The figures aren't quite the same work: HighWire
 reading `NEWS.CSS` from the disk and making boxes, EWeb's neither. The page's images were left
 out of both (their paths lead nowhere on the Atari).
 
-**Side by side on modern pages** (7 Nov 2026; Hatari, Falcon in 256 colours, 14 MB, TOS 4.04;
+**Side by side on modern pages** (7 Nov 2026; Hatari, Falcon in 256 colors, 14 MB, TOS 4.04;
 EWeb 0.71 and HighWire 0.4.8; each page saved to the disk with its stylesheets inlined, scripts
 and pictures left out; scripts off in EWeb). EWeb's time is its own load figure; HighWire's is from
 its start until its stop sign went out, less an empty page's (about ±0.5 s):
@@ -6588,7 +6588,7 @@ its start until its stop sign went out, less an empty page's (about ±0.5 s):
 | Page | EWeb | HighWire |
 |---|---|---|
 | yaary.music | as designed (dark theme, menu, heading, buttons); 5.1 s | the page's WordPress style block shown as text (an `<svg` inside its CSS ends HighWire's `<style>`); 3.6 s |
-| webdriveruniversity.com | as designed (dark hero, coloured heading); 2.7 s | a hidden sale banner shown, and UTF-8 dashes and emoji as Latin-1 letters; 0.8 s |
+| webdriveruniversity.com | as designed (dark hero, colored heading); 2.7 s | a hidden sale banner shown, and UTF-8 dashes and emoji as Latin-1 letters; 0.8 s |
 | its Dropdown challenge | the page with its three selects; 3.4 s | nothing drawn: still busy after 5 minutes |
 | Wikipedia, Atari Falcon | the article's text, lists and buttons; 6.3 s | the same text plainly, buttons as words; 2.0 s |
 | Hebrew test page (UTF-8) | right to left, mixed with English and numbers; 0.35 s | the Hebrew as Latin-1 letters |
@@ -6629,7 +6629,7 @@ lists of text; EWeb spends its time in the style and layout those pages need (ya
 6. **The web as sites make it** (the owner's go, 22 Oct 2026), in five stages. *Stage 1 done (0.27):*
    refresh, stylesheets by media, encodings, downloads' names, translucency, gradients, legacy
    centring, details and summary (above). Then, after the 1 MB ST target (dropped) and EWeb's own
-   256-colour palette (Decisions): **2.** the layout's core: `inline-block` (done, above), boxes that scroll
+   256-color palette (Decisions): **2.** the layout's core: `inline-block` (done, above), boxes that scroll
    (`overflow`, done, above), `@import` (done, above), scrolling sideways (done, above), `border-collapse` (done, above); **3.** reading: find in the
    page (done, above), selecting and copying (done, above), history with visited links (done, above), a page
    drawn while it loads (done, above), Esc during a layout (done, above); **4.** text: more characters in `EWEB.FNT` (done, above), bidirectional text in full
@@ -6644,14 +6644,14 @@ lists of text; EWeb spends its time in the style and layout those pages need (ya
 ## Open questions
 
 
-- **Licence, if NetSurf's core wins a part:** EWeb as a whole program would then be GPL-2.0-only
+- **License, if NetSurf's core wins a part:** EWeb as a whole program would then be GPL-2.0-only
   (its own files keep "or later"). Decide when it comes up.
 
 ## Sources
 
 - [DFB1 repository and wiki (dh219)](https://github.com/dh219/DFB/wiki)
 - [Web Almanac 2024: page weight](https://almanac.httparchive.org/en/2024/page-weight)
-- [NetSurf on Wikipedia (Duktape, licence)](https://en.wikipedia.org/wiki/NetSurf)
+- [NetSurf on Wikipedia (Duktape, license)](https://en.wikipedia.org/wiki/NetSurf)
 - [Debian QuickJS package, built for m68k](https://packages.debian.org/sid/quickjs)
 - [NetUSBee (hardware.atari.org)](https://hardware.atari.org/netusbee/index.htm)
 - [debian-68k: NetUSBee throughput, about 300 KB/s](https://lists.debian.org/debian-68k/2026/07/msg00018.html)

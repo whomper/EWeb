@@ -66,7 +66,7 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
      FireBee stand-in when the ColdFire build changes; the network paths (Direct, the Gateway,
      MiNTnet) when network code, the gateway service or `TLS.OVL` changes; ST:med, ST:low, STE and
      ST-1 when drawing on a 68000, memory or the start changes; Falcon:65536, TT:ttlow and TT with
-     NVDI when drawing, colours or the palette change; the 68060 and ext2 when 68030-specific code,
+     NVDI when drawing, colors or the palette change; the 68060 and ext2 when 68030-specific code,
      the overlays, file names or file access change. Where in doubt, the row runs; a sync of `common/`
      alone triggers no row beyond the six. How deep each runs (decided 30 Nov 2026: TEST-MATRIX's
      "How deep each rig runs"): one boot per rig per configuration, a second only to confirm a
@@ -116,8 +116,8 @@ These come from AERA-Atari's repo template and are the same in every app's CLAUD
 - **README:** a front page, not the manual (the guidelines' 1.4, decided 9 Nov 2026): about 600 words and
   100 lines, in the template's order (the sentence, up to ten one-line Highlights, the screenshot,
   Getting started, The Gateway in one paragraph, Building, Source in a few lines, Tests in one line,
-  Licence, the family footer). The rest goes in `docs/` (FEATURES.md, GATEWAY.md, SOURCE.md, TESTS.md,
-  GUIDE.md, DESIGN.md), linked. Use British English.
+  License, the family footer). The rest goes in `docs/` (FEATURES.md, GATEWAY.md, SOURCE.md, TESTS.md,
+  GUIDE.md, DESIGN.md), linked. Use US English (the guidelines' 1.8, decided 25 Dec 2026).
 
 ## Talking with the owner
 
@@ -217,7 +217,7 @@ AERA Orchestrator stay complete, with the evidence.
   evidence for a release: the regression gate (above) runs them on his TOS images and NVDI.
 - **The browser** is `EWEB.PRG`: `ui/` (its GEM side, after EFTP's: the window and toolbar in
   `win.c` with the throbber (`ui/throbber.h` from `tools/mkthrobber.py`) and the icons (`ui/tbicons.h`
-  from `tools/mktbicons.py`: each as it is, greyed and lit under the mouse), the page on the screen in every mode through ST RAM in `screen.c`, `main.c`'s menus, keys,
+  from `tools/mktbicons.py`: each as it is, grayed and lit under the mouse), the page on the screen in every mode through ST RAM in `screen.c`, `main.c`'s menus, keys,
   `EWEB.INF` next to the program and the idle loop that lets Esc stop a load), on `src/browse`
   (addresses, loading, history, EWeb's own pages), `src/doc` (EWeb's HTML parser `html.c`, the
   document's memory, the UA sheet, HTML's hints), `src/layout` (fresh: boxes, lines, floats, tables, flexbox, grid, a display list) and `src/gfx` (`EWEB.FNT`,
@@ -245,9 +245,9 @@ AERA Orchestrator stay complete, with the evidence.
   checks run them together.
   **Screens deeper than the Falcon's** (a card's 15, 24 or 32 bits under NVDI or fVDI; DESIGN.md):
   the page drawn in 5-6-5 and each row widened to the screen's form (common's `ui/tcpix.c`, `make` in
-  `ui/screen.c`), or on 8 bits a colour (24 or 32) drawn at 32 bits (`bpp` 32 in
+  `ui/screen.c`), or on 8 bits a color (24 or 32) drawn at 32 bits (`bpp` 32 in
   `src/gfx/canvas.c`, `DEEP(c)`, none in `EWEBST.PRG`; `tc_row32`), the form seen by drawing
-  pure colours and reading them back (`seen_form`): after changing them, `make test`
+  pure colors and reading them back (`seen_form`): after changing them, `make test`
   (common's `tests/tcpix`, built as `tctest`; `tests/layout/deep32.py`: ewrender `--deep`) and `tests/aranym/deep.py`
   (ARAnyM with fVDI at 32, 24 and 16 bits under FreeMiNT and XaAES; `apt install aranym`).
   **Dialogs** have the AES's 3D look where it has one (the guidelines' 5.6: common's `dlg_3d`,
@@ -328,7 +328,7 @@ AERA Orchestrator stay complete, with the evidence.
   **The history** is `src/browse/history.c` (`HISTORY.TXT` next to `EWEB.PRG`: read at start for the home page's list, else when a page's links are first
   marked; written once at quit; the newest
   1000), listed on `about:history`; **visited links** are `src/browse/visited.c` (each link joined
-  by `url_join_quick` where it can, else parsed; colours only, `src/css`; none on a page whose
+  by `url_join_quick` where it can, else parsed; colors only, `src/css`; none on a page whose
   scripts run). After changing them: `make test` (`tests/browse/hgtest.c`, `tests/layout/visited.py`,
   the CSS cases), `make fuzz` for a while (`fuzz_history`, and `fuzz_url`, which checks the quick
   join against the parse), `make hatarigui`, `make hatarifiles`. **Find in page** is
@@ -359,12 +359,12 @@ AERA Orchestrator stay complete, with the evidence.
   puts its pictures in and makes `build/gen/home.h`, and writes the page filled in for ewrender
   and drawbench; the wordmark and the AERA logo in `src/browse/home/` are made once from AERA's
   brand files with `--assets`), filled in by `home_page` in `src/browse/browse.c`: after changing
-  it, look at it with ewrender in 256 and 16 colours and 320 wide, and `make hatarigui` (browse:
+  it, look at it with ewrender in 256 and 16 colors and 320 wide, and `make hatarigui` (browse:
   home). **Saving** (File > Save page as, a link's file streamed to
   the disk, a download: a file a link opens streamed too, `browser.stream_files`, in the download
   box `dl_box` of `ui/dialogs.c`) is `src/browse` with `ui/main.c`: `make itest` (`/site/files.html`,
   ewrender `-stream`) and `make hatarigui` after changing it, and XaAES for the box.
-- **The TT RAM** (decided 4 Nov 2026): all but `TTLEAVE=` per cent (Settings > General, 50) keeps
+- **The TT RAM** (decided 4 Nov 2026): all but `TTLEAVE=` percent (Settings > General, 50) keeps
   pages and pictures (`mem_limits` in `ui/main.c`: `br_keep_max`, `img_max`; DESIGN.md, The TT
   RAM left for others): after changing it, `make hatarigui` (its `falcon` group) and `make
   hatarifiles`.
@@ -386,11 +386,11 @@ AERA Orchestrator stay complete, with the evidence.
   and run its `common/tests/pic` (`fetch.sh`, `make test`, `make test68k`). On a Falcon a baseline
   JPEG is the DSP's, Huffman codes to pixels, and a progressive one's from libjpeg's coefficients
   (`common/dsp/jpeg.a56`, `common/atari/dspjpeg.c`;
-  `PICDSP=`), a truecolour PNG's rows unfiltered and scaled (`common/dsp/png.a56`, `pic_dsp_png`; its
+  `PICDSP=`), a truecolor PNG's rows unfiltered and scaled (`common/dsp/png.a56`, `pic_dsp_png`; its
   data unpacked in pieces, `PNG_PIECE`, by `inflate_fast.S`, `INFLATE_ASM`: the hub, 12 Dec 2026; off in EWeb, `pic_dsp_png = 0` in `pictures_dsp_init`, until common's floor or fix: its host-port traffic cost the stock Falcon's speed session far more than it saved; `PNG_PIECE` and `INFLATE_ASM` off too since 1.43: 1.42 drew PNGs skewed on the owner's Falcon, the owner 12 Dec 2026), and so is the dither to 3 pens or more (`common/dsp/dither.a56`, the very pens of
   the 68030's: `make testdsp` there compares them), made fast for the stock Falcon (the owner's
   rule, 20 Oct 2026); softer (`IMG_SOFT`, `pictures_soft`: the DSP and the fast CPUs, the owner 22 Nov
-  2026; DESIGN.md, Softer picture colours): after changing them,
+  2026; DESIGN.md, Softer picture colors): after changing them,
   `make testdsp` there too (Hatari's DSP core), and `PICBENCH.TTP` on the emulated stock Falcon
   (`tests/bench/picbench.py --machine Falcon-4:256`, `--profile` for where its time goes). `make test` has `tests/browse/trim.py` (a picture at two sizes
   in little memory, ewrender `-D`); `make itest` loads
@@ -420,7 +420,7 @@ AERA Orchestrator stay complete, with the evidence.
   Window menu's list, `win_items` in `ui/main.c`, `/site/blank.html`).
 - **SVG** is `src/svg` (fresh, in whole numbers; DESIGN.md, SVG): `svgread.c` reads an `<svg>` from
   EWeb's document (a file parsed by EWeb's HTML parser), `raster.c` fills and strokes its paths,
-  anti-aliased, `fixmath.c` the 16.16 maths, `svg.c` sizes a file, draws it as a `PIC` and writes a
+  anti-aliased, `fixmath.c` the 16.16 math, `svg.c` sizes a file, draws it as a `PIC` and writes a
   page's inline `<svg>` out as a file (`svg_markup`) for `img.c`, which keeps it as a picture
   (`svg_cb` in `src/browse`, `LAYOUT_OPT.svg`). NetSurf's libsvgtiny is the yardstick only
   (`tests/svg/tiny.c`, `svgrender -T`). A page's rules for fill and stroke reach an inline `<svg>` through `ec_svg_decls`
@@ -460,11 +460,11 @@ AERA Orchestrator stay complete, with the evidence.
   after changing it, `make test`'s `tests/layout/narrow.py`).
 - **The help file** is `docs/GUIDE.md` (`tools/mkhelp.py`, EFTP's) with the family's front page
   (`docs/front.json`, `common/tools/helpfront.py`); `make help HCP=...`. Its window picture
-  `docs/help/WINDOW.IMG` is a Hatari capture of the start page in 16 colours (`helpfront.py
+  `docs/help/WINDOW.IMG` is a Hatari capture of the start page in 16 colors (`helpfront.py
   thumb`): take it again when the window changes. **The README's picture** `docs/screenshot.png`
-  (and every picture of EWeb on GitHub) is from the 256-colour Falcon showing a site of the modern
+  (and every picture of EWeb on GitHub) is from the 256-color Falcon showing a site of the modern
   web, not EWeb's own page (decided 25 Oct 2026): `tools/screenshot.py URL` (Hatari, a webgate here;
-  yaary.music now), kept as a palette PNG of the screen's exact colours.
+  yaary.music now), kept as a palette PNG of the screen's exact colors.
 - **The ST edition** is frozen after 1.0 (decided 4 Nov 2026; DESIGN.md, Decisions): bug fixes only,
   no new features; its rigs run for a release, not for each change, and a new feature stays out of
   it (`EW_ST`). Its speed was worked on (decided 13 Nov 2026; released in 1.7; DESIGN.md, The ST
@@ -476,7 +476,7 @@ AERA Orchestrator stay complete, with the evidence.
   of libjpeg-turbo, `atari/ll68000.c`'s 64-bit arithmetic (libgcc's is 68020 code); check a build
   with `m68k-linux-gnu-objdump -d -m m68k:68000` for `.short` in code. `make test` runs common's
   `oddaccess.py` over the 68000 builds (a word or long at an odd stack offset is an address error
-  there; an initialised `char` array on the stack gets `__attribute__((aligned(4)))` or a `strcpy`). It ran on a 1 MB ST up
+  there; an initialized `char` array on the stack gets `__attribute__((aligned(4)))` or a `strcpy`). It ran on a 1 MB ST up
   to 0.27; the owner dropped that target on 23 Oct 2026 (DESIGN.md, Decisions): its floor is the 4 MB
   1040 ST, on its own (decided 4 Nov 2026: the family's accessories are no longer run beside a
   program on a 4 MB machine; the AERA Orchestrator's `acc_all.py` runs on `Falcon` only). `EW_ST`
@@ -495,7 +495,7 @@ AERA Orchestrator stay complete, with the evidence.
   `EWEBFB.PRG` for what the overlay takes beyond `ll64.c`. After changing common's
   assembly, run common's `tests/coldfire` (`make test`, `make same`); after anything the FireBee
   build takes, `make binary/EWEBFB.PRG` and `make hatarigui`'s `firebee` group, and after the
-  scripts' maths or cfmath.c, `make cftest` (`tests/coldfire/run.sh`, `qemu-m68k -cpu cfv4e`, and the 68030's
+  scripts' math or cfmath.c, `make cftest` (`tests/coldfire/run.sh`, `qemu-m68k -cpu cfv4e`, and the 68030's
   overlay's numbers, at double precision, under `-cpu m68030`: `atari/js_fpu.h`).
   DESIGN.md, The FireBee edition.
 - **A release** carries what EWeb needs and nothing else (decided 24 Oct 2026), as two zips and no
@@ -531,7 +531,7 @@ AERA Orchestrator stay complete, with the evidence.
   Pi compiled by webgate's aerajsc, `tools/jsc`, which AERA-Gateway builds from its `jsc/` copy):
   after changing that, or QuickJS, `make test` (`tests/js/kept.py`), `make bc68k` (the Pi's code
   the 68030's very bytes) and `make itest` (`/site/kept.html`, with `WEBGATE=` a webgate that has
-  `--js-socket`, and without). On the Atari QuickJS and common's `third_party/libm` (musl's maths) are built with
+  `--js-socket`, and without). On the Atari QuickJS and common's `third_party/libm` (musl's math) are built with
   `-m68881` and run only with an FPU (the `_FPU` cookie); with `js.c` they are `EWEBJS.OVL`, a file
   of their own that `EWEB.PRG` loads when a site's scripts first run (`atari/js_ovl.c`, made by
   `atari/ovl.ld` and common's `tools/mkovl.py` with `ovl_load_tail` and `ovl_imports`, the family's since 1 Dec 2026; DESIGN.md, One EWEB.PRG for every Falcon), so `EWEB.PRG`

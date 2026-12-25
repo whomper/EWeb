@@ -62,7 +62,7 @@ RT = ["build/tos/rt/crt0.o", "build/tos/rt/nf.o", "build/tos/rt/libc.o", "build/
 
 
 def png():
-    """a picture of 8 by 8 pixels, one colour"""
+    """a picture of 8 by 8 pixels, one color"""
     import io
     from PIL import Image
     b = io.BytesIO()

@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory() as tmp:
     case("the later of two alike wins", ".sq { fill: red } .sq { fill: blue }", SQ % ("", "class=sq"), BLUE)
     case("the path's own style wins", ".sq { fill: red }", SQ % ("", "class=sq style='fill: green'"), GREEN)
     case("a rule beats a presentation attribute", ".sq { fill: blue }", SQ % ("", "class=sq fill=red"), BLUE)
-    case("fill: currentColor takes the svg's CSS colour", ".ic { color: green } .ic rect { fill: currentColor }",
+    case("fill: currentColor takes the svg's CSS color", ".ic { color: green } .ic rect { fill: currentColor }",
          SQ % ("class=ic", ""), GREEN)
     case("display: none on a shared class is the box's, not the picture's", ".ic { display: block } "
          ".hidden-sm { fill: blue }", SQ % ("class='ic hidden-sm'", ""), BLUE)

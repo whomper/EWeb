@@ -1178,7 +1178,7 @@ int settings_save(void)
 	put(&s, "SEARCH", opt.search, "words typed in the address go here, %s for them (FrogFind: " FROGFIND ")");
 #endif
 	snprintf(v, sizeof v, "%d", opt.zoom);
-	put(&s, "ZOOM", v, "the size of the text, per cent (Larger text, Smaller text)");
+	put(&s, "ZOOM", v, "the size of the text, percent (Larger text, Smaller text)");
 	snprintf(v, sizeof v, "%d", opt.falcon);
 	put(&s, "FALCON", v, "1 = Direct connection: secure pages with TLS on this Atari (68020 or better: "
 	    "Falcon, TT; EWEB.PRG); 0 = through the Gateway");
@@ -1190,7 +1190,7 @@ int settings_save(void)
 	put(&s, "PICDSP", v, "1 = the DSP decodes JPEGs and dithers pictures while the 68030 hands it the bytes "
 	    "(a Falcon's EWEB.PRG), 0 = the 68030 does it all");
 	snprintf(v, sizeof v, "%d", opt.palette);
-	put(&s, "PALETTE", v, "in 256 colours: 1 = EWeb's own colours while it runs (pale tints for pages and "
+	put(&s, "PALETTE", v, "in 256 colors: 1 = EWeb's own colors while it runs (pale tints for pages and "
 	    "pictures; TOS's first 16 kept), 0 = the system's");
 	snprintf(v, sizeof v, "%d", opt.log);
 	put(&s, "LOG", v, "1 = EWEB.LOG next to EWEB.PRG: each connection and its secure handshake, step by step "
@@ -1222,7 +1222,7 @@ int settings_save(void)
 		    "comes): the least used cookies go first when it is full");
 	}
 	snprintf(v, sizeof v, "%d", opt.ttleave);
-	put(&s, "TTLEAVE", v, "per cent of the TT RAM left for other programs (Settings > General; 0 to 90): "
+	put(&s, "TTLEAVE", v, "percent of the TT RAM left for other programs (Settings > General; 0 to 90): "
 	    "EWeb keeps pages for Back and pictures in the rest");
 	snprintf(v, sizeof v, "%d", opt.narrow);
 	put(&s, "NARROW", v, "1 = pages that ask for Arial or Helvetica in narrow letters of their widths "
@@ -1611,7 +1611,7 @@ static void dl_idle(void)
 	if (dl_box_event(which, &ev)) {
 		/* (said even when a stop was asked already: the rig's check,
 		   and a Stop pressed twice is still a Stop) */
-		log_event("download cancelled at %ld%s", br_saved, conn_stop ? " (stop asked already)" : "");
+		log_event("download canceled at %ld%s", br_saved, conn_stop ? " (stop asked already)" : "");
 		conn_stop = 1;
 	}
 	if ((which & MU_MESAG) && msg[0] == AP_TERM && !is_acc) {	/* (an accessory never ends: 2.2) */
@@ -4270,7 +4270,7 @@ static int app_run(void)
 	gap_tag("start: screen");
 	if (!scr_init()) {
 		graf_mouse(ARROW, 0);
-		alert(1, "[3][EWeb can't draw pages on this|screen: it needs 2 to 256|colours, or true colour.][ Quit ]");
+		alert(1, "[3][EWeb can't draw pages on this|screen: it needs 2 to 256|colors, or true color.][ Quit ]");
 		scr_exit();
 		v_clsvwk(vdi_h);
 		appl_exit();
@@ -4856,7 +4856,7 @@ acc_session:
 		while ((w = wins) != NULL)
 			win_free(w);
 		if (scr_exit())
-			log_event("colours given back");
+			log_event("colors given back");
 acc_closed_now:
 		win_handles_gone = 0;
 		quit_box_off = 0;
@@ -4894,9 +4894,9 @@ acc_closed_now:
 	av_exit();
 	font_free();
 	if (scr_exit())
-		log_event("colours given back");
+		log_event("colors given back");
 	v_clsvwk(vdi_h);
-	quit_step("colours, menu bar and VDI given back");
+	quit_step("colors, menu bar and VDI given back");
 	crash_remove();
 	{
 		char line[160];

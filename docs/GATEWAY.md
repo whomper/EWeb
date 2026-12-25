@@ -30,7 +30,7 @@ the AERA Gateway's web service, which makes the secure
 connection (TLS 1.2 or 1.3, its certificates checked) and hands the page
 over your home network. It also makes pictures smaller, turns WebP and the
 like into JPEG or PNG, and can send a picture ready for the Atari's screen,
-in its own colours, made with EWeb's own decoder and dither. With
+in its own colors, made with EWeb's own decoder and dither. With
 `--browser` it opens pages in the Gateway's own browser for snapshots and live
 view (CAPTCHAs, pages made by scripts). Setting it up (with `--browser` for
 View > Through the Gateway's browser and View > Live view) is on

@@ -118,7 +118,7 @@ static int bench(const char *file, int w, int h, int colours, int times)
 		colours = 0;
 	if (colours)
 		pic_pal_soft(&pal, soft >= 0 ? soft : IMG_SOFT(colours));	/* (as EWeb's screen: ui/screen.c) */
-	out("%s: %lu bytes, %s, at %dx%d, %d colours, soft %d\n", file, (unsigned long) len,
+	out("%s: %lu bytes, %s, at %dx%d, %d colors, soft %d\n", file, (unsigned long) len,
 	    pic_kind_name(pic_kind((const unsigned char *) data, (long) len)), w, h, colours, pal.soft ? pal.soft : 16);
 #ifdef PIC_LIBJPEG
 	static int checked;
@@ -236,6 +236,6 @@ int picbench(int argc, char **argv)
 	if (r == 0)
 		r = bench("PHOTO.JPG", 192, 128, 256, 1);
 	if (r != 0)
-		out("usage: picbench FILE WIDTH HEIGHT [COLOURS [TIMES]] (none: PHOTO.JPG)\n");
+		out("usage: picbench FILE WIDTH HEIGHT [COLORS [TIMES]] (none: PHOTO.JPG)\n");
 	return r;
 }

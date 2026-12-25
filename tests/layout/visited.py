@@ -55,7 +55,7 @@ def run(ewr, fnt, args, page=PAGE):
 
 
 def texts(out):
-    """each text item: (x, y, w, h, words) and its colour"""
+    """each text item: (x, y, w, h, words) and its color"""
     r = []
     for line in out:
         m = re.match(r'text (\d+),(\d+) (\d+)x(\d+) (#[0-9a-f]+) .* "(.*)"$', line)
@@ -88,7 +88,7 @@ def edition(ewr, fnt, full):
         back = run(ewr, fnt, ["-V", hist, "-N", B])
         check("to B and Back: its links visited", colour(back, "page B") == "#800000" and
               colour(back, "B again") == "#008000", "%s %s" % (colour(back, "page B"), colour(back, "B again")))
-        check("their background colour taken", len(fills(back, "#ffff00")) == 3, str(fills(back, "#ffff00")))
+        check("their background color taken", len(fills(back, "#ffff00")) == 3, str(fills(back, "#ffff00")))
         check("the others as they were", colour(back, "a page never seen") == "#000080" and
               colour(back, "a place on this page") == "#000080")
         check("nothing else of the rule taken: laid out as before",
@@ -134,7 +134,7 @@ def main():
     if fails:
         print("visited: %d failed" % fails)
         sys.exit(1)
-    print("visited: links to pages shown in their colours only, the history kept and read again, "
+    print("visited: links to pages shown in their colors only, the history kept and read again, "
           "a place followed, none on a page whose scripts run%s" % (", in 2 editions" if len(sys.argv) > 3 else ""))
 
 

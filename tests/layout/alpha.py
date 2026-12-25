@@ -102,7 +102,7 @@ def grey(p):
 
 
 def name(mode):
-    return "%d colours" % mode if mode else "true colour"
+    return "%d colors" % mode if mode else "true color"
 
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -127,7 +127,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if mode == 0:
             for got, want in ((a, (128, 128, 128)), (b, (128, 128, 128)), (c, (128, 128, 255))):
                 if any(abs(g - w) > 8 for g, w in zip(got, want)):
-                    fail("true colour: a fill mixed to %s, not about %s" % (got, want))
+                    fail("true color: a fill mixed to %s, not about %s" % (got, want))
         elif mode in (16, 256):
             for got in (a, b):
                 if not grey(got) or not 60 < got[0] < 200:
@@ -153,7 +153,7 @@ with tempfile.TemporaryDirectory() as tmp:
             for what, px in (("half alpha text", half), ("text under a half white cover", under)):
                 darkest = min(min(p) for p in px)
                 if not 110 <= darkest <= 145:
-                    fail("true colour: %s is at darkest %d, not about 128" % (what, darkest))
+                    fail("true color: %s is at darkest %d, not about 128" % (what, darkest))
         elif mode in (16, 256):
             for what, px in (("half alpha text", half), ("text under a half white cover", under)):
                 if all(p == (255, 255, 255) for p in px) or any(p == (0, 0, 0) for p in px):
@@ -168,7 +168,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if mode == 0:
             off = max(abs((f + 255) / 2 - h) for p, q in zip(full, half) for f, h in zip(p, q))
             if off > 8:
-                fail("true colour: a picture at opacity .5 is %d off half way to white" % off)
+                fail("true color: a picture at opacity .5 is %d off half way to white" % off)
         else:
             kept = sum(p == q for p, q in zip(full, half) if p != (255, 255, 255))
             shown = sum(p != (255, 255, 255) for p in full)
@@ -197,7 +197,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for y0, want in ((0, (255, 0, 0)), (30, (0, 0, 255)), (60, (255, 0, 0)), (120, (0, 0, 255)),
                          (150, (0, 0, 0)), (180, (0, 0, 255))):
             if want not in area(rows, 0, y0, 200, y0 + 30):
-                fail("%s: text of a transparent colour shown another way (at %d) isn't drawn in %s"
+                fail("%s: text of a transparent color shown another way (at %d) isn't drawn in %s"
                      % (name(mode), y0, want))
         if any(p != (255, 255, 255) for p in area(rows, 0, 90, 200, 120)):
             fail("%s: text a picture replaces is drawn" % name(mode))
@@ -209,7 +209,7 @@ with tempfile.TemporaryDirectory() as tmp:
              "<div style='height:30px; opacity:0'><input type=checkbox checked></div>")
     for mode in MODES:
         rows = draw(tmp, boxes, mode, 90)
-        for y0, what in ((0, "in a transparent colour"), (30, "of opacity 0")):
+        for y0, what in ((0, "in a transparent color"), (30, "of opacity 0")):
             if not any(p[0] < 100 for p in area(rows, 3, y0 + 3, 16, y0 + 18)):
                 fail("%s: a checkbox's tick %s isn't drawn" % (name(mode), what))
         if any(p != (255, 255, 255) for p in area(rows, 0, 60, 200, 90)):
@@ -219,7 +219,7 @@ with tempfile.TemporaryDirectory() as tmp:
     rows = draw(tmp, "<!DOCTYPE html><html style='background:rgba(255,0,0,.5)'><body style='margin:0'>"
                 "<p style='margin:0; height:20px'></p></body></html>", 0, 80, whole=True)
     if rows[10][100] != rows[70][100] or any(abs(a - b) > 8 for a, b in zip(rows[10][100], (255, 128, 128))):
-        fail("true colour: a translucent root background is %s in the root's box and %s below it, not (255, 128, 128)"
+        fail("true color: a translucent root background is %s in the root's box and %s below it, not (255, 128, 128)"
              % (rows[10][100], rows[70][100]))
 
     # a click through a veil of opacity 0 and pointer-events: none

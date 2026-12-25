@@ -105,7 +105,7 @@ fails = 0
 # an EWEB.INF from before 0.27: no empty line after each setting
 OLD_INF = ("; EWeb's settings (EWeb writes them; lines it doesn't know are kept)\r\n"
            "; the start page: an address, or nothing for EWeb's own\r\nHOME=\r\n"
-           "; the size of the text, per cent (Larger text, Smaller text)\r\nZOOM=100\r\n"
+           "; the size of the text, percent (Larger text, Smaller text)\r\nZOOM=100\r\n"
            # (added by the rig: the events it counts between, through NatFeats)
            "NATFEATS=1\r\n\r\n")
 

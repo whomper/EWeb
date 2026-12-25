@@ -31,20 +31,20 @@ void dlg_about(void)
 	ABOUT a = { "EWeb", EWEB_VERSION, "A web browser for the Atari ST and STE", { net, mode, mem },
 		    { "Fonts drawn from DejaVu. From NetSurf (MIT):",
 		      "libparserutils, libnsgif. JPEG: TJpgDec",
-		      "(ChaN's licence)." },
+		      "(ChaN's license)." },
 		    icon_bits, icon16_px, icon16_rgb, icon256_px, icon256_rgb };
 #elif defined(__mcoldfire__)
 	/* (EWEBFB.PRG, the FireBee's: no scripts yet, BearSSL's own RSA and curves) */
 	ABOUT a = { "EWeb", EWEB_VERSION, "A web browser for the FireBee", { net, mode, mem },
 		    { "DejaVu fonts. MIT: BearSSL, NetSurf's",
 		      "libparserutils and libnsgif.",
-		      "JPEG: libjpeg-turbo (IJG's and BSD licences)." },
+		      "JPEG: libjpeg-turbo (IJG's and BSD licenses)." },
 		    icon_bits, icon16_px, icon16_rgb, icon256_px, icon256_rgb };
 #else
 	ABOUT a = { "EWeb", EWEB_VERSION, "A web browser for the Atari Falcon", { net, mode, mem },
 		    { "DejaVu fonts. MIT: BearSSL, QuickJS, musl's",
-		      "maths, NetSurf's libparserutils and libnsgif.",
-		      "JPEG: libjpeg-turbo (IJG's and BSD licences)." },
+		      "math, NetSurf's libparserutils and libnsgif.",
+		      "JPEG: libjpeg-turbo (IJG's and BSD licenses)." },
 		    icon_bits, icon16_px, icon16_rgb, icon256_px, icon256_rgb };
 #endif
 	/* (secure sites' DSP or 68030 is in the log, not here) */

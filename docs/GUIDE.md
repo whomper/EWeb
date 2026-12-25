@@ -3,16 +3,16 @@
 EWeb is a web browser for the Atari Falcon and TT, and, in its ST
 edition (`EWEBST.PRG`), for the ST and STE. It fetches pages itself over
 the internet, secure ones too, and shows them with its own fonts: text,
-links, headings, lists, tables, pictures and forms, in colour or black
+links, headings, lists, tables, pictures and forms, in color or black
 and white.
 
 ## What you need
 
 - A Falcon030 (best with an accelerator such as the DFB1 and TT RAM) or
   a TT, with its own TOS (4 on a Falcon, 3 on a TT), EmuTOS or MagiC; a
-  screen 640 pixels wide in any mode: monochrome, 4, 16 or 256 colours, or
-  true colour (the Falcon's, or a graphics card's 15, 24 or 32 bits under
-  NVDI or fVDI: at 24 and 32 bits pages are drawn in every colour; a
+  screen 640 pixels wide in any mode: monochrome, 4, 16 or 256 colors, or
+  true color (the Falcon's, or a graphics card's 15, 24 or 32 bits under
+  NVDI or fVDI: at 24 and 32 bits pages are drawn in every color; a
   graphics card is in testing).
   On an ST or STE (TOS 1.04 or newer) with 4 MB, use `EWEBST.PRG`, the
   ST edition: it has no secure connections of its own and reaches secure
@@ -132,8 +132,8 @@ as in any browser.
 
 While a page loads, the status bar at the foot of the window says what
 is happening and how much has come, and the thin line along its foot
-fills from left to right, in a colour for each step (in 16 colours or
-more; black in monochrome and 4 colours): blue while EWeb connects, cyan
+fills from left to right, in a color for each step (in 16 colors or
+more; black in monochrome and 4 colors): blue while EWeb connects, cyan
 as the page comes, magenta for its stylesheets, yellow while the page is
 laid out, green as its pictures come. Through the Gateway the status
 bar says where the time goes: "Sending to the Gateway...", then "The
@@ -198,8 +198,8 @@ shown small takes much less time and memory than at its own size. On a
 Falcon the DSP decodes a JPEG while the 68030 only hands it the bytes
 and takes the pixels (a progressive JPEG's scans the 68030 reads, the
 DSP the rest; Settings > General). In monochrome and in 4, 16 or 256
-colours they are dithered to the screen's own colours (on a Falcon in 4,
-16 and 256 colours by the DSP, eight times as quick); in true colour they
+colors they are dithered to the screen's own colors (on a Falcon in 4,
+16 and 256 colors by the DSP, eight times as quick); in true color they
 are as they are. An address of a picture
 on its own (a `.jpg` link) shows the picture.
 
@@ -362,7 +362,7 @@ for a couple of seconds, one site at a time; whatever you do stops it at
 once, and it goes on later. The requests go as pages do: straight to
 each bookmarked site, or through the AERA Gateway when Settings > Gateway says so;
 they carry no cookies. Until a site's icon has come, its tile shows
-the site's first letter on a colour of its own. The icons are kept in
+the site's first letter on a color of its own. The icons are kept in
 `BMICONS\` next to `EWEB.PRG` (a site with none is looked at again in a
 month). The accessory, `EWEB.ACC`, shows the icons `EWEB.PRG` fetched,
 and looks for missing ones only while its own window showing the
@@ -378,8 +378,8 @@ in their folders, or open EWeb's in another browser.
 
 **View > History** (**^Y**) shows the pages you have opened, the
 newest first, under the day you last opened each, a hundred to a page.
-A link to a page you have opened is drawn in its visited colour (purple,
-unless the page chooses another; in 16 colours, dark blue beside the
+A link to a page you have opened is drawn in its visited color (purple,
+unless the page chooses another; in 16 colors, dark blue beside the
 bright blue of the others), so you can see where you have been; a link
 to a place on a page counts once you have followed it.
 
@@ -387,7 +387,7 @@ The newest 1000 (fewer when their addresses are long) are kept in
 `HISTORY.TXT` next to `EWEB.PRG`, written when you quit EWeb; an
 address with a password in it is never kept. **Options > Forget history** forgets them, the file
 too. A page whose scripts run never shows which of its links you have
-visited: a script could read it, so they stay in the colour of a link
+visited: a script could read it, so they stay in the color of a link
 not yet followed.
 
 ## Saving pages and files
@@ -397,7 +397,7 @@ not yet followed.
   (`INDEX.HTM` for a site's front page). Its pictures and stylesheets
   stay on the server; open the file again with ^O. A page as big as the
   memory left on a stock Falcon is shown without its source kept, and
-  Save page as is then greyed: save it as a link's file instead.
+  Save page as is then grayed: save it as a link's file instead.
 - **A link's file**: Alternate-click the link, or right-click it and
   choose Save the link's file. EWeb asks where to save it as soon as the
   site answers, then it goes straight to the disk as it comes, so it can
@@ -477,7 +477,7 @@ file it came in.
 In memory, EWeb keeps the pages you have seen, for Back and Forward,
 and the pictures it has decoded. With TT RAM it uses all of it but a
 share it leaves for other programs: Settings > General > TT RAM left
-for others, half of it as EWeb starts (0 to 90 per cent; the line is
+for others, half of it as EWeb starts (0 to 90 percent; the line is
 there only with TT RAM). Of the rest, half keeps pages and a quarter
 pictures; when they fill it, the oldest go. Without TT RAM, as on a
 stock Falcon or an ST, EWeb keeps a little and leaves the rest.
@@ -500,7 +500,7 @@ picture:
 
 They lie flat until the mouse is over one, which then wakes: it lights
 up, stands out in a frame and says its name on the status bar (one that
-can't be used is greyed); left resting on it a moment, a tip gives its
+can't be used is grayed); left resting on it a moment, a tip gives its
 name and key (in BubbleGEM's bubble where BubbleGEM runs); held down, it
 sinks, and works when you let go over it. Beside them is the address of the page shown,
 which you can type into.
@@ -569,7 +569,7 @@ RAM, four with 6 MB of ST RAM free, else two (a 4 MB Falcon, a 1040 ST).
   sideways; with **Shift**, a window's width
 - **Space**: a page down; **Shift-Space**: a page up
 - **ClrHome**: the top; **Shift-ClrHome**: the end
-- a box on the page with a grey bar of its own down its right side or
+- a box on the page with a gray bar of its own down its right side or
   along its foot (a code block, a list in a frame) holds more than it
   shows: click the bar above or below its darker part to move the box
   on a boxful, or drag that part
@@ -599,7 +599,7 @@ page in a box of its own on a page (an iframe: a map, a player, a part
 of another site). EWeb shows each frame's page in its place, fetched
 just after the page itself: the frames of a split window first, the
 boxes after the page's pictures. A frame that holds more than it shows
-has a grey bar of its own, to click or drag; on a split window, point
+has a gray bar of its own, to click or drag; on a split window, point
 at a frame and **Up**, **Down**, **Space** and **ClrHome** move it.
 
 A link in a frame opens where the page says: in its own frame, in the
@@ -804,7 +804,7 @@ Help > Keys shows the main keys in a box of their own.
 ## What EWeb shows
 
 EWeb shows pages as their stylesheets lay them out: headings,
-paragraphs, lists, tables, links, bold and italic, colours and
+paragraphs, lists, tables, links, bold and italic, colors and
 backgrounds, borders, pictures, boxes and pictures floated beside the
 text, pictures in the background of a page or a box, positioned
 boxes (one over another as the page asks), tables (cells over several rows and columns, borders that
@@ -816,27 +816,27 @@ numbers, English words and brackets the right way round). A line ends
 at a space, or inside a word where it may: after a hyphen or a slash, at
 a dash, between Chinese or Japanese characters, and at a soft hyphen,
 which then shows as a hyphen at the line's end. Translucent
-colours and see-through boxes (CSS's opacity) are mixed with what is
-under them, as near as your screen's colours allow: with 16 colours or
-fewer a faint tint may not show, and but for true colour a see-through
+colors and see-through boxes (CSS's opacity) are mixed with what is
+under them, as near as your screen's colors allow: with 16 colors or
+fewer a faint tint may not show, and but for true color a see-through
 picture is drawn as a fine pattern. What a page hides with no opacity
 at all isn't drawn, though its links still work (unless the page lets
 clicks through it to what is under it). What a page would fade in with
 an animation, or as you scroll to it (AOS, Webflow, pictures loaded as
 you scroll), is shown, but other text a page's script would show may
-stay hidden while scripts are off. Colour gradients (CSS's linear,
-radial and conic ones) are drawn, smooth in true colour and in a fine
-pattern of the screen's colours otherwise. The ST edition, short of
+stay hidden while scripts are off. Color gradients (CSS's linear,
+radial and conic ones) are drawn, smooth in true color and in a fine
+pattern of the screen's colors otherwise. The ST edition, short of
 memory, draws those that run straight down or across in the screen's
-own colours (in greys on a monochrome screen, in a few bands with 4 or
-16 colours) and any other in its colours' average. A gradient painted
+own colors (in grays on a monochrome screen, in a few bands with 4 or
+16 colors) and any other in its colors' average. A gradient painted
 through text, a shadow or an outline, which EWeb doesn't draw, shows
-the text in their colour. Of a background in several layers EWeb draws
+the text in their color. Of a background in several layers EWeb draws
 the top one. Icons from Font Awesome 4.7, the icon font many sites use
 (a phpBB forum's buttons, menus and topic lists), are in EWeb's fonts and
-drawn in the text's colour and size (the ST edition shows only the
-commonest, as characters its fonts have). Older pages that centre their tables and boxes with
-`<center>` or `align` show them centred (or at the right) as they were
+drawn in the text's color and size (the ST edition shows only the
+commonest, as characters its fonts have). Older pages that center their tables and boxes with
+`<center>` or `align` show them centered (or at the right) as they were
 meant, with pictures beside or within the text where `align` puts them.
 It doesn't yet show:
 
@@ -958,11 +958,11 @@ page can show it: one wider than the page comes made smaller, and WebP,
 AVIF and the like come as JPEG or PNG (the Gateway needs `python3-pil`, which
 `aera-gateway install web` adds). A photo of a megabyte comes as a few
 dozen kilobytes, and the Falcon decodes far less. When the Gateway
-can, it makes each picture ready for your screen too, in its own colours
+can, it makes each picture ready for your screen too, in its own colors
 and at the size the page shows it, exactly as EWeb would have made it:
 EWeb takes them so whenever the gateway is on (a photo in a moment
 instead of seconds on a Falcon, half a minute on an ST). After you change
-the screen's colours, pictures come again from the Gateway. `PENS=0` in
+the screen's colors, pictures come again from the Gateway. `PENS=0` in
 `EWEB.INF` turns it off (the Atari then decodes the Gateway's JPEGs), `PENS=-1`
 takes them only when that is quicker than the Falcon's DSP. With neither, EWeb
 says so when you open a secure page, and the page shown stays.
@@ -1005,13 +1005,13 @@ system has one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
   comes in memory and writes it once, when EWeb quits; off, it is
   written a little at a time while EWeb is idle.
 - *Pictures on the DSP* (`EWEB.PRG`): a Falcon's DSP decodes JPEGs and
-  dithers pictures to the screen's colours, about eight times as quick
+  dithers pictures to the screen's colors, about eight times as quick
   as the 68030 alone.
 - *Use the system file selector* (`EWEB.PRG`): files are saved through the system's
   file selector, not the family's save dialog.
 - *Cookie jar* (`EWEB.PRG`): the room for the cookies that last, in KB,
   64 to 1024 (192 as it comes); when it is full, the least used go first.
-- *TT RAM left for others* (only where there is TT RAM): the per cent of
+- *TT RAM left for others* (only where there is TT RAM): the percent of
   the TT RAM EWeb leaves for other programs, 0 to 90 (50 as it comes);
   the rest keeps pages for Back and Forward, and pictures.
 
@@ -1019,12 +1019,12 @@ system has one (TOS 4, MagiC, XaAES, EmuTOS 1.4 on a Falcon).
 
 - *Show pages' pictures:* off, only what each picture is (its words) is
   shown, for a slow line (as View > Show pictures).
-- *Text size:* per cent, 50 to 200 (as View > Larger text and Smaller
+- *Text size:* percent, 50 to 200 (as View > Larger text and Smaller
   text).
-- *EWeb's own colours in 256 colours:* while EWeb runs, a colour cube
-  and greys with the pale tints pages and pictures need (the system's
+- *EWeb's own colors in 256 colors:* while EWeb runs, a color cube
+  and grays with the pale tints pages and pictures need (the system's
   first 16 stay, and its own come back when EWeb quits); off, the
-  system's colours as they are.
+  system's colors as they are.
 - *Narrow letters for pages made for Arial* (`EWEB.PRG`): those pages in
   DejaVu Sans Condensed, Arial's widths; off, in DejaVu Sans.
 
@@ -1052,7 +1052,7 @@ longest).
   choose with Options > Run this site's scripts, which also leaves one
   out) or Every site. On every site, a site whose scripts are too much
   for EWeb is left out until EWeb quits. On an Atari with no FPU (68881,
-  68882) the choices are greyed: its pages are shown without scripts
+  68882) the choices are grayed: its pages are shown without scripts
   (see [Pages made by scripts](#pages-made-by-scripts)).
 
 **Translate** (`EWEB.PRG`)
@@ -1078,24 +1078,24 @@ there at once; where the window was, when you quit:
 - `SEARCH=` where words typed in the address go, `%s` for the words
   (DuckDuckGo Lite, as it starts: `https://lite.duckduckgo.com/lite/?q=%s`;
   FrogFind: `http://frogfind.com/?q=%s`)
-- `ZOOM=` the size of the text, per cent (50 to 200)
+- `ZOOM=` the size of the text, percent (50 to 200)
 - `FALCON=` 1 for a Direct connection (secure pages on this Atari), 0 for the
   Gateway
 - `DSP=` 1 to let the DSP do the secure connections' arithmetic
 - `PICTURES=` 1 to show pictures, 0 for what they are instead (View >
   Show pictures)
 - `PICDSP=` 1 to let a Falcon's DSP decode JPEGs and dither pictures
-  to the screen's colours (each about eight times as quick on a stock
+  to the screen's colors (each about eight times as quick on a stock
   Falcon), 0 for the 68030 alone
 - `NARROW=` 1 to show pages made for Arial in narrow letters of its
   widths (DejaVu Sans Condensed), 0 for DejaVu Sans (Settings > General)
 - `SYSFSEL=` 1 to save files through the system's file selector, 0 (as
   it starts) through the family's save dialog (Settings > General)
-- `PALETTE=` in 256 colours, 1 for EWeb's own colours while it runs
-  (a colour cube and greys, with the pale tints pages' backgrounds and
+- `PALETTE=` in 256 colors, 1 for EWeb's own colors while it runs
+  (a color cube and grays, with the pale tints pages' backgrounds and
   pictures need; the system's first 16 stay, and its own come back when
   EWeb quits), 0 for the system's as they are (another program's
-  pictures beside EWeb's keep their colours)
+  pictures beside EWeb's keep their colors)
 - `LOG=` 1 for `EWEB.LOG` next to `EWEB.PRG`: each connection, a secure
   one's handshake step by step, and where EWeb waited longest (never an
   address's query, a cookie or what was typed in a form); written once a
@@ -1117,7 +1117,7 @@ there at once; where the window was, when you quit:
   file only when it isn't 8480
 - `COOKIEKB=` the cookie jar's size, KB, 64 to 1024 (192 as it comes;
   Settings > General)
-- `TTLEAVE=` the per cent of the TT RAM left for other programs, 0 to 90
+- `TTLEAVE=` the percent of the TT RAM left for other programs, 0 to 90
   (50 as it comes; Settings > General)
 - `WIDE=` the sites laid out as on a desktop's wide screen (View >
   Desktop width), their names with spaces between
@@ -1225,8 +1225,8 @@ EWeb is made by AERA | Erez Yaary, free software under the GNU GPL,
 version 2 or later: github.com/whomper/EWeb. Its fonts are drawn from
 DejaVu, and its icons from Font Awesome 4.7 (SIL OFL 1.1); its character set tables are NetSurf's libparserutils (MIT), its
 GIF decoder NetSurf's libnsgif (MIT), its JPEG decoder libjpeg-turbo (the
-IJG's and BSD licences; ChaN's TJpgDec in the ST edition), its secure
-connections BearSSL (MIT), and its scripts QuickJS with musl's maths
+IJG's and BSD licenses; ChaN's TJpgDec in the ST edition), its secure
+connections BearSSL (MIT), and its scripts QuickJS with musl's math
 (MIT). It belongs to the AERA family of Atari programs (ECal, EContact,
 EMail, EFTP, EHypView, ClaudeST, EUpdate, EPlay, EVideo, EPDF) and looks
 and works as they do. EWeb > About EWeb... says how EWeb reaches the web and whether it is

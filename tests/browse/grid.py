@@ -24,7 +24,7 @@ import zlib
 
 
 def png(w, h, rgb):
-    """a PNG of one colour"""
+    """a PNG of one color"""
     def chunk(t, d):
         return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
     row = b"\0" + bytes(rgb) * w

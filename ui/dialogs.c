@@ -193,7 +193,7 @@ static void page_look(SETTINGS *s, short x, short y, void *user)
 	set_text(s, x, set_y(s, 1), "Text size");
 	f_zoom = set_field(s, x + 12, set_y(s, 1), s_zoom, 3, '9');
 	set_text(s, x + 16, set_y(s, 1), "%");
-	set_tick(s, x, set_y(s, 2), "EWeb's own colours in 256 colours", &s_on[T_PALETTE]);
+	set_tick(s, x, set_y(s, 2), "EWeb's own colors in 256 colors", &s_on[T_PALETTE]);
 #ifndef EW_ST
 	/* (off: pages made for Arial in DejaVu Sans, not its narrow face:
 	   some testers didn't like the narrow letters, decided 16 Nov 2026) */
@@ -414,14 +414,14 @@ static int settings_check(SETTINGS *s, void *user)
 	(void) user;
 	v = atol(s_zoom);
 	if (!s_zoom[0] || v < 50 || v > 200) {
-		bad = "[1][The text size is a number|from 50 to 200 (per cent).][ OK ]";
+		bad = "[1][The text size is a number|from 50 to 200 (percent).][ OK ]";
 		page = 1;
 	} else if (s_cache[0] && atol(s_cache) > CACHE_MAX_MB) {
 		bad = "[1][The disk cache can be at most|512 MB: type 512 or less.][ OK ]";
 		field = f_cache;
 #ifndef EW_ST
 	} else if (!s_tt[0] || atol(s_tt) > 90) {
-		bad = "[1][The TT RAM left for other|programs is a number from|0 to 90 (per cent).][ OK ]";
+		bad = "[1][The TT RAM left for other|programs is a number from|0 to 90 (percent).][ OK ]";
 		field = f_tt;
 	} else if (!s_ckb[0] || atol(s_ckb) < 64 || atol(s_ckb) > 1024) {
 		bad = "[1][The cookie jar's size is a|number from 64 to 1024 (KB).][ OK ]";

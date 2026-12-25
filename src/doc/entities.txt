@@ -843,7 +843,7 @@ cedil; B8
 cemptyv; 29B2
 cent A2
 cent; A2
-centerdot; B7
+centeredot; B7
 cfr; 1D520
 chcy; 447
 check; 2713

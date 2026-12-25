@@ -625,7 +625,7 @@ def browse():
               ev is not None and closed is not None and closed.startswith("download box closed 2 ") and
               int(closed.split()[4]) > 0 and not os.path.exists(os.path.join(hd, name)) and
               not os.path.exists(os.path.join(hd, name.lower())) and
-              (how.startswith("Esc") or "download cancelled at " in " ".join(r.events())), str(r.events()[-8:]))
+              (how.startswith("Esc") or "download canceled at " in " ".join(r.events())), str(r.events()[-8:]))
         time.sleep(3)		# (the machine at rest again before the next keys)
 
     def dl_click(when):
@@ -2106,7 +2106,7 @@ def dialogs():
                 r.key(ESC)
                 time.sleep(1)
                 r.shot(5)
-                r.type("Centre")
+                r.type("Center")
                 r.key(RETURN)
                 ev = r.wait(r"found ", 120)
                 check("dialogs: %s, Find: Esc empties the field, the dialog stays" % name,
@@ -2226,13 +2226,13 @@ def swap_colours(r, name):
     # ground both cover thousands; turned bytes give neither
     want = [(0x20, 0x60, 0xc0), (0xdd, 0xdd, 0xdd)]
     got = [sum(1 for p in im.getdata() if all(abs(a - b) <= 12 for a, b in zip(p, w))) for w in want]
-    check("screens: %s colours in their byte order%s" % (name, " (NVDI)" if os.environ.get("AERA_WITH_NVDI") else ""),
+    check("screens: %s colors in their byte order%s" % (name, " (NVDI)" if os.environ.get("AERA_WITH_NVDI") else ""),
           ev is not None and ev.startswith("shown file:///C:/SWAP.HTM ") and all(n >= 2000 for n in got),
           "pixels of %s: %s" % (want, got))
 
 
 def screens():
-    for name, spec, tc in (("falcon256", "Falcon:256", False), ("truecolour", "Falcon:16", True),
+    for name, spec, tc in (("falcon256", "Falcon:256", False), ("truecolor", "Falcon:16", True),
                            ("ttmed", "TT:ttmed", False), ("ttmono", "TT:mono", False)):
         hd = hd_for(name, r"C:\TABLES.HTM")
         if name == "falcon256":
@@ -2251,12 +2251,12 @@ def screens():
                   ready or "no ready line")
             if tc:
                 # a mode TOS didn't take must not pass as true colour
-                check("screens: %s is true colour" % name, ready is not None and "true colour" in ready,
+                check("screens: %s is true color" % name, ready is not None and "true color" in ready,
                       ready or "no ready line")
             if name == "falcon256":
                 # EWeb's own 256 colours (PALETTE=1, as it starts)
-                check("screens: falcon256 in EWeb's own colours", ready is not None and
-                      "256 colours (EWeb's)" in ready, ready or "no ready line")
+                check("screens: falcon256 in EWeb's own colors", ready is not None and
+                      "256 colors (EWeb's)" in ready, ready or "no ready line")
             time.sleep(2)
             r.shot(0)
             # the page of pictures, from the disk: dithered to the screen's
@@ -2277,7 +2277,7 @@ def screens():
             r.type("file:///C:/ALPHA.HTM")
             r.key(RETURN)
             ev = r.wait(r"shown ", 120)
-            check("screens: %s translucent colours" % name,
+            check("screens: %s translucent colors" % name,
                   ev is not None and ev.startswith("shown file:///C:/ALPHA.HTM "), str(r.events()[-5:]))
             r.wait(r"pictures ", 120)
             time.sleep(2)
@@ -2327,7 +2327,7 @@ def screens():
             r.key(Q, (CTRL,))
             check("screens: %s quits" % name, r.wait(r"quit$", 60) is not None, str(r.events()))
             if name == "falcon256":
-                check("screens: falcon256 gives TOS's colours back", r.wait(r"colours given back", 30) is not None,
+                check("screens: falcon256 gives TOS's colors back", r.wait(r"colors given back", 30) is not None,
                       str(r.events()[-4:]))
                 time.sleep(2)
                 tos = r.regs()
@@ -2356,17 +2356,17 @@ def lend_colours(r, hd, name):
     Returns the registers under the other window, or None"""
     on = r.regs()
     open(os.path.join(hd, "TOPON.TXT"), "w").close()
-    lent = r.wait(r"colours lent", 30)
+    lent = r.wait(r"colors lent", 30)
     time.sleep(1)
     under = r.regs()
     r.shot(8)
     open(os.path.join(hd, "TOPOFF.TXT"), "w").close()
-    back = r.wait(r"colours on top", 30)
+    back = r.wait(r"colors on top", 30)
     time.sleep(1)
     again = r.regs()
     r.shot(9)
     changed = sum(1 for i in range(16, 255) if on[i] != under[i]) if len(on) == len(under) == 256 else 0
-    check("screens: %s gives its colours back under another's window (%s), and takes them again (%s)" %
+    check("screens: %s gives its colors back under another's window (%s), and takes them again (%s)" %
           (name, lent.split("(")[-1].rstrip(")") if lent else "?", back.split("(")[-1].rstrip(")") if back else "?"),
           lent is not None and back is not None, str(r.events()[-6:]))
     check("screens: %s's pens on top again are as before, the pictures' and the page's (%d changed under the "
@@ -2385,15 +2385,15 @@ def system_colours():
     try:
         ready = r.wait(r"ready ", 120)
         ev = r.wait(r"shown ", 120)
-        check("screens: falcon256 with PALETTE=0 in the system's colours", ready is not None and
-              "256 colours" in ready and "(EWeb's)" not in ready and ev is not None and
+        check("screens: falcon256 with PALETTE=0 in the system's colors", ready is not None and
+              "256 colors" in ready and "(EWeb's)" not in ready and ev is not None and
               ev.startswith("shown file:///C:/ALPHA.HTM "), str(r.events()[-5:]))
         r.wait(r"pictures ", 120)
         time.sleep(2)
         r.shot(0)
         r.key(Q, (CTRL,))
-        check("screens: falcon256 with PALETTE=0 quits, with no colours to give back",
-              r.wait(r"quit$", 60) is not None and not r.wait(r"colours given back", 5), str(r.events()[-4:]))
+        check("screens: falcon256 with PALETTE=0 quits, with no colors to give back",
+              r.wait(r"quit$", 60) is not None and not r.wait(r"colors given back", 5), str(r.events()[-4:]))
     finally:
         r.end()
 
@@ -2548,7 +2548,7 @@ def st():
             r.type("file:///C:/ALPHA.HTM")
             r.key(RETURN)
             ev = r.wait(r"shown ", 300)
-            check("st: %s translucent colours" % name,
+            check("st: %s translucent colors" % name,
                   ev is not None and ev.startswith("shown file:///C:/ALPHA.HTM "), str(r.events()[-5:]))
             r.wait(r"pictures ", 300)
             time.sleep(2)

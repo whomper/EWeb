@@ -220,7 +220,7 @@ def small_mask(shape, h):
 
 
 def rim_of(m):
-    """a mask's pixels with a neighbour (of four) outside it"""
+    """a mask's pixels with a neighbor (of four) outside it"""
     h = len(m)
     def at(x, y):
         return 0 <= x < OW and 0 <= y < h and m[y][x]
@@ -392,11 +392,11 @@ def main(argv):
              "   Forward, Reload, Home, Search and Stop, then the same six greyed,",
              "   then lit (under the mouse),",
              "   %d pixels wide and %d rows (TB_TALL) or %d (TB_SHORT, for the 200-line" % (OW, OT, OS),
-             "   screens), each pixel a byte into its edition's colours (0xRRGGBB), 0 a",
+             "   screens), each pixel a byte into its edition's colors (0xRRGGBB), 0 a",
              "   hole, the pictures one after another and deflated together (off[1]",
              "   bytes: one Huffman table for all; an 8 MHz ST took 70 ms a picture to",
-             "   build one each): 256 colours (true colour too), 16 colours, and black",
-             "   and white (monochrome, 4 colours). */",
+             "   build one each): 256 colors (true color too), 16 colors, and black",
+             "   and white (monochrome, 4 colors). */",
              "#define TB_W %d" % OW, "#define TB_TALL %d" % OT, "#define TB_SHORT %d" % OS,
              "#define TB_PICS %d" % (3 * len(ICONS)),
              "typedef struct { short ncol, h; const unsigned long *col; const unsigned short *off; "
@@ -435,8 +435,8 @@ def preview(shown, out):
     256-colour one in TOS's palette and in EWeb's own; the short ones
     twice as tall), three times bigger: as they are, greyed, and lit"""
     from PIL import ImageFont
-    rows = [("256 colours, EWeb's palette", "256", own256()), ("256 colours, TOS's palette", "256", PAL256),
-            ("16 colours", "16", None), ("monochrome, 4 colours", "mono", None)]
+    rows = [("256 colors, EWeb's palette", "256", own256()), ("256 colors, TOS's palette", "256", PAL256),
+            ("16 colors", "16", None), ("monochrome, 4 colors", "mono", None)]
     Z, bw = 3, 36
     strip_w = 6 * bw + 8
     cell_h = OT + 6

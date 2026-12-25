@@ -204,8 +204,8 @@ def run(depth, prg, display):
     ready = next((ln for ln in lines if ln.startswith("EWEB ready")), None)
     print("%d bits: %s" % (depth, screen or "no screen line"))
     print("%d bits: %s" % (depth, ready or "not ready"))
-    if screen is None or ready is None or "true colour" not in ready:
-        fails.append("%d bits: EWeb not ready in true colour (see %s)" % (depth, log))
+    if screen is None or ready is None or "true color" not in ready:
+        fails.append("%d bits: EWeb not ready in true color (see %s)" % (depth, log))
     if not any(ln.startswith("EWEB shown") for ln in lines):
         fails.append("%d bits: the page not shown" % depth)
     if fails or not os.path.exists(shot):
@@ -217,7 +217,7 @@ def run(depth, prg, display):
 
 
 def swatches(depth, shot, when):
-    """the swatches on the screen in shot, each the colour EWeb draws"""
+    """the swatches on the screen in shot, each the color EWeb draws"""
     fails = []
     # the swatches' row: the first run of the first swatch's colour at
     # least 20 pixels long (not the closer's red), its length a swatch's

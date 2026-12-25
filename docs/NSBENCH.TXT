@@ -79,7 +79,7 @@ Please send NSBENCH.LOG back, with your Atari's details (for example as
 an issue on github.com/whomper/EWeb): it shows how a real DFB1 compares.
 
 EWeb is free software under the GNU General Public License, version 2
-or later; NetSurf's libraries are under the MIT licence. The source is
+or later; NetSurf's libraries are under the MIT license. The source is
 on github.com/whomper/EWeb.
 
 Copyright (C) 2026 AERA | Erez Yaary

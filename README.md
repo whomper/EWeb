@@ -11,15 +11,15 @@ Made for the Falcon and TT, with editions for the FireBee and for the ST and STE
 - **Today's sites, laid out properly:** flexbox, grid, tables and frames, by EWeb's own engines written for the 68030 (pages parsed about three times as fast as NetSurf's parser does).
 - **Secure sites straight from the Atari:** HTTPS from your Falcon or TT with no PC in between, the Falcon's DSP doing the heavy arithmetic.
 - **YouTube, Google Drive, Dropbox, iCloud and Box:** links whose pages need huge scripts open as clean pages of EWeb's own: the video's page, or the shared folder's files with their sizes, dates and Download.
-- **Pictures in colour, quickly:** JPEG, PNG, GIF, WebP and SVG; on a Falcon the DSP decodes JPEGs about eight times as fast as the 68030, dithered to any screen.
+- **Pictures in color, quickly:** JPEG, PNG, GIF, WebP and SVG; on a Falcon the DSP decodes JPEGs about eight times as fast as the 68030, dithered to any screen.
 - **Music from the web to EPlay:** a Bandcamp album, or the tracks on any page, played in EPlay with one click.
 - **Any page in your language:** Translate shows a page in English, Hebrew or any language the AERA Gateway has installed.
 - **Stay signed in:** forms, cookies and JavaScript for the sites you choose, and your logins brought over from Safari on a Mac.
 - **Over any program:** `EWEB.ACC` in the Desk menu; a link in EMail opens in EWeb while EMail stays where it was.
-- **Every Atari:** ST, STE, TT and Falcon, and the accelerated ones: the FireBee, a CT60 or CT63, the V4SA; monochrome to true colour; Hebrew right to left.
+- **Every Atari:** ST, STE, TT and Falcon, and the accelerated ones: the FireBee, a CT60 or CT63, the V4SA; monochrome to true color; Hebrew right to left.
 - **And the rest a browser needs:** downloads of any size, a disk cache, bookmarks as a grid of tiles, history, find in page, more windows.
 
-![EWeb on a Falcon with TT RAM in 256 colours, under TOS 4.04 and NVDI (emulated in Hatari), showing yaary.music](docs/screenshot.png)
+![EWeb on a Falcon with TT RAM in 256 colors, under TOS 4.04 and NVDI (emulated in Hatari), showing yaary.music](docs/screenshot.png)
 
 ## Getting started
 
@@ -69,15 +69,15 @@ AERA-Atari. The full list is [`docs/SOURCE.md`](docs/SOURCE.md); the design, [`d
 EWeb is tested on a real Falcon and in daily use there, and on the family's emulated machines. `make test`
 runs the tests on this computer; every other check is in [`docs/TESTS.md`](docs/TESTS.md).
 
-## Licence
+## License
 
 EWeb is free software under the GNU General Public License, version 2 or (at your option) any
 later version; see [`COPYING`](COPYING). Copyright (C) 2026 AERA | Erez Yaary.
 
-`EWEB.FNT` is drawn from the DejaVu fonts (Bitstream Vera's licence) and Font Awesome 4.7's icons
-(SIL Open Font Licence 1.1). NetSurf's libraries,
-QuickJS, musl's maths and BearSSL are under the MIT licence; libjpeg-turbo under the IJG's and
-BSD licences; TJpgDec under ChaN's licence; `CACERT.PEM` is Mozilla's (MPL 2.0).
+`EWEB.FNT` is drawn from the DejaVu fonts (Bitstream Vera's license) and Font Awesome 4.7's icons
+(SIL Open Font License 1.1). NetSurf's libraries,
+QuickJS, musl's math and BearSSL are under the MIT license; libjpeg-turbo under the IJG's and
+BSD licenses; TJpgDec under ChaN's license; `CACERT.PEM` is Mozilla's (MPL 2.0).
 
 ---
 

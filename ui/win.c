@@ -4499,7 +4499,7 @@ void win_page_colours(void)
 	last = br.p;
 	if (!scr_page_colours(br.p))
 		return;
-	log_event("the page's colours: on the screen, the windows drawn again");
+	log_event("the page's colors: on the screen, the windows drawn again");
 	for (w = wins; w != NULL; w = w->next) {
 		cur = w;
 		if (w->h > 0 && !w->iconified)

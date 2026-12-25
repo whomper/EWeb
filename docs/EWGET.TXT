@@ -105,7 +105,7 @@ connected (for example as an issue on github.com/whomper/EWeb): it shows
 what fetching a page costs on a real Falcon, before EWeb has to draw it.
 
 EWeb is free software under the GNU General Public License, version 2
-or later; BearSSL is under the MIT licence, and CACERT.PEM is Mozilla's
+or later; BearSSL is under the MIT license, and CACERT.PEM is Mozilla's
 list of authorities (MPL 2.0). The source is on github.com/whomper/EWeb.
 
 Copyright (C) 2026 AERA | Erez Yaary

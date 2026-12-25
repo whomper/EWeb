@@ -99,8 +99,8 @@ only, and a fault a user reports on one is named as such.
   Remove) and ^Q; `scripts`, the Falcon with its 68882: a page's tabs
   clicked, an `onclick`'s alert answered, from `EWEBJS.OVL`, and the page
   without it; `screens`, a page and a page of
-  pictures from the disk on the Falcon in 256 colours (EWeb's own, and the
-  system's) and true colour and on the TT in 16 colours and monochrome, the
+  pictures from the disk on the Falcon in 256 colors (EWeb's own, and the
+  system's) and true color and on the TT in 16 colors and monochrome, the
   pictures read back from the cache the next time, and the Settings (^,); `st`, `EWEBST.PRG` on a 4 MB
   1040 ST (TOS 1.04) in monochrome and medium resolution, a
   secure page without the gateway, then a secure page and its pictures, as
@@ -195,11 +195,11 @@ fetched. Its typical case is `yaary`, its heavy ones `cnn` and `iamexpat-nl`. Th
 | `atariscne-home` | the site's front page | atariscne.org |
 | `atari-home` | a portal's columns (the right one was cut) | www.atari-home.de |
 | `atari-home-forum` | a forum's tables | forum.atari-home.de |
-| `pouet-prod` | a background tile near the page's colour | www.pouet.net |
+| `pouet-prod` | a background tile near the page's color | www.pouet.net |
 | `pouet-prodlist` | a long table | www.pouet.net |
 | `apollo` | table cells at their narrowest | www.apollo-computer.com |
-| `yaary` | photos in 256 colours (the typical case) | yaary.music |
-| `yaary-16` (`-p 16 -w 320`) | the same in 16 colours, 320 wide | yaary.music |
+| `yaary` | photos in 256 colors (the typical case) | yaary.music |
+| `yaary-16` (`-p 16 -w 320`) | the same in 16 colors, 320 wide | yaary.music |
 | `iamexpat` | pictures with Vary, a big page | www.iamexpat.de |
 | `iamexpat-nl` | 2.4 MB of Next.js scripts left out (the heavy case) | www.iamexpat.nl |
 | `iamexpat-nl-js` (`-J`) | the same with its scripts, over the budget | www.iamexpat.nl |

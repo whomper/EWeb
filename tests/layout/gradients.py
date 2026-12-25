@@ -113,7 +113,7 @@ def light(p):
 
 
 def name(mode):
-    return "%d colours" % mode if mode else "true colour"
+    return "%d colors" % mode if mode else "true color"
 
 
 def box(css, h=40, extra=""):
@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as tmp:
         expect(rows, mode, "to bottom's middle", 0, 30, 200, 34, (128, 0, 128), 12, 60)
         if mode == 0 and any(rows[10][x] != rows[10][0] and rows[10][x] != rows[10][1] and
                              rows[10][x] != rows[10][2] and rows[10][x] != rows[10][3] for x in range(200)):
-            fail("true colour: a row of a gradient to bottom isn't one colour (a pattern of four)")
+            fail("true color: a row of a gradient to bottom isn't one color (a pattern of four)")
 
     # to right, a grey ramp; to left; to top; 90deg; to a corner
     for mode in MODES:
@@ -166,11 +166,11 @@ with tempfile.TemporaryDirectory() as tmp:
     for (x, y), want in (((1, 1), 0), ((198, 98), 255), ((198, 1), 128), ((1, 98), 128)):
         checks += 1
         if abs(rows[y][x][0] - want) > 12:
-            fail("true colour: to bottom right at (%d, %d) is %d, not about %d" % (x, y, rows[y][x][0], want))
+            fail("true color: to bottom right at (%d, %d) is %d, not about %d" % (x, y, rows[y][x][0], want))
     rows = draw(tmp, box("background:linear-gradient(45deg, #000 50%, #fff 50%)", 200), 0, 200, 0)
     checks += 1
     if rows[150][40] != (0, 0, 0) or rows[40][150] != (255, 255, 255):
-        fail("true colour: 45deg with a sharp edge has %s below it and %s above it" % (rows[150][40], rows[40][150]))
+        fail("true color: 45deg with a sharp edge has %s below it and %s above it" % (rows[150][40], rows[40][150]))
 
     # sharp edges where they are: at 50% of 200 px, at 30px and 2em
     for mode in (0, 16, 256, 2):
@@ -191,7 +191,7 @@ with tempfile.TemporaryDirectory() as tmp:
     expect(rows, 0, "a hint's position", 48, 0, 52, 10, (128, 128, 128), 12)
     checks += 1
     if mean(rows, 98, 0, 102, 10)[0] < 170:
-        fail("true colour: past a hint at 25%%, the middle is %d, not bent to white" % mean(rows, 98, 0, 102, 10)[0])
+        fail("true color: past a hint at 25%%, the middle is %d, not bent to white" % mean(rows, 98, 0, 102, 10)[0])
 
     # radial: the centre is the first colour, the corners the last; a
     # circle closest-side reaches the nearest side; one of no size is its
@@ -200,14 +200,14 @@ with tempfile.TemporaryDirectory() as tmp:
         rows = draw(tmp, box("background:radial-gradient(#fff, #000)", 100) +
                     box("background:radial-gradient(circle closest-side, #000 99%, #fff 100%)", 100) +
                     box("background:radial-gradient(closest-side at 0 50%, #fff, #000)", 20), mode, 220)
-        expect(rows, mode, "a radial gradient's centre", 98, 48, 102, 52, (255, 255, 255), 16, 40)
+        expect(rows, mode, "a radial gradient's center", 98, 48, 102, 52, (255, 255, 255), 16, 40)
         expect(rows, mode, "a radial gradient's corner", 0, 0, 4, 4, (0, 0, 0), 24, 40)
         if mode == 0:
             checks += 1
             # the circle: 50 px round its centre, (100, 150)
             if rows[150][52] != (0, 0, 0) or rows[150][47] != (255, 255, 255) or rows[102][100] != (0, 0, 0) \
                     or rows[100][100] != (255, 255, 255):
-                fail("true colour: a closest-side circle's edge isn't 50 px from its centre: %s %s %s %s"
+                fail("true color: a closest-side circle's edge isn't 50 px from its center: %s %s %s %s"
                      % (rows[150][52], rows[150][47], rows[102][100], rows[100][100]))
         expect(rows, mode, "a radial gradient of no size", 0, 200, 200, 220, (0, 0, 0), 4, 4)
 
@@ -218,11 +218,11 @@ with tempfile.TemporaryDirectory() as tmp:
     checks += 1
     if any(rows[5][x] != rows[5][x + 20] for x in range(150)) or rows[5][5] != (255, 0, 0) or \
             rows[5][15] != (0, 0, 255):
-        fail("true colour: a repeating gradient's stripes aren't 10 px of red then of blue: %s" % rows[5][:24])
+        fail("true color: a repeating gradient's stripes aren't 10 px of red then of blue: %s" % rows[5][:24])
     expect(rows, 0, "a repeating gradient of no length", 0, 10, 200, 20, (128, 0, 128), 4)
     checks += 1
     if rows[20][2] != (0, 0, 0) or rows[20][7] != (255, 255, 255) or rows[20][12] != (0, 0, 0):
-        fail("true colour: repeating rings at the corner are %s %s %s" % (rows[20][2], rows[20][7], rows[20][12]))
+        fail("true color: repeating rings at the corner are %s %s %s" % (rows[20][2], rows[20][7], rows[20][12]))
 
     # conic: a quarter red from the top, then green, then blue
     for mode in (0, 16, 256):
@@ -250,7 +250,7 @@ with tempfile.TemporaryDirectory() as tmp:
                          ((15, 95), (0, 0, 0)), ((5, 125), (0, 0, 0))):
         checks += 1
         if rows[y][x] != want:
-            fail("true colour: background-size, -position, -repeat or -clip: (%d, %d) is %s, not %s"
+            fail("true color: background-size, -position, -repeat or -clip: (%d, %d) is %s, not %s"
                  % (x, y, rows[y][x], want))
 
     # a box of no height of its own stretched (a flex item, a table cell):
@@ -274,7 +274,7 @@ with tempfile.TemporaryDirectory() as tmp:
                          capture_output=True, text=True, timeout=60).stdout
     checks += 1
     if "#800080" not in lst:
-        fail("an inline's gradient isn't its average colour:\n" + lst)
+        fail("an inline's gradient isn't its average color:\n" + lst)
 
     # valid gradients whose stops can't be placed (a min() of px and %,
     # inside calc() too): their stops' average over the shorthand's
@@ -286,7 +286,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     box("background:linear-gradient(max(10deg, 0.5turn), #000, #fff)", 20), mode, 80)
         expect(rows, mode, "an average of red and blue at its top", 0, 0, 200, 4, (128, 0, 128), 4, 60)
         expect(rows, mode, "an average of red and blue at its foot", 0, 16, 200, 20, (128, 0, 128), 4, 60)
-        expect(rows, mode, "the shorthand's colour under a transparent average", 0, 20, 200, 40, (0, 0, 0), 4, 4)
+        expect(rows, mode, "the shorthand's color under a transparent average", 0, 20, 200, 40, (0, 0, 0), 4, 4)
         expect(rows, mode, "calc(45deg * 2)'s left", 0, 40, 8, 60, (0, 0, 0), 16, 40)
         expect(rows, mode, "calc(45deg * 2)'s right", 192, 40, 200, 60, (255, 255, 255), 16, 40)
         expect(rows, mode, "max(10deg, 0.5turn)'s top", 0, 60, 200, 63, (0, 0, 0), 30, 40)
@@ -314,9 +314,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for (x, y), want in (((2, 2), (255, 0, 0)), ((2, 25), (198, 0, 74)), ((60, 60), (0, 0, 255))):
         checks += 1
         if not near(rows[y][x], want, 8):
-            fail("true colour: a circle of no size at (%d, %d) is %s, not about %s" % (x, y, rows[y][x], want))
+            fail("true color: a circle of no size at (%d, %d) is %s, not about %s" % (x, y, rows[y][x], want))
     expect(rows, 0, "an ellipse of no width, 50 px across", 48, 101, 52, 121, (128, 128, 128), 12)
-    expect(rows, 0, "an ellipse of no width, at its centre", 0, 101, 2, 121, (0, 0, 0), 8)
+    expect(rows, 0, "an ellipse of no width, at its center", 0, 101, 2, 121, (0, 0, 0), 8)
 
     # the root's gradient on below a page shorter than the window: its
     # tiles (the page's height) go on down
@@ -344,7 +344,7 @@ with tempfile.TemporaryDirectory() as tmp:
             if between and mode == 0:
                 checks += 1
                 if rows[7][7] != (0, 0, 0) or rows[7 + 33][7 + 26] != (0, 0, 0) or rows[2][2] != between:
-                    fail("true colour: dots of %s aren't where they should be: %s %s %s"
+                    fail("true color: dots of %s aren't where they should be: %s %s %s"
                          % (css, rows[7][7], rows[7 + 33][7 + 26], rows[2][2]))
 
     # translucent fades over red: down (a row one colour), across
@@ -422,7 +422,7 @@ if ewrenderst:
             expect(rows, mode, "ST: to bottom's middle", 0, 30, 200, 34, (128, 0, 128), 12, 90)
             checks += 1
             if any(len(set(r)) != 1 for r in rows) and mode != 2:
-                fail("ST %s: a row of a gradient to bottom isn't one colour" % name(mode))
+                fail("ST %s: a row of a gradient to bottom isn't one color" % name(mode))
             # -webkit-gradient(), the ST edition's too since its 1 MB ST
             # was dropped: drawn as the same gradient to bottom
             wk = draw(tmp, box("background:-webkit-gradient(linear, left top, left bottom, from(red), to(blue))",
@@ -473,7 +473,7 @@ if ewrenderst:
                 if mode != 2:
                     checks += 1
                     if len(set(p for r in rows[20 * k:20 * k + 20] for p in r)) != 1:
-                        fail("ST %s: a %s gradient isn't one colour all over" % (name(mode), what))
+                        fail("ST %s: a %s gradient isn't one color all over" % (name(mode), what))
             expect(rows, mode, "ST: a hint's middle, mixed evenly", 98, 60, 102, 80, (128, 128, 128), 12, 40)
             expect(rows, mode, "ST: a gradient whose stops can't be placed", 0, 80, 200, 100, (128, 0, 128), 4, 90)
             # (the ST edition works out no min() inside calc(): such a

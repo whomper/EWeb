@@ -104,7 +104,7 @@ def main():
                                    [os.path.join(HERE, "clipped.html")], capture_output=True, text=True, timeout=120)
                 if p.returncode != 0 or "ERROR" in p.stderr:
                     fail("%s -p %s: pictures beside a box hiding its overflow: %s" %
-                         (os.path.basename(ed), pens or "true colour", p.stderr[-800:]))
+                         (os.path.basename(ed), pens or "true color", p.stderr[-800:]))
     d = subprocess.run([ewrender, "-f", font, "-d", PAGE], capture_output=True, text=True, timeout=120).stdout
     if re.search(r"^wider:", d, re.M):
         fail("a carousel's track made the page wider than the window")

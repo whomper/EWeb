@@ -39,7 +39,7 @@ def main():
                 ra, ea = draw(ewr, fnt, page, extra, a, False)
                 rb, eb = draw(ewr, fnt, page, extra, b, True)
                 n += 1
-                name = "%s%s" % (os.path.basename(page[0]), " in 16 colours" if extra else "")
+                name = "%s%s" % (os.path.basename(page[0]), " in 16 colors" if extra else "")
                 if ra or rb:
                     print("FAIL  %s: ewrender %d/%d %s%s" % (name, ra, rb, ea[-300:], eb[-300:]))
                     bad += 1

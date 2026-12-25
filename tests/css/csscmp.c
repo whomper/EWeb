@@ -491,7 +491,7 @@ static struct { const char *why; unsigned long n; unsigned opt; } reasons[R_N] =
 	{ "inset: LibCSS has no inset", 0, EC_COMPAT_INSET },
 	{ "revert, display: flow-root and contents, other list styles", 0, EC_COMPAT_KEYWORDS },
 	{ "gradients as images: LibCSS has none", 0, EC_COMPAT_GRADIENT },
-	{ "text-decoration with a style or colour (CSS Text Decoration 3)", 0, EC_COMPAT_DECO },
+	{ "text-decoration with a style or color (CSS Text Decoration 3)", 0, EC_COMPAT_DECO },
 	{ "LibCSS left out the element's style attribute (on a few pages: a LibCSS fault)", 0,
 		EC_COMPAT_NOINLINE },
 	{ "background-image of several layers: LibCSS drops it, EWeb keeps the top one", 0,
