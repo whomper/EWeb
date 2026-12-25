@@ -283,7 +283,7 @@ build/tos/rt/connpad.o: atari/connpad.S
 # (size -A) and the symbols (nm -n) against the release before (DESIGN.md,
 # Code layout and the 68030's caches)
 PAD_main := 166
-PAD_RO_main := 194
+PAD_RO_main := 184
 PAD_BSS_main := 38
 PAD_browse := 80
 PAD_RO_browse := 188
@@ -316,7 +316,7 @@ PAD_RO_layout := 92
 # page 630 -> 640 ms, the ST its news page and a line scrolled 10 ms
 # slower)
 PAD_libc := 80
-PAD_RO_libc := 65
+PAD_RO_libc := 118
 PAD_net := 182
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
@@ -344,7 +344,7 @@ PAD_RO_main2 := 236
 PAD_DATA_main2 := 256
 PAD_BSS_main2 := 232
 PAD_dialogs := 0
-PAD_RO_dialogs := 244
+PAD_RO_dialogs := 243
 PAD_DATA_dialogs := 252
 PAD_BSS_dialogs := 254
 PAD_av := 166
@@ -538,7 +538,7 @@ PAD_fixpen := 24
 PAD_main3 := 74
 PAD_RO_main3 := 0
 PAD_DATA_main3 := 0
-PAD_BSS_main3 := 36
+PAD_BSS_main3 := 204
 # (EWEBST.PRG: main.o's text, bm_items's fit of the Bookmarks menu, 1.36)
 PAD_stmain := 100
 # (EWEBST.PRG: win.o's BSS, its click flag)
@@ -2042,6 +2042,16 @@ dist: binary/EWEB.PRG binary/EWEB60.PRG binary/EWEBJS.OVL binary/EWEBJS60.OVL bi
 		(cd dist/fb && zip -q -9 -r ../eweb-$(VERSION_STR)-firebee.zip .))
 	rm -rf dist/fb
 	cd dist/zip && zip -q -9 -r ../eweb-$(VERSION_STR).zip .
+	# the standard package holds the program the user starts and the one it hands over to on a 68060
+	# (EWEB60.PRG: the guidelines' 7.4, 1.48), and no file besides what a release carries
+	for f in EWEB.PRG EWEB60.PRG EWEBJS.OVL EWEBJS60.OVL EWEBTW.OVL EWEBBM.OVL EWEBLIB.OVL TLS.OVL TLS060.OVL EWEBST.PRG $(SHARED_DIST); do \
+		echo $$f | tr A-Z a-z; done > dist/want.txt
+	echo eweb.acc >> dist/want.txt
+	for f in EWEB.RSC EWEBNV.RSC EWEB.ICN EWEBMK.ICN; do echo icons/$$f | tr A-Z a-z; done >> dist/want.txt
+	unzip -Z1 dist/eweb-$(VERSION_STR).zip | grep -v '/$$' | sort > dist/have.txt
+	sort dist/want.txt | diff - dist/have.txt || { echo "dist: the standard package's files differ from what a release carries (above)"; exit 1; }
+	grep -qx eweb60.prg dist/have.txt && grep -qx eweb.prg dist/have.txt || { echo "dist: eweb.prg and eweb60.prg both belong in the standard package"; exit 1; }
+	rm -f dist/want.txt dist/have.txt
 	rm -rf dist/zip
 .PHONY: dist
 

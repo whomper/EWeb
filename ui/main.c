@@ -4092,8 +4092,80 @@ static int shrink_in_place(void *p, size_t n)
 }
 #endif
 
+#if !defined(EW_ST) && !defined(__mc68060__) && !defined(__mcoldfire__)
+/* EWEB.PRG on a 68060 (a CT60's): the one program every Atari starts (the
+   guidelines' 7.4, 12 Dec 2026), which hands over to EWEB60.PRG, its
+   68060 build, in the same folder: the 68030's code has 64-bit multiplies
+   and divides the 68060 has no instruction for. This runs first of
+   everything in EWEB.PRG and has none of those itself: a few calls, the
+   path and Pexec. The accessory stays the 68030's (a program for the
+   Desk menu can't hand over its session; the 060's support package does
+   the 64-bit forms there, slowly), the FireBee's own program is another,
+   a Vampire's 68080 keeps the 68030's (it has the forms: the family's
+   cpu_is_080). Without EWEB60.PRG, an alert says which file to copy, and
+   EWEB.PRG goes (never the 68030's code on a 060 without a word). Returns
+   -1 where this is no 060 or not for it, else the exit code to leave with. */
+static int cpu60_launch(void)
+{
+	static char path[300];
+	static DTA dta;
+	long cpu = get_cookie(0x5F435055L);	/* _CPU */
+	const char *dir;
+	char *tail = (char *) ((const char *) _BasePage + 0x80);	/* the basepage's command line: length, then text */
+	long r;
+	int i;
+	if (_is_acc || cpu < 60 || get_cookie(0x5F43465FL) || cpu_is_080())	/* _CF_ */
+		return -1;
+	ap_id = appl_init();
+	if (ap_id < 0)
+		return -1;
+	dir = app_dir();
+	for (i = 0; dir[i] && i < (int) sizeof path - 16; i++)
+		path[i] = dir[i];
+	{
+		static const char name[] = "eweb60.prg";
+		int k;
+		for (k = 0; name[k]; k++)
+			path[i + k] = name[k];
+		path[i + k] = 0;
+	}
+	Fsetdta(&dta);
+	if (Fsfirst(path, 0) < 0) {
+		/* (a file name's case: the file system may keep it as EWEB60.PRG) */
+		for (i = 0; path[i]; i++)
+			if (path[i] >= 'a' && path[i] <= 'z')
+				path[i] = (char) (path[i] - 32);
+		if (Fsfirst(path, 0) < 0) {
+			form_alert(1, "[3][EWEB60.PRG is missing.|Copy it from EWeb's package|(eweb-x.y.zip) next to|EWEB.PRG, and start again.][ Quit ]");
+			appl_exit();
+			return 1;
+		}
+	}
+	appl_exit();
+	r = trap1_wwlll(0x4b, 0, (long) path, (long) tail, 0L);	/* Pexec, mode 0: load and go; its environment ours */
+	if (r < 0) {
+		/* (too little memory for it, or a file TOS can't load: said by the AES) */
+		ap_id = appl_init();
+		if (ap_id >= 0) {
+			form_alert(1, "[3][EWEB60.PRG couldn't be|started: too little memory,|or the file isn't whole.][ Quit ]");
+			appl_exit();
+		}
+		return 1;
+	}
+	return (int) (r & 0xFFFF);
+}
+#endif
+
 int app_main(void)
 {
+#if !defined(EW_ST) && !defined(__mc68060__) && !defined(__mcoldfire__)
+	{
+		int go = cpu60_launch();
+		if (go >= 0)
+			return go;
+	}
+#endif
+	CODE_PAD(loading < -30000, CP_MAIN_APP_MAIN);
 	long most = (long) Mxalloc(-1L, 3);
 	long want = most >= EW_STACK_AMPLE ? EW_STACK : EW_STACK_SMALL;
 	/* (an accessory's its own on plain TOS: common's acc_core) */
@@ -4315,6 +4387,9 @@ static int app_run(void)
 	falcon_dsp_ec_init();
 	pictures_dsp_init();
 	pf_idle = idle;
+#ifdef __mc68060__
+	log_event("program 68060 code");	/* (the launch's rig: EWEB.PRG handed over to this) */
+#endif
 #ifdef AES_PROFILE
 	br_mark = gap_tag;
 	/* (where the code is: speed.py --profile names Hatari's addresses) */

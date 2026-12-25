@@ -5614,6 +5614,23 @@ the most of on each processor, and QuickJS-ng measured against it before any cha
   `EWEBJS60.OVL`. `TLS.OVL` (common's) is 68030 code still: on a 68060 its 64-bit multiplies go
   to the support package, so a Direct secure connection needs one there until common has a
   68060 build of it.
+  **One program to start on every Atari** (the hub, 24 Dec 2026, from the guidelines' 7.4, 12 Dec
+  2026: no second program for the 68060): `EWEB.PRG` on a 68060 hands over to `EWEB60.PRG`, in
+  the standard package beside it. `cpu60_launch` in `ui/main.c`, the first thing `app_main` does
+  (so ahead of anything that could hold a 64-bit form: the objdump of `app_main` shows none, and
+  `EWEB60.PRG` has no such launch), where `_CPU` is 60 or more, there is no `_CF_` and
+  `cpu_is_080` says no (a Vampire's 68080 has the forms and keeps the 68030's): `appl_init`,
+  the folder from `app_dir`, a look for `eweb60.prg` there (upper case too), `appl_exit` and
+  Pexec mode 0 with the basepage's command line and our environment, the exit code its own.
+  Without the file an alert says to copy `EWEB60.PRG` next to `EWEB.PRG`, and the program ends,
+  never the 68030's code without a word. The accessory stays the 68030's (`_is_acc`: a Desk
+  entry can't hand its session over), the 64-bit forms going to the 68060's support package on a
+  CT60's TOS, slower; the FireBee has its own program. The code is the 68030's, not a second
+  68000 object (`cpucheck.c` is common's): it needs only calls (`appl_init`, `Fsfirst`, Pexec),
+  and the pads keep the rest of EWEB.PRG where it was. `make hatarigui`'s `scripts` group,
+  `launch_060`: with `EWEB60.PRG` it starts it ("program 68060 code" in its log), without it
+  nothing starts, and on a 68030 EWEB.PRG stays the 68030's. The earlier build of 1.4 to 1.47 had
+  `EWEB60.PRG` as a program of its own to start by name, which the guidelines' 7.4 no longer allows.
 - **Scripts' numbers on the 68881/68882** (12 Nov 2026): JavaScript's numbers are IEEE doubles,
   and the 68881 works in 80 bits; GCC keeps what it works out in the FPU's registers
   (`__FLT_EVAL_METHOD__` 2), so the same script's sums came out other than a PC's (a test page
