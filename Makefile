@@ -316,7 +316,7 @@ PAD_RO_layout := 92
 # page 630 -> 640 ms, the ST its news page and a line scrolled 10 ms
 # slower)
 PAD_libc := 80
-PAD_RO_libc := 65
+PAD_RO_libc := 89
 PAD_net := 182
 PAD_BSS_layout := 224
 # 1.21's changes (common's log hold in conn.c and gem.c, nf.S, tos.c,
