@@ -134,6 +134,11 @@ def load(r, what, url, most=900, back=False):
 NEWS_HEIGHT = 9829
 NEWS_NOT_WHOLE = {("Falcon-4:256", True)}
 NOT_MEASURABLE = " (not measurable)"
+# rows the owner accepted as slower than the release before (the hub, 25 Dec 2026,
+# 1.49: the 68060 launcher's call in app_main, cause not found): (machine, nvdi) ->
+# (row, ms in 1.48, ms in 1.49). Only these; any other row over a tick is fixed first.
+ACCEPTED = {("Falcon-4:256", True): (("Back to the page before", 560, 595),
+                                     ("finished picture ... Back to the page before", 545, 575))}
 SHORT_NOTE = "EWEB note Not enough memory for all of this page's styles."
 
 
@@ -322,6 +327,8 @@ def run(out, machine, nvdi, prgdir, eat=0, whole=None, profile=False):
     r = speed.Rig(work, base, nvdi=nvdi, display=":93" if st else ":92", extra=extra)
     if extra:
         print("NOTE  %s: %s with %s" % (machine, base, " ".join(extra)), flush=True)
+    for row, was, now in ACCEPTED.get((machine, nvdi), ()):
+        print("NOTE  %s: \"%s\" %d -> %d ms is the owner's accepted row (25 Dec 2026)" % (machine, row, was, now), flush=True)
     if eat:
         speed.machines.write_prg(os.path.join(r.hd, "AUTO", "EAT.PRG"), eater(eat))
         print("NOTE  %s: %d KB kept resident at boot (--eat)" % (machine, eat), flush=True)
