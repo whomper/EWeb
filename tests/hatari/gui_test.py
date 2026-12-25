@@ -2106,7 +2106,7 @@ def dialogs():
                 r.key(ESC)
                 time.sleep(1)
                 r.shot(5)
-                r.type("Center")
+                r.type("Centre")
                 r.key(RETURN)
                 ev = r.wait(r"found ", 120)
                 check("dialogs: %s, Find: Esc empties the field, the dialog stays" % name,
