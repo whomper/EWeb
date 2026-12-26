@@ -22,7 +22,7 @@ it, and how EWeb gets past CAPTCHAs.
 | 1.0 | **What 1.0 is** (31 Oct 2026) | No new features: (1) the disk cache in 4 MB pieces (done, 0.55); (2) dropped (31 Oct 2026, your decision): `EWEB.PRG` beside all four of the family's accessories on a stock 4 MB Falcon isn't a 1.0 goal, since the four together leave too little for any program there (with them loaded a program finds 1.61 MB, `EWEB.PRG` needs 1.74 MB to load); it still runs alone there (`make hatarigui`'s `falcon4`); (3) the guidelines' Speed rules met on `Falcon-4`, and on the `ST` its floor recorded (your choice of 31 Oct 2026, Speed on the stock machines; on 8 Nov 2026 you chose the stock Falcon's floor recorded too, 0.77's figures, the rule a goal after 1.0) (the speed rig within its times, text through common's `text_n`/`text_fx`, the color rule 5.2 checked: done, 9 Nov 2026, the toolbar's frame the last fixed pen); (4) the layout's text measured faster than glyph by glyph; (6) webdriveruniversity.com shown and working, Direct and through the Gateway (done, 9 Nov 2026: Scripts, The last pass); and a run on your DFB1 of the release that has them all. (9 Nov 2026, your decision: the release after 0.84 is 1.0, made with `tools/bump.py major`; the AERA Orchestrator's family checks run on it as on any release, then your DFB1 run.) A smaller start (one overlay loader, the big tables taken when needed) only where (2) or (3) need it. |
 | File names | **Lowercase** (2 Nov 2026; the guidelines' 6.6) | On MiNT's ext2 `EWEB.INF` and `eweb.inf` are two files, and a tester's programs missed their own. Every file EWeb opens or makes by a name of its own is lowercase (`eweb.inf`, `eweb.log`, `eweb.key`, `cookies.txt`, `history.txt`, `bookmark.htm`, `cache\` with `ewebnn.pak`, `ewebnn.lst` and `eweb.idx`, `eweb.fnt`, `ewebjs.ovl`, `tls.ovl`, `cacert.pem`, `roots.dat`, `seed.dat`, `sigs.dat`, `eweb.hyp`, common's `crash.log`), and so is every file of a release and its zip, `eweb-x.y.zip` (`make dist`), and the file selector's mask (`*.htm`, which a case-sensitive drive needs to show `bookmark.htm` and saved pages); a fresh start, so nothing looks for an earlier install's capital names (an ext2 user deletes the old folder and installs anew). Names shown to the user (`EWEB.INF` in texts and the help), AES names, and the names of pages saved or downloaded stay as they are. The measuring tools (`EWGET.TTP` and the others), not shipped, keep theirs. |
 | Saving on plain TOS | **The family's save dialog again** (decided 27 Nov 2026) | 1.27 saved through the AES's file selector on plain TOS (decided 26 Nov 2026), as the family's dialogs were taken to leave a press held after them. 1.27 with no family dialog at all showed the same held press after the download's box (2 runs of 6; the AERA Orchestrator's bisection, 27 Nov 2026), so it is the box's own, and SYSFSEL= alone chooses again. |
-| Cookies from a Mac | **File > Import cookies..., after EWEB.ACC's release** (decided 27 Nov 2026); **the Mac's page linked from the README** (28 Nov 2026: in the repository, not a release's file: any asset that isn't a zip turns off EUpdate's unpacking) | A login made in Safari carried to EWeb: `tools/safari-cookies.html`, a page opened in a browser on the Mac (no Terminal, the owner's choice; nothing leaves the page, no value shown), lists Safari's sites with search, sorting, Select all and Unselect, and saves the ticked ones' cookies to `safari-cookies.txt` in Netscape's form (`tools/safari-cookies.py` does the same in the Terminal for the sites named); EWeb reads it in 32 KB pieces (an export of every site was 860 KB), puts each cookie through the store as its site's own Set-Cookie (the limits, Secure from https only), and offers to delete the file, which holds logins in clear text (Delete the default). The log has the count only. |
+| Cookies from a Mac | **File > Import cookies..., after EWEB.ACC's release** (decided 27 Nov 2026); **the Mac's page linked from the README** (28 Nov 2026: in the repository, not a release's file: any asset that isn't a zip turns off EUpdate's unpacking) | A login made in Safari carried to EWeb: `tools/safari-cookies.html`, a page opened in a browser on the Mac (no Terminal, the owner's choice; nothing leaves the page, no value shown), lists Safari's sites with search, sorting, Select all and Unselect, and saves the checked ones' cookies to `safari-cookies.txt` in Netscape's form (`tools/safari-cookies.py` does the same in the Terminal for the sites named); EWeb reads it in 32 KB pieces (an export of every site was 860 KB), puts each cookie through the store as its site's own Set-Cookie (the limits, Secure from https only), and offers to delete the file, which holds logins in clear text (Delete the default). The log has the count only. |
 | The search engine | **DuckDuckGo Lite** (decided 27 Nov 2026) | Words typed in the address, the home page's search box and Google's note go to `https://lite.duckduckgo.com/lite/?q=%s` (`SEARCH=`), not FrogFind; an EWEB.INF that has FrogFind's address, the old default, gets the new one. The ST edition keeps FrogFind (frozen, and it has no TLS of its own). |
 | Bandcamp | **Album to EPlay** (decided 27 Nov 2026) | Bandcamp's album and track pages are made by scripts far bigger than EWeb runs, and drawn by hand they come out with boxes out of place. EWeb shows a page of its own from the page's own data (`data-tralbum`: the cover, the title, the artist, each track's name, length and 128 kbit/s MP3), with Play for each track and for the album; Play writes the tracks from that one on as `eweb.m3u` and hands it to EPlay (VA_START to a running EPlay; under MiNT or MagiC EPlay started with it; on plain TOS EPlay started in EWeb's place, EWeb ending, as the guidelines' 4.6 has it: the owner, 7 Dec 2026, "I am running TOS and can't run both EPlay and EWeb together"; EPlay told `--back=` with EWeb's path and starting it again with `--resume` at its Quit, EWeb then opening the page it was on at its place, kept once as `RESUME=` in `EWEB.INF`: EPlay 1.72, the rig's stand-in `tests/hatari/backtrip/eplay.c`; the accessory, which can't end for it, asks for EPlay to be started first). EWeb plays no sound itself: EPlay is the family's player. The layout faults the artist's page showed (floats and column flex items wider than the window, the player's triangle drawn as a box, a cell's min-width in pixels, a link placed absolutely after a line) are fixed in the layout. |
 | Audio on a page | **Any page's audio to EPlay** (decided 28 Nov 2026: "try to create something that is generic so that other sites that have such links can be supported") | Bandcamp's way made general: a page's audio found from its data (a schema.org album or recording, og:audio, `<audio>`, links to audio files), the forms EPlay plays taken (MP3, WAV, AIFF, .m3u), the others counted for the Gateway's conversion later. An album gets EWeb's own page; any other page a line at its top, "N audio tracks on this page · Play in EPlay"; a link to audio has Play in EPlay in its menu. A memchr pass on each page decides whether it is looked at further, so a page with none costs next to nothing. A page on the disk too (7 Dec 2026), its links joined beside it and handed to EPlay as paths (`C:\MUSIC\ONE.MP3`, `%XX` undone). Not in the ST edition. |
@@ -970,7 +970,7 @@ releases.
   code): the box on the 3D gray, buttons raised, fields white. That is TOS 4,
   MagiC, XaAES, and EmuTOS 1.4 too (its AES has TOS 4's 3D objects); TOS 1 to 3 stay flat.
   There is no setting for it any more (the guidelines' 5.6 of 27 Oct 2026: an AES without 3D
-  ignores the flags): the 3D dialogs tick and `DIALOGS3D=` went, and an INF that still has the
+  ignores the flags): the 3D dialogs check mark and `DIALOGS3D=` went, and an INF that still has the
   line is read without it and saved without it. In a dialog Esc empties the field the cursor is
   in and the dialog stays, Undo cancels (3.5 of 27 Oct, GEM's way, in common's `dlg_do`); in
   the address field Esc puts back the page's address, as in every browser. `make hatarigui`'s
@@ -1398,7 +1398,7 @@ the HTML Standard:
   the fuller algorithm that page text still lacks (Hebrew, above), and can move to `common/`.
   `<input type=image>` is its picture; a `<label>`'s words stand for its control.
 - **Sending** (the standard's form submission): the entry list (the button that sent it, a picture
-  button's `name.x` and `name.y`, `_charset_`, `dirname`, unticked boxes and disabled controls
+  button's `name.x` and `name.y`, `_charset_`, `dirname`, unchecked boxes and disabled controls
   left out), then `application/x-www-form-urlencoded`, `multipart/form-data` (a file field's file
   sent: below) or `text/plain`, line breaks as CR LF; `formaction`, `formmethod`,
   `formenctype`; a dialog's form sends nothing. The text goes in the page's character set (a letter
@@ -2004,7 +2004,7 @@ the DOM grows past "lean".
   changed the document has it styled and laid out again (after its event or timer, not at each
   change), and before it reads a box it changed (`offset...`, `getBoundingClientRect`,
   `scrollWidth` and `scrollHeight`: js_host's `relayout`, `laid_now`), at most four times in a
-  turn, that time not counted as the script's. Clicks, typing, ticks and choices in forms, and a form sent are events; a click's default
+  turn, that time not counted as the script's. Clicks, typing, checks and choices in forms, and a form sent are events; a click's default
   (a link followed, a form sent) waits for its listeners, which may cancel it. Modules aren't run
   (no loader); their `nomodule` fallbacks are.
 - **The budget** (the design: 100-200 KB, a few seconds; since 26 Oct 2026, the owner's choice, pages of
@@ -2022,7 +2022,7 @@ the DOM grows past "lean".
   `EWEB.INF` as `SCRIPTS=`, the host names. Since 24 Oct 2026 a setting too (the owner, who found
   choosing each site a chore; his choice of the default): Settings > Scripts, `RUNSCRIPTS=`,
   on no site (0), on the sites chosen (1, as it starts), on every site but those left out (2,
-  `NOSCRIPTS=`, the same menu item unticked). On every site, a site whose scripts were too much
+  `NOSCRIPTS=`, the same menu item unchecked). On every site, a site whose scripts were too much
   (`JS_TOO_MUCH`) is left out until EWeb quits (the newest 16, `br_scripts_too_much`), so its
   pages aren't made twice; the menu item tries it again. A page with scripts pays for them even
   when it needs none: it shows once they have come and run, without a preview, and QuickJS's
@@ -2405,13 +2405,13 @@ Now EWeb does as the HTML Standard and the URL Standard say:
   and Forward to it, a refresh of itself, a place on it) until another page is loaded; Auto goes
   back to the page's own. TOS's AES has no submenus, so
   the item opens a popup at the mouse (the shared `popup()`, Esc closes it with nothing chosen),
-  Auto first with what it found, the choice ticked. The list (`br_encodings`) is those EWeb decodes
+  Auto first with what it found, the choice checked. The list (`br_encodings`) is those EWeb decodes
   whose letters `EWEB.FNT` has: UTF-8, Windows-1252 (ISO-8859-1 is its label in the Encoding
   Standard, so one item for both; likewise ISO-8859-9 is Windows-1254's), ISO-8859-15,
   Windows-1255, ISO-8859-8-I, ISO-8859-8, Windows-1250, ISO-8859-2, Windows-1254, Windows-1257,
   ISO-8859-13, ISO-8859-4, ISO-8859-10 and ISO-8859-3 (the visual one laid out as it is stored:
   Hebrew, above). Greek, Cyrillic, Arabic and Thai would show as boxes whatever the encoding, so
-  they aren't offered. The ticked item's tick stands in the first of the two spaces the others
+  they aren't offered. The checked item's check mark stands in the first of the two spaces the others
   start with, as the shared popup draws it (one cell to the left of them at first).
 - **Addresses in the page's encoding** (the URL Standard's query state, "percent-encode after
   encoding"; HTML's "encoding-parsing a URL"): a link's, an `<img>`'s, a `<link>`ed stylesheet's, a
@@ -2668,7 +2668,7 @@ showed. Now, after CSS Color 4:
   are the common ones, kept short so as not to show what pages really hide.
 - **Form controls**: a control's text (its value, a button's label, a list's choice, the caret,
   whose `caret-color` is the text's) is drawn at its color's alpha; the rest of it (its frame, a
-  box's tick and a button's dot, a placeholder, the keyboard's frame) at the control's opacity, as
+  box's check mark and a button's dot, a placeholder, the keyboard's frame) at the control's opacity, as
   browsers draw those in colors of their own, so `color: transparent` on a control or an ancestor
   doesn't hide a checkbox's state or a radio button.
 - **Drawing** (`src/gfx/canvas.c`): an item less than solid is mixed with what is already drawn
@@ -2738,7 +2738,7 @@ showed. Now, after CSS Color 4:
   opacity .5 is half way to white (or half its pixels), text of a transparent color is drawn in its
   gradient's, shadow's or outline's color (the gradient's or the outline's over a faint shadow's,
   one EWeb can't compute in the text's own color) and not where a picture replaces it, a
-  checkbox's tick shows in a transparent color and at its own opacity 0 but not in a group of
+  checkbox's check mark shows in a transparent color and at its own opacity 0 but not in a group of
   opacity 0, a translucent root background is one color down the window, a click (`-J -K`) on a
   link under a veil of `pointer-events: none` follows it, and the page drawn in bands at 8 and 16
   bits under AddressSanitizer; `make hatarigui`'s screens group shows the page on the Falcon in 256 colors
@@ -3427,7 +3427,7 @@ is one atom in its line, after CSS 2.1 (9.2.4, 10.3.9, 10.8.1) and CSS Display 3
   still goes there); the boxes round it stay inline, and it starts a float context of its own (its
   floats are its, and the floats round it don't push its lines). A flex or grid container's
   inline-block child is an item as any. Its inside has what the text round it passes on: the
-  opacity of the spans it is in, and the label it is in (a click on its text ticks the label's
+  opacity of the spans it is in, and the label it is in (a click on its text checks the label's
   checkbox). A label that is a block or an inline-block itself (Bootstrap makes every label one)
   now passes its control to its text too (`L.ctl_in`); before, only an inline label did.
 - **Measured** as a float is (its widest and narrowest for the line's, a table cell's or a flex
@@ -3737,7 +3737,7 @@ collapses every table) under AddressSanitizer and UBSan.
 ## Google's JavaScript wall (23 Oct 2026)
 
 The owner's report: google.com, words typed into its field, and the next page said to turn on JavaScript
-to keep searching, with Options > Run this site's scripts ticked. Since January 2025 Google shows
+to keep searching, with Options > Run this site's scripts checked. Since January 2025 Google shows
 its results only to a browser that first runs a check of its own; without it, a `/search` page's
 `<noscript>` goes on to `/httpservice/retry/enablejs`, the page that says so, and `/sorry/` is its
 CAPTCHA. EWeb's little JavaScript (QuickJS on its lean DOM) doesn't pass the check, so with scripts
@@ -4290,7 +4290,7 @@ Stage 5's third part: `EWEB.PRG` opens more windows than one, as a browser does.
   14 Nov 2026: "the open windows list also accessible in menu just like any multi window
   applications"), a title of EWeb's own after Bookmarks (the guidelines' 3.1), lists the windows,
   the oldest first, by their pages' titles (else the address's host, else "New window"), cut to
-  30 characters, the one in front ticked; choosing another tops it as ^W does. Close window and
+  30 characters, the one in front checked; choosing another tops it as ^W does. Close window and
   Next window stay in File. The bar is made again only when the list's words change (`win_items`
   from `menu_update`, through `bm_menu`), and the menu's objects are remembered for the bookmarks
   and windows as for the rest, until the next bar. The ST edition is frozen and has none.
@@ -4668,7 +4668,7 @@ middle), `tests/js/shadow.html`.
 **The family's UI rules of 9 Nov 2026** (the owner's 54 decisions; AERA-Atari's `standards/ui`,
 DECISIONS-2026-11-09.md). EWeb's part, the first round:
 
-- The page's menu grays Back and Forward when they can't be used (`~`, popup.h's); it put a tick
+- The page's menu grays Back and Forward when they can't be used (`~`, popup.h's); it put a check mark
   there (MD22, a fault).
 - Every copy says so on the status line in the family's words: "Copied to the clipboard." or
   "Couldn't write the clipboard." (D50; `clip_said` in `ui/win.c`), the address field's and a
@@ -4691,10 +4691,10 @@ The second round (the next release):
   settings.c's, the refusal of a number out of range its `check` (D30: the alert, the page shown;
   the cursor where settings.c puts it). "Translate into" is a value button (5.7: a choice from
   the Gateway's list, asked when it is pressed: its words end in "..."), its pop-up over it with
-  the language chosen ticked. The question (a page's prompt(), Find) and the quit box are on
+  the language chosen checked. The question (a page's prompt(), Find) and the quit box are on
   common's builder (`dlgbuild.c`); `ui/dialogs.c`'s own copy of the builder is gone.
 - **Pop-ups** are `popup_m` (D15): the labels are their words, the box adds the margin and the
-  tick (the form lists, View > Encoding, the page's, a link's and the address's menus).
+  check mark (the form lists, View > Encoding, the page's, a link's and the address's menus).
 
 Next: what waits for the AERA Orchestrator's shared code or a decision: tooltips (D18, `tooltip.c` is in
 common), Insert opening the context menu (D17), an alert's padding (C19).
@@ -6225,7 +6225,7 @@ bytes free beside two small probes, 1,122,928 with it.
   INF's lines it needs, the heap; nothing else until the first AC_OPEN, which reads the settings, the
   font, the bookmarks and opens the window.
 - **No menu bar** (3.1): a ≡ button before Back opens the menu bar's titles, About EWeb... at their
-  head; a title opens its items in the same place, with the bar's words, keys, ticks and grayed items
+  head; a title opens its items in the same place, with the bar's words, keys, check marks and grayed items
   (decided 27 Nov 2026: titles, then items, as EWeb's menu bar has about 60 commands, more than one
   list fits down a 480-line screen). Quit is left out: Close window (^U) closes the window, and ^Q
   closes them all; the accessory stays.
@@ -6474,7 +6474,7 @@ doesn't rely on tricking anything.
 | Check | What you do on the Falcon |
 |---|---|
 | Cloudflare "Just a moment…" or Turnstile | Usually nothing; sometimes one click |
-| reCAPTCHA or hCaptcha tick box | One click |
+| reCAPTCHA or hCaptcha check box | One click |
 | Image grids | Click tiles in live view, or use the audio option |
 | Press-and-hold, sliders, puzzle pieces | Hold or drag with the Falcon mouse |
 | Invisible checks (reCAPTCHA v3) | Nothing; your real mouse movement is passed on |
@@ -6482,7 +6482,7 @@ doesn't rely on tricking anything.
 **Built for Cloudflare's check (24 Oct 2026),** after the owner met it on Atari-Forum: EWeb knows the
 check (`cf-mitigated: challenge`, or its options on a 403 or 503) and shows its own page in its place,
 which goes nowhere and runs no script, with the Internet Archive's copy. **Only when asked (the
-owner, 29 Nov 2026):** the gateway's browser opens a page only when the user has ticked View > Through
+owner, 29 Nov 2026):** the gateway's browser opens a page only when the user has checked View > Through
 the Gateway's browser (`X-Gateway-Snapshot: 1`), never by itself on meeting the check (1.30's webgate
 did, and kept the site there for the visit); EWeb's page names the menu item ("HOST checks for a
 browser before it lets one in (Cloudflare)", `cf_page`; on a direct connection "EWeb can't pass that

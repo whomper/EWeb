@@ -268,7 +268,7 @@ AERA Orchestrator stay complete, with the evidence.
 - **Forms** are `src/doc/form.c` (each control's state, kept with the document; what a form sends,
   after the HTML Standard), drawn from that state by `src/gfx/canvas.c` (DL_CTL items, Hebrew right
   to left), sent by `br_submit` (`src/browse`), edited in `ui/win.c`. After changing them: `make test`
-  (`tests/forms/cases.txt`, worked out from the standard; `tests/layout/tick.py`: a ticked box's tick
+  (`tests/forms/cases.txt`, worked out from the standard; `tests/layout/tick.py`: a checked box's tick
   drawn as big as the box, `tick` in `canvas.c`, the owner's photo of 10 Dec 2026), `make itest`
   (`/site/form.html`), `make hatarigui`.
 - **Cookies** are `src/net/cookie.c` (RFC 6265bis; hooked into `http.c` by `src/browse`), kept in
@@ -278,7 +278,7 @@ AERA Orchestrator stay complete, with the evidence.
   not in the ST edition), the least used first, in one sort (`trim`, `by_use`): read
   once when needed, written once at quit (6.5). EWEB.PRG's log has no query, cookie or field (7.3). A Mac's Safari cookies come in by
   File > Import cookies... (decided 27 Nov 2026): `tools/safari-cookies.html` on the Mac (a page in any
-  browser, nothing sent anywhere: Safari's `Cookies.binarycookies` read in it, the sites ticked, Select all
+  browser, nothing sent anywhere: Safari's `Cookies.binarycookies` read in it, the sites checked, Select all
   and Unselect, saved as Netscape's `safari-cookies.txt`; the owner's choices of 27 Nov 2026) or
   `tools/safari-cookies.py` in the Terminal (Python's standard library, the sites named only, never
   `cookies.txt`), `ck_import` in `cookie.c` (each line as its site's Set-Cookie; `ck_import_start` for a

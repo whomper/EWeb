@@ -87,11 +87,11 @@ with tempfile.TemporaryDirectory() as d:
           "the sites, subdomains folded, co.uk kept (%s)" % s.get("names"))
     check(s.get("fname") == "5 cookies for 3 sites", "the expired cookie left out (%s)" % s.get("fname"))
     check(s.get("selall0") == "Select all" and s.get("unsel0"), "Select all, nothing to unselect yet")
-    check(s.get("sumAll") == "Ticked: 3 sites, 5 cookies" and s.get("selallOff"),
-          "Select all ticks every site (%s)" % s.get("sumAll"))
-    check(s.get("sumNone") == "Ticked: none", "Unselect all clears")
+    check(s.get("sumAll") == "Checked: 3 sites, 5 cookies" and s.get("selallOff"),
+          "Select all checks every site (%s)" % s.get("sumAll"))
+    check(s.get("sumNone") == "Checked: none", "Unselect all clears")
     check(s.get("selallQ") == "Select these 1", "a search: Select these N (%s)" % s.get("selallQ"))
-    check(s.get("sumQ") == "Ticked: 1 site, 3 cookies", "the site shown ticked (%s)" % s.get("sumQ"))
+    check(s.get("sumQ") == "Checked: 1 site, 3 cookies", "the site shown checked (%s)" % s.get("sumQ"))
     check(s.get("file") == "safari-cookies.txt", "saved as safari-cookies.txt")
     check(os.path.exists(got) and lines(open(got).read()) == lines(open(want).read()),
           "the page's lines are safari-cookies.py's for the same site")

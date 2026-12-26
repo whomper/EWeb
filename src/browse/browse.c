@@ -1531,7 +1531,7 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 		sb_adds(s, check == 2 ? "<p>The Gateway's browser met the check too, and it wants a click: <a href=\"" :
 			   "<p>The Gateway's browser didn't get through the check in time: <a href=\"");
 		esc(s, live);
-		sb_adds(s, check == 2 ? "\">Live view</a> shows the Gateway's screen to tick it; then load this page "
+		sb_adds(s, check == 2 ? "\">Live view</a> shows the Gateway's screen to check it; then load this page "
 					"again (^R).</p>" :
 			   "\">Live view</a> shows what it shows; then load this page again (^R).</p>");
 	} else if (http_gateway[0] && ticked && form) {
@@ -1547,7 +1547,7 @@ static void cf_page(SBUF *s, const char *url, int check, const char *who, int ti
 	} else if (http_gateway[0]) {
 		sb_adds(s, "<p>");
 		sb_adds(s, who);
-		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Tick View &gt; Through the "
+		sb_adds(s, " lets in only big browsers such as Chrome and Safari. Check View &gt; Through the "
 			   "Gateway's browser: the Gateway's browser then opens this site's pages for EWeb.</p>");
 	} else {
 		sb_adds(s, "<p>");

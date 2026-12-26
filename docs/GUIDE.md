@@ -80,7 +80,7 @@ HISTORY.TXT   the pages you have opened (EWeb writes it)
 BOOKMARK.HTM  your bookmarks (EWeb writes it)
 BMICONS\      the icons of your bookmarks' sites (EWeb writes them)
 CACHE\        the disk cache: EWEB00.PAK... and their lists, EWEB.IDX (EWeb writes them)
-EWEB.LOG      the log, while Options > Write a log is ticked (EWeb writes it)
+EWEB.LOG      the log, while Options > Write a log is checked (EWeb writes it)
 EWEB.M3U      the tracks last handed to EPlay (EWeb writes it)
 CRASH.LOG     what happened, if EWeb ever crashes
 ```
@@ -230,7 +230,7 @@ and the status line shows the badge "עב" at its right end while it is
 on (dialogs show it at the right of their title). It is off when
 EWeb starts.
 
-Click a box (or its words) to tick it, a round button to choose it from
+Click a box (or its words) to check it, a round button to choose it from
 its group, a list to choose from it (a long list shows a screenful at a
 time, with Earlier and Later), and a button to send the form. On a box,
 a list or a button that has the keyboard (from Tab), **Space** does what
@@ -270,7 +270,7 @@ its cookies come from Safari in a file, which EWeb reads.
    cookie file is: Open Safari's cookie file..., ⇧⌘G, paste the path it
    shows, Return. Everything happens in the page: nothing is sent
    anywhere, and no cookie's value is shown.
-2. Tick the sites (Select all, or a search and Select these N; the
+2. Check the sites (Select all, or a search and Select these N; the
    `login` mark shows a site's logins) and Save safari-cookies.txt: it
    goes to the Downloads folder. If the Mac says the page may not open
    Safari's file, quit Safari first, or allow it once in System Settings
@@ -466,7 +466,7 @@ grows with it. When it is full, what came first makes room for what comes.
 Options > Empty the cache forgets it all.
 
 The cache is written to the disk only when you quit (Settings >
-General > Write it to the disk only at quit, ticked): what comes
+General > Write it to the disk only at quit, checked): what comes
 while you browse is held in memory, so the disk stays quiet, and
 quitting writes it all at once, which takes longer after a long
 session. Untick it to have EWeb write a little at a time whenever it
@@ -549,7 +549,7 @@ then for the others; a page's timers and its refresh wait while its
 window is behind. The **Window** menu has the windows' commands, New
 window, Close window and Next window, and under its line EWeb's windows,
 the oldest first, by their pages' titles (30 characters at most), with
-a tick on the one in front: choose one to bring it to the front. **^W**
+a check mark on the one in front: choose one to bring it to the front. **^W**
 (Window > Next window) brings forward the window that has been behind
 the others longest, so ^W again and again goes round them all. **^U**
 (Window > Close window) closes the window in front, and closing the
@@ -629,8 +629,8 @@ View > Desktop width lays the pages of the site you are on out as on a
 desktop's wide screen (1024 pixels of the page), for a site that
 otherwise gives a narrow window its narrow layout: its menu folded, one
 column, buttons it leaves out. The page is then wider than the window
-and scrolls sideways; the text keeps its size. The tick is kept for the
-site, so its pages come that way from then on; untick it for the
+and scrolls sideways; the text keeps its size. The check box is kept for the
+site, so its pages come that way from then on; uncheck it for the
 narrow layout again (not in the ST edition).
 
 Pages made for Arial or Helvetica are shown in narrow letters of
@@ -716,7 +716,7 @@ work; Esc stops it, and what came stays.
 Settings > Translate has the same switch, the language pages are translated
 into (Translate into: the languages the Gateway has, asked for when you press
 the button) and Languages..., which shows the languages the Gateway offers with
-their sizes: tick the ones you want and OK; the Gateway installs them while you
+their sizes: check the ones you want and OK; the Gateway installs them while you
 go on, and the status line says how far it is.
 
 Through the Gateway (no Direct connection) with AERA-Gateway 1.33 or later, the
@@ -867,11 +867,11 @@ Falcon or TT with an FPU (a 68881 or 68882, as on the DFB1). Settings >
 Scripts says where, by three buttons under "Run pages' scripts":
 
 - **Chosen sites**, the sites you choose (as it starts): open one of a site's
-  pages and pick Options > Run this site's scripts (ticked while they
+  pages and pick Options > Run this site's scripts (checked while they
   run); the page comes again with its scripts. Pick it again to turn
   them off.
 - **Every site**:
-  Options > Run this site's scripts, unticked, leaves a site out. A site
+  Options > Run this site's scripts, unchecked, leaves a site out. A site
   whose scripts are too much for EWeb (below) is left out until you quit
   EWeb, so its pages aren't made twice; picking the menu item tries it
   again.
@@ -978,7 +978,7 @@ set it up with `--browser`. To check it, open `http://GATEWAY_IP:8280/` in EWeb
 before EWeb goes through it (or with a Direct connection): it says webgate is
 running.
 
-Then in EWeb: **Settings > Gateway**, the Gateway's address (`GATEWAY_IP`), port `8280`; on a Falcon or TT, untick Direct connection there too,
+Then in EWeb: **Settings > Gateway**, the Gateway's address (`GATEWAY_IP`), port `8280`; on a Falcon or TT, uncheck Direct connection there too,
 or pages still come straight from their servers.
 
 ## Settings
@@ -1159,11 +1159,11 @@ there at once; where the window was, when you quit:
   typed in the address go there too
 - **"... is protected by Cloudflare"** (or **by Imperva**, as
   immobilienscout24.de): the site lets in only big browsers such as Chrome
-  and Safari, after a check EWeb can't pass. Through the Gateway, tick
+  and Safari, after a check EWeb can't pass. Through the Gateway, check
   **View > Through the Gateway's browser**: the AERA Gateway's browser
   (set up with `--browser`) then opens the site's pages for
   EWeb, and a form you fill in there (a login) is sent by it too. When the check wants a click, the page's
-  **Live view** link shows the Gateway's browser's screen to tick it, then ^R
+  **Live view** link shows the Gateway's browser's screen to check it, then ^R
   loads the page. "Cloudflare stopped a form EWeb sent" means your
   Gateway is older and sends forms the plain way: update it, or log in through **View > Live
   view**, on the Gateway's browser's own screen. The page also links to the
@@ -1213,7 +1213,7 @@ there at once; where the window was, when you quit:
 - **"EWeb's fonts are missing"**: put `EWEB.FNT` next to `EWEB.PRG`
 - **A secure site fails**: check that `TLS.OVL`, `CACERT.PEM` and
   `ROOTS.DAT` are next to `EWEB.PRG`, and the Atari's clock is right;
-  if it still fails, tick Options > Write a log, open the page again and
+  if it still fails, check Options > Write a log, open the page again and
   send `EWEB.LOG` (next to `EWEB.PRG`) with the bug report
 - **EWeb crashed**: next time it starts, it offers to show `CRASH.LOG`;
   please send it with a bug report on EWeb's GitHub page

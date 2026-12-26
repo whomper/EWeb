@@ -41,7 +41,7 @@ hand EWeb a script.
 
 - In EWeb: Settings > Gateway, the Gateway's address (`GATEWAY_IP`), port `8280`; in
   `EWEB.PRG` turn the Direct connection off too (Options > Direct connection,
-  or its tick in Settings > Gateway): while it is on, pages don't go through the Gateway.
+  or its check box in Settings > Gateway): while it is on, pages don't go through the Gateway.
 
 The gateway's own README, with its options and what to do when something
 doesn't work: [gateway/README.md](gateway/README.md#web-ewebs-gateway).

@@ -1251,7 +1251,7 @@ int settings_save(void)
 	put(&s, "SCRIPTS", opt.scripts, "the sites whose scripts run, their names with spaces between "
 	    "(Options > Run this site's scripts; \"file\": pages on the disk)");
 	put(&s, "NOSCRIPTS", opt.noscripts, "with RUNSCRIPTS=2, the sites whose scripts don't run (Options > "
-	    "Run this site's scripts, unticked)");
+	    "Run this site's scripts, unchecked)");
 	if (opt.cache >= 0) {
 		snprintf(v, sizeof v, "%d", opt.cache);
 		put(&s, "CACHE", v, "the disk cache (CACHE next to EWEB.PRG), MB: pages, pictures as the screen "

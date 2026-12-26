@@ -93,7 +93,7 @@ only, and a fault a user reports on one is named as such.
   a link clicked, Undo, an address typed with an anchor, a long page
   scrolled and Back from memory, a secure page, Esc stopping a download, a
   page of pictures (scrolled while they come, the throbber turning), forms
-  (a field typed into and sent with Return, Back to it, Tab, a box ticked
+  (a field typed into and sent with Return, Back to it, Tab, a box checked
   with Space and by its label, a login sent with POST), saving (^S,
   Alternate-click on a link, a file EWeb doesn't show), bookmarks (^D, ^B,
   Remove) and ^Q; `scripts`, the Falcon with its 68882: a page's tabs

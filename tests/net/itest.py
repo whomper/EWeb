@@ -229,7 +229,7 @@ def snapshots():
                 return p.returncode, p.stdout + p.stderr
             rc, out = through(cf)
             check("the Gateway's browser: not asked, the check is EWeb's page naming the menu item", rc == 0 and
-                  " is protected by Cloudflare" in out and "Tick View" in out
+                  " is protected by Cloudflare" in out and "Check View" in out
                   and "a snapshot from the Gateway's browser" not in out and not asked, out + " asked: %r" % asked)
             rc, out = through(cf + "next")
             seen = opener.open("http://localhost:%d/site/cf/seen" % HTTP).read().decode()
@@ -254,8 +254,8 @@ def snapshots():
                 check("the Gateway's browser: a file the plain way, the browser not asked", rc == 0 and
                       data == server.SMALL and not any("small.zip" in a for a in asked), out + " asked: %r" % asked)
             # (the owner, 2 Dec 2026: a login sent from a page opened
-            # through it was stopped, and the page said to tick what was
-            # ticked): the form is sent by the Gateway's browser, from its page,
+            # through it was stopped, and the page said to check what was
+            # checked): the form is sent by the Gateway's browser, from its page,
             # with its fields; EWeb shows the page after it
             del jobs[:]
             rc, out = through(cf + "form", "-R", "-S", "go")

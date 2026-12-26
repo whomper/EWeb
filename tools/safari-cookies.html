@@ -7,7 +7,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later
      Copyright (C) 2026 AERA | Erez Yaary
      Safari's cookies for EWeb's File > Import cookies...: open this file in any browser on the Mac,
-     pick Safari's cookie file, tick the sites, Save. Everything happens in this page: nothing is
+     pick Safari's cookie file, check the sites, Save. Everything happens in this page: nothing is
      sent anywhere, and no cookie's value is shown. -->
 <style>
 :root {
@@ -71,7 +71,7 @@ tr { cursor: pointer; }
   </section>
 
   <section class="card" id="choose" hidden>
-    <p class="step">2. Tick the sites</p>
+    <p class="step">2. Check the sites</p>
     <div class="bar">
       <input type="search" id="q" placeholder="Search sites" aria-label="Search sites">
       <select id="sort" aria-label="Sort">
@@ -92,7 +92,7 @@ tr { cursor: pointer; }
   <section class="card" id="save" hidden>
     <p class="step">3. Save the file for the Atari</p>
     <div class="bar"><button id="go" type="button" disabled>Save safari-cookies.txt</button>
-      <span id="sum" class="muted">Ticked: none</span></div>
+      <span id="sum" class="muted">Checked: none</span></div>
     <p id="done" hidden></p>
     <p class="muted">Copy <b>safari-cookies.txt</b> to the Atari and open it with EWeb's <b>File &gt; Import cookies…</b>; let EWeb delete it afterwards. The file holds your logins in plain text until then. Some sites tie a login to the computer it was made on and will ask you to log in again; cookies Safari keeps only until it quits aren't in its file.</p>
   </section>
@@ -146,7 +146,7 @@ function site(domain) {
   return l.slice(-n).join(".");
 }
 
-let cookies = [], sites = [], ticked = new Set();
+let cookies = [], sites = [], checked = new Set();
 const esc = t => t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const $ = id => document.getElementById(id);
 
@@ -166,7 +166,7 @@ $("f").onchange = async e => {
       by.set(s, o);
     }
     sites = [...by.values()];
-    ticked = new Set();
+    checked = new Set();
     $("fname").textContent = `${cookies.length} cookies for ${sites.length} sites`;
     $("choose").hidden = $("save").hidden = false;
     $("done").hidden = true;
@@ -188,12 +188,12 @@ function draw() {
   const l = shown(), f = new DocumentFragment();
   for (const o of l) {
     const tr = document.createElement("tr");
-    tr.className = ticked.has(o.name) ? "on" : "";
+    tr.className = checked.has(o.name) ? "on" : "";
     const d = new Date(o.used * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-    tr.innerHTML = `<td><input type="checkbox" aria-label="${esc(o.name)}"${ticked.has(o.name) ? " checked" : ""}></td>
+    tr.innerHTML = `<td><input type="checkbox" aria-label="${esc(o.name)}"${checked.has(o.name) ? " checked" : ""}></td>
       <td>${esc(o.name)}${o.login ? '<span class="login">login</span>' : ""}</td><td class="n">${o.count}</td><td class="n hide-s">${d}</td>`;
     tr.onclick = ev => { if (ev.target.tagName !== "INPUT") tr.querySelector("input").click(); };
-    tr.querySelector("input").onchange = ev => { ev.target.checked ? ticked.add(o.name) : ticked.delete(o.name); draw(); };
+    tr.querySelector("input").onchange = ev => { ev.target.checked ? checked.add(o.name) : checked.delete(o.name); draw(); };
     f.appendChild(tr);
   }
   $("rows").replaceChildren(f);
@@ -201,19 +201,19 @@ function draw() {
   const q = !!$("q").value.trim();
   $("selall").textContent = q ? `Select these ${l.length}` : "Select all";
   $("unsel").textContent = q ? `Unselect these ${l.length}` : "Unselect all";
-  $("selall").disabled = !l.length || l.every(o => ticked.has(o.name));
-  $("unsel").disabled = !l.some(o => ticked.has(o.name));
+  $("selall").disabled = !l.length || l.every(o => checked.has(o.name));
+  $("unsel").disabled = !l.some(o => checked.has(o.name));
   sum();
 }
 function sum() {
-  const n = cookies.filter(c => ticked.has(site(c.domain))).length;
-  $("sum").textContent = ticked.size ? `Ticked: ${ticked.size} site${ticked.size > 1 ? "s" : ""}, ${n} cookie${n > 1 ? "s" : ""}` : "Ticked: none";
-  $("go").disabled = !ticked.size;
+  const n = cookies.filter(c => checked.has(site(c.domain))).length;
+  $("sum").textContent = checked.size ? `Checked: ${checked.size} site${checked.size > 1 ? "s" : ""}, ${n} cookie${n > 1 ? "s" : ""}` : "Checked: none";
+  $("go").disabled = !checked.size;
 }
 $("q").oninput = draw;
 $("sort").onchange = draw;
-$("selall").onclick = () => { shown().forEach(o => ticked.add(o.name)); draw(); };
-$("unsel").onclick = () => { shown().forEach(o => ticked.delete(o.name)); draw(); };
+$("selall").onclick = () => { shown().forEach(o => checked.add(o.name)); draw(); };
+$("unsel").onclick = () => { shown().forEach(o => checked.delete(o.name)); draw(); };
 
 /* the Netscape cookie file EWeb's Import reads: domain, subdomains,
    path, secure, expiry (Unix seconds), name, value, tab-separated;
@@ -224,7 +224,7 @@ $("go").onclick = () => {
   /* the oldest first: EWeb's cookie jar, when it is full, keeps those
      imported last */
   for (const c of [...cookies].sort((a, b) => a.created - b.created)) {
-    if (!ticked.has(site(c.domain))) continue;
+    if (!checked.has(site(c.domain))) continue;
     const dom = c.domain.toLowerCase();
     lines.push([(c.httponly ? "#HttpOnly_" : "") + dom, dom.startsWith(".") ? "TRUE" : "FALSE", c.path || "/",
                 c.secure ? "TRUE" : "FALSE", c.expires, c.name, c.value].join("\t"));
@@ -234,7 +234,7 @@ $("go").onclick = () => {
   const a = Object.assign(document.createElement("a"), { href: url, download: "safari-cookies.txt" });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $("done").textContent = `Saved ${n} cookies for ${ticked.size} site${ticked.size > 1 ? "s" : ""} as safari-cookies.txt in your Downloads folder.`;
+  $("done").textContent = `Saved ${n} cookies for ${checked.size} site${checked.size > 1 ? "s" : ""} as safari-cookies.txt in your Downloads folder.`;
   $("done").hidden = false;
 };
 </script>

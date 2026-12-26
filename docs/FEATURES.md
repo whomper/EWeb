@@ -61,7 +61,7 @@ The README's Highlights, at length (as the README had them until 9 Nov 2026). Th
   family keeps passwords); none for other sites' pictures and
   stylesheets; Options > Forget cookies. **Safari's cookies from a Mac**
   (File > Import cookies...): `tools/safari-cookies.html` on the Mac saves
-  the sites you tick, and EWeb brings them in with a bar in the status line
+  the sites you check, and EWeb brings them in with a bar in the status line
   (Esc stops it, leaving the cookies as they were), so you stay signed in.
 - **Bookmarks**: a Bookmarks menu (^D adds the page shown, ^B shows them all
   as a page), kept in `BOOKMARK.HTM` in the bookmark file other browsers
